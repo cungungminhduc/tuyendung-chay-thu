@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script>
+/* CHỈ CÓ Ở BẢN CHẠY THỬ: tách bộ nhớ trình duyệt khỏi trang đang chạy, chặn mọi lời gọi tới máy chủ không phải của bản thử. */
+(function () {
+  var D = 'thu387_', P = Storage.prototype, g = P.getItem, s = P.setItem, x = P.removeItem;
+  P.getItem = function (k) { return g.call(this, D + k); };
+  P.setItem = function (k, v) { return s.call(this, D + k, v); };
+  P.removeItem = function (k) { return x.call(this, D + k); };
+  if (window.IDBFactory) { var o = IDBFactory.prototype.open; IDBFactory.prototype.open = function (t, b) { return b === undefined ? o.call(this, D + t) : o.call(this, D + t, b); }; }
+  var CHO = ["https://script.google.com/macros/s/AKfycbz_OBlK3O4Ygg1esG-Mh-zF2GaEglQJX0va83O-ZgfZdNQZiiiMfIQEm-NJiwF9MO30uA/exec","https://script.google.com/macros/s/AKfycbzG7zxhreqQUK-FUclGiIrWC37yP44QGcNZQT_Q72J1IdRAMw1aFZmWctXfdSJCFDLC/exec","https://script.google.com/macros/s/AKfycbxRbO7ETsoDQLHp_sueM9VQvmHgEke_UiWcjazdGqgcnKOfzB0HjLhZ98GverieLl1Ikg/exec"], f = window.fetch;
+  window.fetch = function (u, t) {
+    var d = String(u && u.url || u);
+    if (/script\.google\.com|workers\.dev/.test(d) && !CHO.some(function (c) { return d.split('?')[0] === c; }))
+      return Promise.reject(new Error('Bản chạy thử không được gọi máy chủ này'));
+    return f.call(window, u, t);
+  };
+})();
+</script>
+<style>body.kl #dai_thu{height:36px;box-sizing:border-box;overflow:hidden}body.kl .khung{height:calc(100% - 36px)}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xác nhận đã đón</title>
+<style>
+  :root{
+    --nen:#f2f4f6; --the:#fff; --chu:#1b2430; --mo:#5f6b76; --vien:#e9edf1;
+    --xanh:#12b76a; --xanh-dam:#0e9257;
+    --tot:#0f7a3d; --tot-nen:#e7f7ee; --tot-vien:#a9d9bb;
+    --canh:#8a6300; --canh-nen:#fff6e0; --canh-vien:#f0dda0;
+    --loi:#b3261e; --loi-nen:#fdeceb; --loi-vien:#f0b3ae;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--nen);color:var(--chu);
+       font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .boc{max-width:560px;margin:0 auto;padding-bottom:30px}
+
+  /* 3.42: thanh trên MỘT dòng "Lan · Đã đón: 3" — bỏ hai nút chỉ có biểu tượng (máy ảnh trùng nút to,
+     bút chì thay bằng nút có chữ "⌨️ Gõ số căn cước") */
+  .dinh{background:var(--the);padding:14px 16px;border-bottom:1px solid var(--vien);text-align:center;font-size:17px}
+  .dinh b{font-weight:700}
+
+  .khoi{background:var(--the);margin-top:10px;border-top:1px solid var(--vien);border-bottom:1px solid var(--vien)}
+  .hang{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:54px;border-top:1px solid #f2f4f6}
+  .hang:first-child{border-top:0}
+  .hang > span{flex:0 0 108px;font-size:15px}
+  .hang > span.nhan-dai{flex:0 0 auto}
+  .hang input{flex:1;min-width:0;border:0;padding:15px 0;font-size:16px;font-family:inherit;
+        background:transparent;color:var(--chu);text-align:right}
+  .hang input::placeholder{color:#8b95a0}
+  .hang input:focus{outline:0}
+  .hang.sai,.hang-cot.sai{background:#fff5f4}
+
+  .nut{display:block;width:calc(100% - 28px);margin:18px 14px 0;padding:16px;
+       font-size:17px;font-weight:600;font-family:inherit;border:0;border-radius:9px;
+       background:var(--xanh);color:#fff;cursor:pointer}
+  .nut:active{background:var(--xanh-dam)}
+  .nut[disabled]{opacity:.5}
+  .nut.phu{background:#eceff3;color:var(--chu)}
+
+  .thanh{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--mo);
+        background:var(--the);padding:12px 16px;border-bottom:1px solid var(--vien)}
+  .thanh b{color:var(--chu)}
+  .thanh.cho{background:var(--canh-nen);color:var(--canh);border-color:var(--canh-vien)}
+
+  /* thẻ kết quả to, đọc được từ xa khi đứng ở bến xe */
+  .kq{margin:10px 14px 0;border-radius:12px;padding:20px 16px;border:2px solid;text-align:center}
+  .kq .nhan{font-size:15px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+  .kq .ten{font-size:24px;font-weight:700;line-height:1.25;margin-bottom:5px;word-break:break-word;color:var(--chu)}
+  .kq .phu-tt{font-size:15px;line-height:1.5;color:var(--chu);white-space:pre-line}
+  .kq .ma-phieu{margin-top:8px;font-size:15px;color:var(--mo)}
+  .kq .kq-tiep{margin-top:6px;font-size:15px;font-weight:600;color:var(--chu)}
+  .kq.tot{background:var(--tot-nen);border-color:var(--tot-vien);color:var(--tot)}
+  .kq.canh{background:var(--canh-nen);border-color:var(--canh-vien);color:var(--canh)}
+  .kq.xau{background:var(--loi-nen);border-color:var(--loi-vien);color:var(--loi)}
+
+  #vungquet{width:100%;background:#000;min-height:270px}
+  .nhac{background:#fffbe8;padding:11px 16px;font-size:15px;line-height:1.5;color:#6b5900}
+  .loi-o{color:var(--loi);font-size:15px;padding:10px 16px;display:none;background:var(--loi-nen)}
+  .loi-o.hien{display:block}
+
+  /* 3.42: hai dòng — tên + giờ ở trên, CHỮ trạng thái cạnh chấm màu ở dưới (màu không còn là tín hiệu duy nhất) */
+  .ds-hang{padding:12px 16px;border-top:1px solid #f2f4f6;font-size:16px}
+  .ds-hang:first-child{border-top:0}
+  .ds-hang .d1{display:flex;gap:10px;align-items:baseline}
+  .ds-hang .gio{margin-left:auto;font-size:15px;color:var(--mo);white-space:nowrap}
+  .ds-hang .d2{margin-top:3px;font-size:15px;color:var(--mo)}
+  .ds-hang .cham{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+  .ds-hang .cham.tot{background:var(--tot)} .ds-hang .cham.canh,.ds-hang .cham.cho{background:var(--canh)} .ds-hang .cham.xau{background:var(--loi)}
+  .ds-hang .tt-ds{font-weight:600}
+  .ds-hang .tt-ds.tot{color:var(--tot)} .ds-hang .tt-ds.canh,.ds-hang .tt-ds.cho{color:var(--canh)} .ds-hang .tt-ds.xau{color:var(--loi)}
+  .trong{padding:26px 16px;text-align:center;color:var(--mo);font-size:15px}
+  footer{text-align:center;font-size:15px;color:var(--mo);margin-top:18px;padding:0 16px;line-height:1.6}
+  .chon{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-top:1px solid #f2f4f6;cursor:pointer}
+  .chon input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--xanh)}
+  .chon b{display:block;font-size:15px;font-weight:600}
+  .chon small{display:block;font-size:15px;color:var(--mo);line-height:1.4;margin-top:1px}
+
+  /* 3.42 — chuẩn 12–14 tuổi / người già (cùng kiểu trang Đăng ký 3.41): dòng 👉, lỗi ngay dưới ô, hộp trong trang */
+  .goi-y{padding:12px 16px;font-size:15px;line-height:1.5;color:#3c4753}
+  .nhom-hd{padding:10px 16px;font-size:15px;line-height:1.5;color:var(--mo)}
+  .nhac-dien{padding:7px 16px 0;font-size:15px;line-height:1.5;color:var(--canh)}
+  .loi-tai{color:var(--loi);font-size:15px;line-height:1.45;padding:2px 16px 10px;background:#fff5f4}
+  .td-khoi{margin:0;padding:14px 16px 4px;font-size:15px;font-weight:700;color:#3c4753}
+  .hang-cot{padding:12px 16px 14px;border-top:1px solid #f2f4f6}
+  .hang-cot > span{display:block;font-size:15px;margin-bottom:8px}
+  .o-tim{display:block;width:100%;min-height:44px;padding:11px 12px;border:1px solid #c9d0d8;border-radius:9px;
+        font-size:16px;font-family:inherit;background:#fff;color:var(--chu)}
+  .o-tim::placeholder{color:#8b95a0}
+  .ca-chon{display:flex;gap:8px}
+  .ca-chon button{flex:1;min-height:48px;padding:10px 8px;border:1px solid #c9d0d8;background:#fff;
+    border-radius:9px;font-size:15px;color:#3c4753;cursor:pointer}
+  .ca-chon button.chon[data-ca="ngay"]{background:#f0a92a;border-color:#f0a92a;color:#fff;font-weight:600}
+  .ca-chon button.chon[data-ca="dem"]{background:#3b3f8f;border-color:#3b3f8f;color:#fff;font-weight:600}
+  .ca-chon button.chon::before{content:'✓ '}
+  /* Không dùng thuộc tính inset — webview trong Zalo có thể còn cũ (như gui-anh.css) */
+  .lop{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:60}
+  .lop .hop{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:16px 16px 0 0;padding:18px 16px 24px}
+  .lop .hop b{display:block;font-size:17px;margin-bottom:8px}
+  .hop-noi{font-size:15.5px;line-height:1.55;color:#3c4753;white-space:pre-line}
+  .lop .hop button{display:block;width:100%;min-height:48px;margin-top:10px;padding:12px;font:inherit;font-size:16px;
+        border-radius:10px;cursor:pointer}
+  .lop .hop .hop-dong{background:var(--xanh);border:0;color:#fff;font-weight:700}
+  .lop .hop .hop-thoi{background:#fff;border:1px solid #c9d0d8;color:var(--chu)}
+  .o-chu{display:block;width:100%;margin-top:12px;min-height:48px;padding:12px;border:1px solid #c9d0d8;border-radius:10px;
+        font-size:16px;font-family:inherit;letter-spacing:1px}
+  .o-chu.sai{border-color:var(--loi)}
+  .lop .loi-tai{padding:6px 2px 0;background:none}
+  .an{display:none}
+</style>
+<link rel="stylesheet" href="gui-anh.css">
+<style>
+  /* 3.42 — khối gửi ảnh thẻ (gui-anh.css dùng chung với trang Đăng ký): chỉ nới cỡ ở trang này, không sửa tệp chung */
+  #o_kq .anhthe{margin:14px 14px 0}
+  #o_kq .lk-anh{min-height:44px;font-size:15px}
+  #o_kq .anhthe .mo,#o_kq .tt-anh,#o_kq .o-anh .nhan{font-size:15px}
+</style>
+</head>
+<body>
+<div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
+<div class="boc">
+
+<!-- ===== BƯỚC 1: AI ĐANG ĐÓN ===== -->
+<div id="man_ten">
+  <div style="text-align:center;padding:20px 16px 6px">
+    <b style="font-size:17px">XÁC NHẬN ĐÃ ĐÓN</b>
+    <div style="font-size:15px;color:var(--mo);margin-top:3px">Quét thẻ căn cước khi lao động đến công ty</div>
+  </div>
+  <div class="goi-y">👉 Gõ tên bạn rồi bấm "Bắt đầu".</div>
+  <div class="khoi">
+    <div class="hang" id="h_nguoi_don"><span class="nhan-dai">Tên bạn (người đi đón)</span><input id="nguoi_don" placeholder="Ví dụ: Dương" autocomplete="off"></div>
+  </div>
+
+  <div class="nhom-hd">
+    Mỗi lượt: <b>chụp thẻ</b> → xem đúng người → bấm <b>ĐÃ ĐÓN</b>.
+    Chụp xong chưa ghi gì, còn xem lại được.
+  </div>
+  <button type="button" class="nut" id="nut_bat_dau">Bắt đầu</button>
+  <datalist id="ds_nm"></datalist>
+  <style>
+  /* Lưới nút to thay cho ô sổ xuống: đứng ở cổng nhà máy, một tay cầm điện thoại,
+     chạm một cái là xong — không phải bung menu rồi cuộn trong khung nhỏ. 3.42: nút ≥ 44px, chữ 15px. */
+  .goiy{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .goiy button{min-height:44px;padding:10px 14px;border:1px solid #c9d0d8;background:#fff;border-radius:9px;
+    font-size:15px;font-family:inherit;color:#3c4753;cursor:pointer}
+  .goiy button.chon{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:600}
+  .goiy button.chon::before{content:'✓ '}
+  .goiy button.khac{border-style:dashed;color:var(--mo)}
+  .goiy .trong-goiy{font-size:15px;color:var(--mo);padding:4px 2px}
+  .da-chon{margin-top:10px;font-size:15px;color:#1b7f45;font-weight:600}
+  </style>
+</div>
+
+<!-- ===== BƯỚC 2: QUÉT ===== -->
+<div id="man_quet" class="an">
+  <div class="dinh"><b id="ht_ten">—</b> · <span id="ht_diem">Đã đón: <b id="ht_dem">0</b></span></div>
+
+  <div class="thanh cho an" id="thanh_cho">
+    <span>Còn <b id="ht_cho">0</b> lượt đón chưa gửi được — máy tự gửi lại mỗi phút khi trang còn mở.</span>
+  </div>
+
+  <div id="o_kq"></div>
+
+  <div class="goi-y">👉 Bấm "CHỤP THẺ CĂN CƯỚC", chụp mặt có mã QR.</div>
+  <div class="nhac">Chụp được <b>riêng ô mã QR</b> cho gần đầy khung thì chắc nhất.
+    Thẻ cấp từ 01/7/2024 mã QR ở <b>mặt sau</b>.</div>
+  <div id="tt_quet" style="margin:10px 14px 0;font-size:15px;color:var(--mo);line-height:1.5"></div>
+  <div class="loi-o" id="loi_quet"></div>
+  <div id="anhtam" style="display:none"></div>
+  <input type="file" id="file_anh" accept="image/*" class="an">
+
+  <!-- 3.42: nút nào cũng có chữ; "Gửi bảng tổng hợp" dời XUỐNG CUỐI + hỏi lại (Dương chốt 26/10/2026) -->
+  <button type="button" class="nut" id="nut_chup_the">📷 CHỤP THẺ CĂN CƯỚC</button>
+  <button type="button" class="nut phu" id="nut_tay">⌨️ Gõ số căn cước (thẻ không đọc được)</button>
+  <a class="nut phu" href="danhsach.html" style="display:block;text-align:center;text-decoration:none">
+    Danh sách gọi &amp; báo tình trạng vào làm</a>
+  <button type="button" class="nut phu" id="nut_ds">📋 Người tôi đã quét hôm nay</button>
+  <button type="button" class="nut phu" id="nut_doi_ten">Đổi người đón</button>
+  <button type="button" class="nut phu" id="nut_bao_cao">Gửi bảng tổng hợp vào nhóm ngay</button>
+
+  <footer>
+    Đây là <b>nhật ký điều phối</b>, không phải bằng chứng pháp lý.
+  </footer>
+</div>
+
+<!-- ===== BƯỚC 3A: ĐÃ ĐĂNG KÝ — xác nhận nơi đến rồi mới ghi ===== -->
+<div id="man_xn" class="an">
+  <div style="text-align:center;padding:18px 16px 4px">
+    <b style="font-size:17px" id="xn_ten">—</b>
+    <div style="font-size:15px;color:var(--mo);margin-top:3px" id="xn_phu">—</div>
+  </div>
+  <div class="goi-y" id="xn_goi_y">👉 Xem đúng người rồi bấm "ĐÃ ĐÓN".</div>
+  <div class="khoi"><div id="xn_ttin"></div></div>
+
+  <div class="khoi">
+    <h2 class="td-khoi">Nơi đến làm việc</h2>
+    <label class="chon"><input type="radio" name="xnd" value="dk" checked>
+      <span><b id="xn_nhan_dk">Đúng nơi đã đăng ký</b><small>Lấy sẵn theo phiếu của người này</small></span></label>
+    <label class="chon"><input type="radio" name="xnd" value="khac">
+      <span><b>Nơi khác</b><small>Được chuyển sang công ty khác — chạm tên bên dưới</small></span></label>
+    <div class="an" id="xn_hang_khac" style="padding:0 16px 14px">
+      <input id="xn_tim_ct" class="o-tim" placeholder="Gõ vài chữ để tìm nhà máy" autocomplete="off">
+      <div id="xn_goiy" class="goiy"></div>
+      <input id="xn_diem_khac" class="o-tim an" placeholder="Gõ tên nơi đón" autocomplete="off" style="margin-top:8px">
+      <div id="xn_da_chon" class="da-chon an"></div>
+    </div>
+  </div>
+
+  <button type="button" class="nut" id="nut_da_don">ĐÃ ĐÓN</button>
+  <button type="button" class="nut phu" id="nut_xn_huy">Bỏ qua người này</button>
+</div>
+
+<!-- ===== BƯỚC 3B: NGƯỜI MỚI — đăng ký tại chỗ rồi đón luôn ===== -->
+<div id="man_moi" class="an">
+  <div style="text-align:center;padding:18px 16px 4px">
+    <b style="font-size:17px" id="moi_ten">—</b>
+    <div style="font-size:15px;color:var(--canh);margin-top:3px">Chưa có trong danh sách — đăng ký tại chỗ</div>
+  </div>
+  <div class="goi-y">👉 Điền các ô dưới rồi bấm "ĐĂNG KÝ VÀ ĐÃ ĐÓN".</div>
+
+  <!-- 3.42 — NGƯỜI TUYỂN ĐỨNG ĐẦU (Dương chốt 26/10/2026): ô này điền sẵn tên người đón; nằm cuối trang thì không ai
+       soát — có thể là gốc lỗi ghi nhầm người tuyển. -->
+  <div class="khoi">
+    <div class="hang" id="h_moi_nguoi_dk"><span>Người tuyển</span>
+      <input id="moi_nguoi_dk" placeholder="Ai tuyển người này" autocomplete="off"></div>
+  </div>
+  <div class="nhac-dien an" id="moi_nhac_dk">Đang điền sẵn tên bạn (người đón) — không phải người tuyển thì sửa lại.</div>
+
+  <div class="khoi">
+    <!-- Chỉ hiện khi thẻ không đọc được tên (thay hộp hỏi tên của trình duyệt) -->
+    <div class="hang an" id="h_moi_ho_ten"><span>Họ và tên</span>
+      <input id="moi_ho_ten" placeholder="Như trên thẻ căn cước" autocomplete="off"></div>
+    <div id="moi_ttin"></div>
+  </div>
+
+  <div class="khoi">
+    <h2 class="td-khoi">Kiểu đi làm</h2>
+    <label class="chon"><input type="radio" name="ml" value="thoi_vu" checked>
+      <span><b>Thời vụ</b><small>Đi làm ngay theo ngày</small></span></label>
+    <label class="chon"><input type="radio" name="ml" value="chinh_thuc">
+      <span><b>Chính thức</b><small>Vào phỏng vấn để ký hợp đồng</small></span></label>
+  </div>
+
+  <div class="khoi">
+    <!-- CA (3.42, Dương chốt 26/10/2026): chỉ thời vụ, bắt buộc — trước đây người đăng ký tại cổng không có ca -->
+    <div class="hang-cot" id="h_moi_ca"><span>Ca làm việc</span>
+      <div class="ca-chon" id="moi_ca_chon"></div></div>
+    <div class="hang"><span id="moi_nhan_ngay">Ngày đi làm</span>
+      <b id="moi_ngay" style="flex:1;text-align:right;font-weight:600">Hôm nay</b></div>
+    <!-- Lưới nút thay ô sổ xuống cao 19px. Ô select ẩn vẫn là NƠI GIỮ GIÁ TRỊ (như trang Đăng ký). -->
+    <div class="hang-cot" id="h_moi_ct"><span>Công ty</span>
+      <input id="moi_tim_ct" class="o-tim" placeholder="Gõ vài chữ để tìm" autocomplete="off">
+      <div id="moi_goiy" class="goiy"></div>
+      <div id="moi_da_chon" class="da-chon an"></div>
+      <select id="moi_ct" class="an"><option value="">Chọn công ty</option></select>
+    </div>
+    <div class="hang" id="h_moi_sdt"><span>Số điện thoại</span>
+      <input id="moi_sdt" inputmode="numeric" placeholder="Ví dụ 0912345678"></div>
+  </div>
+
+  <button type="button" class="nut" id="nut_moi_gui">ĐĂNG KÝ VÀ ĐÃ ĐÓN</button>
+  <button type="button" class="nut phu" id="nut_moi_huy">Bỏ qua người này</button>
+</div>
+
+<!-- ===== DANH SÁCH ĐÃ QUÉT ===== -->
+<div id="man_ds" class="an">
+  <div style="text-align:center;padding:18px 16px 6px"><b style="font-size:17px">NGƯỜI TÔI ĐÃ QUÉT HÔM NAY</b>
+    <span style="display:block;font-size:15px;color:var(--mo)">(trên máy này)</span>
+    <div style="font-size:15px;color:var(--mo);margin-top:3px" id="ds_tom">—</div></div>
+  <div class="khoi"><div id="ds_noi"></div></div>
+  <button type="button" class="nut phu" id="nut_dong_ds">Quay lại quét</button>
+</div>
+
+</div>
+
+<!-- ===== HỘP GÕ SỐ CĂN CƯỚC (3.42) — thay hộp hỏi của trình duyệt: chữ to, bàn phím số, báo sai ngay dưới ô ===== -->
+<div class="lop an" id="lop_go">
+  <div class="hop" role="dialog" aria-labelledby="go_tieu">
+    <b id="go_tieu">Gõ số căn cước</b>
+    <div class="hop-noi">Gõ 12 số in trên thẻ căn cước của người được đón.</div>
+    <input id="go_cccd" class="o-chu" inputmode="numeric" autocomplete="off" placeholder="12 số trên thẻ căn cước">
+    <button type="button" class="hop-dong" id="nut_go_tra">🔎 Tra người này</button>
+    <button type="button" class="hop-thoi" id="nut_go_thoi">Thôi</button>
+  </div>
+</div>
+
+<!-- Hai thư viện quét QR (jsQR + ZXing bản WASM) KHÔNG nạp ở đây nữa — bản 3.27 nạp NỀN trong mã
+     chính (tìm QR_NGUON), để unpkg chậm hay đứt không còn làm cả trang đứng im. -->
+<script src="cau-hinh.js"></script>
+<script src="goi-may-chu.js"></script>
+<script>
+// ====== CẤU HÌNH: URL_API + TOKEN_API nằm ở tệp cau-hinh.js, dùng chung cho cả 4 trang ======
+// Thiếu tệp đó (quên tải lên, mạng chập) hoặc tệp chưa điền link thì nói thẳng ra màn hình,
+// đừng để trang chết lặng ở lần gọi máy chủ đầu tiên.
+if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
+  window.URL_API = window.URL_API || '';
+  window.TOKEN_API = window.TOKEN_API || '';
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;' +
+    'font-weight:bold;text-align:center">Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js ' +
+    '(chưa tải lên, mạng chập, hoặc chưa điền URL_API).<br>Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+}
+// Bản 3.27: goi-may-chu.js lo hết giờ + thử lại + phân loại lỗi. Thiếu tệp thì trang VẪN chạy bằng
+// cách gọi cũ (goiAPI tự lùi), nhưng phải nói ra — không thì lại "mất mạng" mà không ai biết vì sao.
+if (typeof goiMayChu_ !== 'function') {
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#e65100;color:#fff;padding:10px;' +
+    'text-align:center">Thiếu tệp goi-may-chu.js — trang vẫn dùng được nhưng dễ báo lỗi mạng khi máy chủ chậm. ' +
+    'Báo quản trị.</div>');
+}
+// ==========================================================================================
+
+var $ = function (id) { return document.getElementById(id); };
+var nguoiDon = '', demDaDon = 0, dangBan = false;
+var KHOA_CHO = 'hang_doi_don';
+var dsCT = [];
+// 3.42: ca cho người đăng ký tại cổng — danh sách lấy từ máy chủ (đi chung cú danh_sach_cong_ty), thiếu thì dùng hai ca này.
+// Ca vừa chọn giữ cho người mới tiếp theo trong lúc trang còn mở: người đón thường đón cả loạt cùng một ca.
+var dsCa = [{ ma: 'ngay', ten: 'Ca ngày' }, { ma: 'dem', ten: 'Ca đêm' }], caMoi = '';
+// Dữ liệu đọc được từ mã QR của thẻ vừa chụp
+var qrHienTai = null;
+// Người đang xử lý dở: { cccd, q (dữ liệu thẻ), tra (kết quả tra cứu) }.
+// Giữ lại giữa hai màn hình vì bây giờ TRA rồi mới GHI, không ghi ngay như bản cũ.
+var nguoiHienTai = null;
+
+function hien(el) {
+  ['man_ten', 'man_quet', 'man_xn', 'man_moi', 'man_ds'].forEach(function (i) { $(i).classList.add('an'); });
+  if (el) $(el).classList.remove('an');
+  window.scrollTo(0, 0);
+}
+
+function goiAPI(body) {
+  return typeof goiMayChu_ === 'function' ? goiMayChu_(body)
+    : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                       body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+}
+
+function thoat(s) {
+  return String(s == null ? '' : s).replace(/[<>&]/g, function (m) {
+    return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[m];
+  });
+}
+
+/**
+ * Số điện thoại di động Việt Nam: ĐÚNG 10 chữ số, bắt đầu bằng 0, số thứ hai là 3/5/7/8/9.
+ * VÌ SAO PHẢI CHẶT: cả tính năng "gửi danh sách tên + SĐT cho người đón gọi" sống chết
+ * ở chỗ số gọi được. Trong dữ liệu thật đã lọt một số CHỈ CÓ 9 CHỮ SỐ — người đón bấm gọi
+ * là máy báo sai số, coi như mất công cả dây chuyền. Thà chặn lúc nhập còn hơn.
+ */
+function sdtHopLe(s) { return /^0[35789]\d{8}$/.test(String(s || '')); }
+function loiSdt(s) {
+  s = String(s || '');
+  if (!s) return 'Chưa nhập số điện thoại.';
+  if (s.length !== 10) return 'Số điện thoại phải đúng 10 chữ số. Đang nhập ' + s.length + ' số.';
+  return 'Số điện thoại phải bắt đầu bằng 03, 05, 07, 08 hoặc 09.';
+}
+
+/**
+ * SĐT chép từ danh bạ hay có dấu cách / chấm / gạch ("0912 345 678") hoặc mã nước ("+84 912 345 678").
+ * Chỉ giữ chữ số, đổi 84 đầu về 0. KHÔNG cắt bớt số thừa: thừa thì để loiSdt báo "đang nhập 11 số" —
+ * cắt lặng lẽ có thể ra một số trông hợp lệ nhưng là số của người khác.
+ */
+function chuanSdt(s) {
+  s = String(s || '').replace(/\D/g, '');
+  return /^84[35789]\d{8}$/.test(s) ? '0' + s.substring(2) : s;
+}
+
+// ---------- Hộp trong trang + báo lỗi ngay dưới ô (3.42, cùng kiểu trang Đăng ký 3.41) ----------
+/**
+ * Thay hộp thoại của trình duyệt: chữ nhỏ, có máy hiện "OK / Cancel" tiếng Anh. Nút có chữ, luôn có đường thoát;
+ * chạm ra ngoài hộp = thôi. o = { tieu, noi (chữ thường, giữ xuống dòng), dong: chữ nút đồng ý, thoi: chữ nút thôi
+ * (bỏ trống = hộp báo một nút) }. Trả Promise<true nếu bấm nút đồng ý>.
+ */
+function hopHoi(o) {
+  return new Promise(function (xong) {
+    var lop = document.createElement('div');
+    lop.className = 'lop';
+    lop.innerHTML = '<div class="hop" role="dialog"><b>' + thoat(o.tieu) + '</b><div class="hop-noi">' + thoat(o.noi || '') + '</div>' +
+      '<button type="button" class="hop-dong">' + thoat(o.dong) + '</button>' +
+      (o.thoi ? '<button type="button" class="hop-thoi">' + thoat(o.thoi) + '</button>' : '') + '</div>';
+    lop.addEventListener('click', function (e) {
+      var dong = e.target.closest ? e.target.closest('.hop-dong') : null;
+      var thoi = e.target.closest ? e.target.closest('.hop-thoi') : null;
+      if (!dong && !thoi && e.target !== lop) return;
+      document.body.removeChild(lop);
+      xong(!!dong);
+    });
+    document.body.appendChild(lop);
+  });
+}
+
+/* Chuẩn 12–14 tuổi / người già: lỗi nói ngay chỗ sai, nói cách sửa — không bật hộp thoại rồi để người ta tự đoán ô nào. */
+function baoLoiO(idHang, cau) {
+  var h = $(idHang);
+  if (!h) return;
+  h.classList.add('sai');
+  var o = h.nextElementSibling;
+  if (!o || !o.classList.contains('loi-tai')) {
+    o = document.createElement('div');
+    o.className = 'loi-tai';
+    h.parentNode.insertBefore(o, h.nextSibling);
+  }
+  o.textContent = cau;
+}
+function xoaLoiO(idHang) {
+  var h = $(idHang);
+  if (!h) return;
+  h.classList.remove('sai');
+  var o = h.nextElementSibling;
+  if (o && o.classList.contains('loi-tai')) o.parentNode.removeChild(o);
+}
+
+// ---------- Hàng đợi khi mất sóng / máy chủ bận ----------
+// Bản 3.27 vá 3 lỗi làm MẤT lượt đón (.scratch/lag-truy-cap/issues/04-hang-cho-don.md):
+//   1. mọi câu trả lời đều bị coi là đã gửi — kể cả ok:false (QUA_TAI, lỗi khoá) → mất lặng lẽ;
+//   2. chỉ gửi lại khi có sự kiện `online` → lỗi máy chủ lúc vẫn có sóng là nằm "chờ sóng" mãi;
+//   3. bắn cả hàng song song (tranh khoá 20 giây rồi hỏng) và ghi đè cả hàng → mất lượt mới xếp giữa chừng.
+// Lỗi TẠM = thử lại có thể qua: máy chủ bận/quá tải/trục trặc, hoặc sai token (cấu hình sẽ được sửa).
+var LOI_TAM = ['QUA_TAI', 'BAN', 'LOI_HE_THONG', 'SAI_TOKEN'];
+var dangDayHD = false;
+function docHangDoi() { try { return JSON.parse(localStorage.getItem(KHOA_CHO) || '[]'); } catch (e) { return []; } }
+function ghiHangDoi(ds) {
+  try { localStorage.setItem(KHOA_CHO, JSON.stringify(ds)); } catch (e) {}
+  $('ht_cho').textContent = ds.length;
+  $('thanh_cho').classList.toggle('an', ds.length === 0);
+}
+function xepHangDoi(it) { var ds = docHangDoi(); ds.push(it); ghiHangDoi(ds); }
+function dayHangDoi() {
+  if (dangDayHD || !docHangDoi().length) return;
+  dangDayHD = true;
+  var ds = docHangDoi(), xong = 0, daGui = 0;
+  function tiep() {
+    if (xong >= ds.length) return ket();
+    var it = ds[xong];
+    it.token = TOKEN_API;   // lượt cất trước khi đổi mã khoá: gửi lại bằng mã đang dùng, không thì kẹt cả hàng
+    return goiAPI(it).then(function (kq) {
+      if (kq && !kq.ok && LOI_TAM.indexOf(kq.ma) >= 0) return ket();   // tạm hỏng: giữ từ lượt này trở đi
+      if (kq && kq.ok) daGui++;
+      else {
+        // Máy chủ đã xét và TỪ CHỐI — gửi lại cũng vậy, nên bỏ khỏi hàng; nhưng phải nói ra.
+        var loi = (kq && kq.loi) || 'Máy chủ từ chối';
+        themLichSu('xau', 'Căn cước …' + String(it.so_cccd || '').slice(-4), loi);
+        hopHoi({ tieu: 'Một lượt đón CHƯA được ghi',
+                 noi: 'Lượt chờ gửi (căn cước …' + String(it.so_cccd || '').slice(-4) + ') bị máy chủ từ chối:\n' + loi +
+                      '\n\nQuét lại thẻ người đó.',
+                 dong: 'Đã hiểu' });
+      }
+      xong++;
+      return tiep();
+    }, ket);   // mất mạng / hết giờ: giữ, lần sau thử tiếp
+  }
+  function ket() {
+    // Chỉ bỏ đúng số lượt đã xử lý ở ĐẦU hàng — lượt mới xếp vào trong lúc gửi vẫn còn nguyên.
+    ghiHangDoi(docHangDoi().slice(xong));
+    dangDayHD = false;
+    if (daGui) guiTinNhan();
+  }
+  tiep();
+}
+window.addEventListener('online', dayHangDoi);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) dayHangDoi(); });
+setInterval(dayHangDoi, 60000);
+function guiTinNhan() { goiAPI({ token: TOKEN_API, hanh_dong: 'gui_tin' }).catch(function () {}); }
+
+// ---------- Tách chuỗi QR trên thẻ căn cước ----------
+function tachQR(chuoi) {
+  var s = String(chuoi == null ? '' : chuoi).trim();
+  var p = s.split('|');
+
+  // KHÔNG tin tuyệt đối rằng ô đầu tiên là số căn cước — thẻ đời mới hoặc máy đọc
+  // chèn thêm tiền tố sẽ làm lệch cả 7 ô. Tìm ô ĐÚNG 12 chữ số làm mốc rồi cắt phần thừa.
+  for (var i = 0; i < p.length && i < 4; i++) {
+    if (/^\s*\d{12}\s*$/.test(p[i])) { if (i > 0) p = p.slice(i); break; }
+  }
+
+  var ngay = function (x) {
+    var d = String(x || '').replace(/\D/g, '');
+    return d.length === 8 ? d.substring(0, 2) + '/' + d.substring(2, 4) + '/' + d.substring(4) : '';
+  };
+
+  var cccd = String(p[0] || '').replace(/\D/g, '');
+  // Vẫn không ra 12 số → vớt lấy cụm 12 chữ số bất kỳ trong chuỗi.
+  // Ở cổng nhà máy, có được số căn cước là đủ để đánh dấu đã đón.
+  if (cccd.length !== 12) {
+    var v = s.match(/(?:^|\D)(\d{12})(?:\D|$)/);
+    if (v) return { so_cccd: v[1], cmnd_cu: '', ho_ten: '', ngay_sinh: '',
+                    gioi_tinh: '', noi_thuong_tru: '', ngay_cap: '' };
+  }
+
+  var g = String(p[4] || '').trim();
+  return {
+    so_cccd: cccd,
+    cmnd_cu: String(p[1] || '').replace(/\D/g, ''),
+    ho_ten: String(p[2] || '').replace(/\s+/g, ' ').trim(),
+    ngay_sinh: ngay(p[3]),
+    gioi_tinh: /^n[\u1eef\u0169u]/i.test(g) ? 'N\u1eef' : (/^nam/i.test(g) ? 'Nam' : ''),
+    noi_thuong_tru: String(p[5] || '').replace(/\s+/g, ' ').trim(),
+    ngay_cap: ngay(p[6])
+  };
+}
+
+// ---------- Nạp danh sách nhà máy ----------
+// Bản 3.27: hiện NGAY từ bản nhớ (chung với trang đăng ký), lấy bản mới ngầm — napDsCongTy_ ở
+// goi-may-chu.js. Hàm dưới có thể chạy HAI lần (bản nhớ rồi bản mới) nên phải dựng lại, không nối thêm.
+function apDungDsCT(kq) {
+  dsCT = kq.danh_sach || [];
+  if (kq.danh_sach_ca && kq.danh_sach_ca.length) dsCa = kq.danh_sach_ca;   // 3.42: ca đi chung cú gọi này
+  if (kq.anh) anhCH = kq.anh;
+  var dl = $('ds_nm');
+  dl.innerHTML = '';
+  dsCT.forEach(function (c) {
+    var o = document.createElement('option'); o.value = c.ten_cong_ty; dl.appendChild(o);
+  });
+  veChonCongTy();
+  if (typeof veGoiYCT === 'function') veGoiYCT();
+  if (typeof veNutCaMoi === 'function') veNutCaMoi();
+}
+
+// Không lấy được và chưa có bản nhớ → tự thử lại sau 30 giây, tối đa 3 lượt. Trang đón vẫn quét và
+// đánh dấu đón được; danh sách chỉ cần khi đăng ký người mới ngay tại cổng.
+var lanNapDsCT = 0;
+function napDsCT() {
+  lanNapDsCT++;
+  napDsCongTy_(apDungDsCT, function (loi, coNho) {
+    if (!coNho && lanNapDsCT < 3) setTimeout(napDsCT, 30000);
+  });
+}
+if (typeof napDsCongTy_ === 'function') napDsCT();
+else goiAPI({ token: TOKEN_API, hanh_dong: 'danh_sach_cong_ty' })   // thiếu goi-may-chu.js: cách cũ
+  .then(function (kq) { if (kq && kq.ok) apDungDsCT(kq); }, function () {});
+
+/**
+ * Ô chọn công ty ở màn hình NGƯỜI MỚI chỉ có công ty ĐÚNG KIỂU ĐI LÀM đang chọn. 3.42: ô này ẩn, chỉ giữ giá trị — người
+ * dùng chạm lưới nút (veGoiYMoi). Danh sách tới lần hai (bản nhớ rồi bản mới) không xoá lựa chọn; đổi kiểu đi làm thì
+ * công ty khác kiểu tự rơi về trống.
+ */
+function veChonCongTy() {
+  var loai = kieuMoi();
+  var sel = $('moi_ct'), cu = sel.value;
+  sel.innerHTML = '<option value="">Chọn công ty</option>';
+  dsCT.filter(function (c) { return c.loai === loai; }).forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c.ma_ct; o.textContent = c.ten_cong_ty;
+    sel.appendChild(o);
+  });
+  sel.value = cu;
+  veGoiYMoi();
+}
+[].forEach.call(document.querySelectorAll('input[name=ml]'), function (r) {
+  r.addEventListener('change', capNhatKieuMoi);
+});
+
+// ---------- Nơi đến ở màn hình XÁC NHẬN (bản 3.20) ----------
+/*
+ * VÌ SAO ĐỔI: ô cũ là <input list="ds_nm"> — gõ tay tự do được, nên cùng một nhà máy mỗi
+ * lần vào một kiểu tên ("Sao Mai", "sao mai", "Cty Sao Mai"). Mà bản 3.20 so CHÍNH TÊN ĐÓ để
+ * quyết định có chấm 🔴 "khác nơi đăng ký" hay không — tên lệch thì ký hiệu mọc bừa, và
+ * người trong nhóm Zalo học cách lờ nó đi.
+ *
+ * Nay: chạm một nút là lấy đúng tên trong tab CONGTY. Chỉ khi nơi đón THẬT SỰ không có
+ * trong danh sách thì mới bấm "Khác" để gõ tay.
+ */
+var diemDaChon = '';          // tên nhà máy đã chạm chọn; rỗng = chưa chọn hoặc đang gõ tay
+
+function boDauCT(x) {
+  x = String(x || '').toLowerCase();
+  return x.normalize ? x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd') : x;
+}
+
+/** Dựng lưới nút nhà máy theo chữ đang gõ. Luôn kèm nút "Khác" ở cuối. */
+function veGoiYCT() {
+  var q = boDauCT($('xn_tim_ct').value.trim());
+  var ds = dsCT.filter(function (c) {
+    if (!q) return true;
+    return boDauCT(c.ten_cong_ty).indexOf(q) >= 0 || boDauCT(c.ma_ct).indexOf(q) >= 0;
+  });
+  var h = '';
+  ds.forEach(function (c) {
+    h += '<button type="button" class="' + (diemDaChon === c.ten_cong_ty ? 'chon' : '') +
+         '" data-ct="' + thoat(c.ten_cong_ty) + '">' + thoat(c.ten_cong_ty) + '</button>';
+  });
+  if (!ds.length) h += '<div class="trong-goiy">Không có nhà máy nào khớp — bấm "Khác" để gõ tay.</div>';
+  h += '<button type="button" class="khac" data-ct="__khac__">Khác…</button>';
+  $('xn_goiy').innerHTML = h;
+}
+
+$('xn_tim_ct').addEventListener('input', veGoiYCT);
+
+$('xn_goiy').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-ct]') : null;
+  if (!b) return;
+  xoaLoiO('xn_hang_khac');
+  var v = b.getAttribute('data-ct');
+  if (v === '__khac__') {
+    // Gõ tay: chỉ dành cho nơi THẬT SỰ không có trong danh sách công ty.
+    diemDaChon = '';
+    $('xn_diem_khac').classList.remove('an');
+    $('xn_da_chon').classList.add('an');
+    $('xn_diem_khac').focus();
+    veGoiYCT();
+    return;
+  }
+  diemDaChon = v;
+  $('xn_diem_khac').classList.add('an');
+  $('xn_diem_khac').value = '';
+  $('xn_da_chon').textContent = 'Nơi đón: ' + v;
+  $('xn_da_chon').classList.remove('an');
+  veGoiYCT();
+});
+
+/** Nơi đón người dùng đang chọn — nút bấm thắng, không thì lấy ô gõ tay. */
+function noiDonDangChon() {
+  if (diemDaChon) return diemDaChon;
+  return $('xn_diem_khac').value.trim().replace(/\s+/g, ' ');
+}
+
+/** Trả khối nơi đến về trạng thái sạch mỗi lần mở một người mới. */
+function datLaiNoiDen() {
+  diemDaChon = '';
+  $('xn_tim_ct').value = '';
+  $('xn_diem_khac').value = '';
+  $('xn_diem_khac').classList.add('an');
+  $('xn_da_chon').classList.add('an');
+  xoaLoiO('xn_hang_khac');
+  veGoiYCT();
+}
+$('xn_diem_khac').addEventListener('input', function () { xoaLoiO('xn_hang_khac'); });
+
+[].forEach.call(document.querySelectorAll('input[name=xnd]'), function (r) {
+  r.addEventListener('change', function () {
+    xoaLoiO('xn_hang_khac');
+    var khac = (document.querySelector('input[name=xnd]:checked') || {}).value === 'khac';
+    $('xn_hang_khac').classList.toggle('an', !khac);
+    if (khac) $('xn_tim_ct').focus();
+  });
+});
+
+// ---------- Nhớ tên người đón ----------
+try { var l = localStorage.getItem('nguoi_don'); if (l) $('nguoi_don').value = l; } catch (e) {}
+
+$('nut_bat_dau').addEventListener('click', function () {
+  var t = $('nguoi_don').value.trim().replace(/\s+/g, ' ');
+  if (t.length < 2) { baoLoiO('h_nguoi_don', 'Gõ tên bạn trước — để nhóm biết ai đón'); $('nguoi_don').focus(); return; }
+  xoaLoiO('h_nguoi_don');
+  nguoiDon = t;
+  try { localStorage.setItem('nguoi_don', t); } catch (e) {}
+  $('ht_ten').textContent = t;
+  $('ht_diem').innerHTML = 'Đã đón: <b id="ht_dem">' + demDaDon + '</b>';
+  hien('man_quet');
+  ghiHangDoi(docHangDoi());
+  dayHangDoi();
+});
+$('nguoi_don').addEventListener('input', function () { xoaLoiO('h_nguoi_don'); });
+$('nut_doi_ten').addEventListener('click', function () { hien('man_ten'); });
+
+function ttQuet(html) { var o = $('tt_quet'); if (o) o.innerHTML = html; }
+
+// ---------- Chụp thẻ ----------
+// ĐÃ BỎ hẳn quét trực tiếp bằng camera: chụp ảnh vừa chắc hơn vừa cho người đón
+// xem lại thông tin trước khi ghi, thay vì vừa đưa thẻ vào khung là đã ghi mất rồi.
+$('nut_chup_the').addEventListener('click', function () {
+  xoaLoiO('nut_chup_the');
+  // Còn đang tải (bản 3.27 nạp nền) thì cứ mở chọn ảnh — chụp mất vài giây, đủ cho thư viện về.
+  if (!qrDangNap && typeof jsQR === 'undefined' && typeof ZXingWASM === 'undefined' &&
+      typeof BarcodeDetector === 'undefined') {
+    baoLoiO('nut_chup_the', 'Chưa tải được bộ đọc mã — bấm nút "⌨️ Gõ số căn cước" ngay dưới để gõ 12 số trên thẻ.'); return;
+  }
+  $('file_anh').click();
+});
+
+$('file_anh').addEventListener('change', function () {
+  var f = this.files && this.files[0]; this.value = '';
+  if (!f) return;
+  $('nut_chup_the').disabled = true;
+  ttQuet('<b>Đang đọc ảnh…</b>');
+  giaiMaTuNguon(f, function (b) { ttQuet('<b>Đang đọc ảnh…</b><br>' + b); }).then(function (t) {
+    f = null;
+    $('nut_chup_the').disabled = false;
+    if (!t) {
+      ttQuet('');
+      veKetQua('xau', 'Không đọc được ảnh', 'Đã dò khắp ảnh vẫn không thấy mã QR',
+        'Chụp lại CHỈ RIÊNG ô mã QR cho gần đầy khung. Hoặc bấm "⌨️ Gõ số căn cước" để gõ tay 12 số. — ' + qrMoiTruong_());
+      return;
+    }
+    ttQuet('');
+    var q = tachQR(t); q.qr_tho = t;
+    if (q.so_cccd.length !== 12) {
+      veKetQua('xau', 'Không phải thẻ căn cước', 'Mã đọc được không hợp lệ', 'Chụp lại mặt thẻ có mã QR.');
+      return;
+    }
+    traCuu(q.so_cccd, q);
+  });
+});
+
+
+/* ============================================================================
+ * BỘ ĐỌC MÃ QR THẺ CĂN CƯỚC — bản 3.2
+ *
+ * Bản 3.2 (01/09) đổi BỘ GIẢI, không phải đổi cách dò.
+ * Dương gửi 4 ảnh thẻ mà Zalo đọc được còn trang thì không. Đo lại trên đúng thuật toán
+ * của trang: bản 3.1 đọc được 1/4, mỗi ca trượt ngồi dò 17–25 giây rồi mới chịu thua.
+ *
+ * Nguyên nhân gốc: `html5-qrcode` là ZXing VIẾT LẠI BẮNG JAVASCRIPT, yếu hơn hẳn bản
+ * C++ gốc mà Zalo dùng. Đo thật: cắt sát ô mã rồi đưa cho nó ở 24 cỡ × 5 chế độ khác
+ * nhau, thẻ Người A vẫn 0/120 lượt. Cùng tấm ảnh đó, ZXing bản WASM đọc
+ * được. Không phải dò sai chỗ — là đưa đúng chỗ mà bộ giải không đủ khoẻ.
+ *
+ *   Bản 3.1 (html5-qrcode)  : 1/4 thẻ · 17–25 giây mỗi ca trượt
+ *   Bản 3.2 (ZXing-WASM)    : 4/4 thẻ · chậm nhất 4,6 giây · 2/4 xong trong 0,1 giây
+ *
+ * Bản WASM còn rẻ tới mức (~40ms/lượt thay vì ~1,1 giây) nên không phải để dành nó
+ * cho một chặng riêng nữa: nay nó chạy ở MỌI lượt, ngay cạnh jsQR.
+ *
+ * ---------------------------------------------------------------------------
+ * Bản 3.0 (29/08) đưa số thẻ đọc được từ 1/7 lên 6/7 trên máy tính và Android,
+ * nhưng iPhone thì trượt sạch. Ba chỗ, cả ba chỉ hỏng trên Safari của iOS:
+ *
+ *   1. MỖI LƯỢT DÒ TẠO MỘT CANVAS MỚI — một ảnh khó tốn tới ~65 lượt, mỗi canvas
+ *      1100×1100 chiếm 4,8 MB, cộng lại hơn 300 MB. Safari trên iOS có TRẦN BỘ NHỚ
+ *      CANVAS cứng (khoảng 224 MB); vượt trần thì canvas trả về TRẮNG TRƠN chứ không
+ *      báo lỗi — nên mọi lượt sau đó đọc trượt hết mà không ai biết vì sao.
+ *      Chrome trên máy tính và Android không có trần này nên vẫn chạy ngon.
+ *      → Nay DÙNG LẠI đúng MỘT canvas cho mọi lượt.
+ *
+ *   2. LÀM MỜ BẰNG ctx.filter — Safari mãi tới bản 17.0 mới có `filter` cho canvas.
+ *      Trên iOS cũ hơn, hai chế độ "mượt" lặng lẽ không làm gì, thành ra trùng
+ *      với hai chế độ khác: mất 2 trong 5 nước cờ mà không hay.
+ *      → Nay tự làm mờ bằng tay trên mảng xám, chạy được ở mọi trình duyệt.
+ *
+ *   3. createImageBitmap KHÔNG CÓ ĐƯỜNG LUI — Safari mới có từ bản 15, mà lỗi thì
+ *      bị `.catch` nuốt trọn, trả về chuỗi rỗng y như "không đọc được".
+ *      → Nay hỏng thì lùi về thẻ <img> thường, vẫn chạy.
+ *
+ * ---------------------------------------------------------------------------
+ * Vì sao phải viết lại từ 3.0: bản 2.x dò 9 ô theo TỈ LỆ ẢNH (ảnh dọc → ô dọc dài
+ * ngoẵng, ô mã chỉ chiếm một góc nhỏ trong đó nên bộ giải mù), và tệ hơn: hễ máy có
+ * sẵn BarcodeDetector là nó BỎ LUÔN thư viện ZXing — trên Android chỉ còn MỘT bộ giải.
+ *
+ * Bốn chặng, rẻ trước đắt sau, ra kết quả là dừng:
+ *   Chặng 0 — đưa THẮNG tệp ảnh gốc cho ZXing-WASM. Không canvas, không thu nhỏ,
+ *             không cắt vùng. Đo thật: 2/4 thẻ xong ngay ở đây trong ~40–110ms.
+ *             Đây cũng là đường an toàn nhất cho iPhone: không đụng canvas thì
+ *             không bao giờ chạm trần bộ nhớ canvas của Safari.
+ *   Chặng 1 — nguyên ảnh qua canvas, 2 chế độ. Cứu ca WASM chưa tải kịp và ca
+ *             phải đổi cách xám hoá mới đọc được.
+ *   Chặng A — DÒ Ô ĐỊNH VỊ (finder pattern 1:1:3:1:1) để biết mã nằm ĐÂU, rồi cắt sát
+ *             quanh đó. Đây là cách máy quét thật vẫn làm. Đo trên ảnh thật: chỉ giải
+ *             được khi ô mã chiếm ≥ ~50% khung cắt.
+ *   Chặng C — quét lưới Ô VUÔNG toàn ảnh, phòng khi dò mốc trượt.
+ *
+ * Mỗi lượt ở chặng 1/A/C chạy ba bộ giải nối tiếp:
+ *   jsQR (~10ms) → ZXing-WASM (~40ms) → bộ giải sẵn của máy (Android: ML Kit của Google).
+ *
+ * Mỗi vùng thử lần lượt 5 cách xử lý ảnh:
+ *   gốc · kênh sáng nhất · mượt+sáng nhất · ngưỡng cục bộ · mượt+cục bộ
+ * "Kênh sáng nhất" = lấy max(R,G,B) thay cho xám thường: nền bảo an thẻ căn cước
+ * in màu xanh lơ, xám thường bóp tương phản mã xuống, max(R,G,B) thì không.
+ * "Mượt" = làm nhoè nhẹ, cứu các thẻ đã mòn/rỗ mặt.
+ *
+ * TOÀN BỘ chạy trong máy người dùng, ảnh KHÔNG rời khỏi máy (NĐ 356/2025).
+ * ========================================================================== */
+
+/**
+ * HẠN GIỜ CỨNG. Không có nó thì ảnh không đọc nổi sẽ dò hết mọi vùng × mọi chế độ —
+ * đo thật: quá 10 phút mới chịu thua, cộng tác viên tưởng máy treo và tắt trang.
+ * Đo trên ảnh thẻ thật: ca đọc được chậm nhất mất ~14 giây, nên để 25 giây là
+ * vừa rộng cho ca khó mà vẫn dừng sớm để người dùng còn kịp chụp lại hoặc điền tay.
+ */
+var QR_HAN_GIO_MS = 25000;
+
+/** 5 cách xử lý ảnh trước khi giải, xếp từ rẻ tới đắt. */
+var CHE_DO_QR = [
+  { ten: 'gốc',            xam: 0, mo: 0, cucbo: 0 },
+  { ten: 'kênh sáng nhất', xam: 1, mo: 0, cucbo: 0 },
+  { ten: 'mượt+sáng nhất', xam: 1, mo: 1, cucbo: 0 },
+  { ten: 'ngưỡng cục bộ',  xam: 1, mo: 0, cucbo: 1 },
+  { ten: 'mượt+cục bộ',    xam: 1, mo: 1, cucbo: 1 }
+];
+
+/**
+ * HAI canvas dùng chung cho cả phiên, KHÔNG bao giờ tạo thêm.
+ * Đây là chỗ chữa lỗi iPhone: gán lại width/height vừa xoá sạch canvas vừa trả lại
+ * vùng nhớ cũ, nên dù dò 65 lượt thì lúc nào cũng chỉ có hai canvas sống.
+ */
+var QR_KHUNG = null, QR_KHUNG_MOC = null;
+
+function layKhung_(kho, W, H) {
+  var c = kho || document.createElement('canvas');
+  c.width = W; c.height = H;              // gán lại = xoá sạch + trả vùng nhớ cũ
+  return c;
+}
+/** Trả lại vùng nhớ khi dò xong — iPhone giữ backing store lâu hơn máy khác. */
+function traKhung_() {
+  if (QR_KHUNG) { QR_KHUNG.width = 1; QR_KHUNG.height = 1; }
+  if (QR_KHUNG_MOC) { QR_KHUNG_MOC.width = 1; QR_KHUNG_MOC.height = 1; }
+}
+
+/**
+ * Làm mờ nhẹ bằng tay (hộp 3×3, tách ngang rồi dọc) trên mảng xám.
+ * Thay cho ctx.filter='blur()' vì Safari dưới bản 17 không có filter cho canvas.
+ * Tự làm thì chạy giống hệt nhau ở mọi máy — đỡ phải đoán máy nào hỗ trợ gì.
+ */
+function moMang_(g, W, H) {
+  var tam = new Uint8Array(W * H), x, y, k, s, n, i;
+  for (y = 0; y < H; y++) {
+    i = y * W;
+    for (x = 0; x < W; x++) {
+      s = 0; n = 0;
+      for (k = -1; k <= 1; k++) { var xx = x + k; if (xx >= 0 && xx < W) { s += g[i + xx]; n++; } }
+      tam[i + x] = s / n;
+    }
+  }
+  for (y = 0; y < H; y++) {
+    for (x = 0; x < W; x++) {
+      s = 0; n = 0;
+      for (k = -1; k <= 1; k++) { var yy = y + k; if (yy >= 0 && yy < H) { s += tam[yy * W + x]; n++; } }
+      g[y * W + x] = s / n;
+    }
+  }
+}
+
+/**
+ * Cắt vùng {sx,sy,sw,sh} rồi đưa cạnh dài về v.norm điểm ảnh (phóng to HOẶC thu nhỏ).
+ * Phóng to không tạo thêm chi tiết, nhưng khi ảnh nằm sát ngưỡng thì nó giúp
+ * bộ giải bắt được lưới ô.
+ */
+function veVung_(A, v, che) {
+  var r = v.norm / Math.max(v.sw, v.sh);
+  var W = Math.max(1, Math.round(v.sw * r)), H = Math.max(1, Math.round(v.sh * r));
+  var c = QR_KHUNG = layKhung_(QR_KHUNG, W, H);
+  var ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(A.ve, v.sx, v.sy, v.sw, v.sh, 0, 0, W, H);
+  if (!che || (!che.xam && !che.cucbo && !che.mo)) return c;
+
+  var d = ctx.getImageData(0, 0, W, H), a = d.data, i, p;
+  var g = new Uint8Array(W * H);
+  for (i = 0; i < W * H; i++) {
+    p = i * 4;
+    g[i] = che.xam ? Math.max(a[p], a[p + 1], a[p + 2])
+                   : (a[p] * 0.299 + a[p + 1] * 0.587 + a[p + 2] * 0.114) | 0;
+  }
+  if (che.mo) moMang_(g, W, H);
+  if (che.cucbo) {
+    // Ngưỡng riêng cho từng khối 16×16: một góc bị loá, một góc trong bóng râm
+    // thì ngưỡng chung sẽ đẩy bên sáng thành trắng hết, bên tối thành đen hết.
+    var bw = Math.ceil(W / 16), bh = Math.ceil(H / 16), bx, by, x2, y2, s, n, yy, xx, ng;
+    for (by = 0; by < H; by += bh) for (bx = 0; bx < W; bx += bw) {
+      x2 = Math.min(bx + bw, W); y2 = Math.min(by + bh, H); s = 0; n = 0;
+      for (yy = by; yy < y2; yy++) for (xx = bx; xx < x2; xx++) { s += g[yy * W + xx]; n++; }
+      ng = n ? s / n : 128;
+      for (yy = by; yy < y2; yy++) for (xx = bx; xx < x2; xx++) {
+        p = (yy * W + xx) * 4;
+        a[p] = a[p + 1] = a[p + 2] = g[yy * W + xx] > ng - 3 ? 255 : 0;
+      }
+    }
+  } else {
+    for (i = 0; i < W * H; i++) { p = i * 4; a[p] = a[p + 1] = a[p + 2] = g[i]; }
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+
+/**
+ * Dò Ô ĐỊNH VỊ của mã QR — ba ô vuông to ở ba góc mã, quét ngang hay quét dọc
+ * qua tâm chúng đều cho dãy đen-trắng-đen-trắng-đen theo tỉ lệ 1:1:3:1:1.
+ * Không dấu hiệu nào khác trên thẻ có tỉ lệ này, nên đây là cách tìm mã đáng tin nhất.
+ * Chạy trên bản thu nhỏ (900 hoặc 1200 điểm ảnh) nên chỉ tốn ~50–80 mili giây.
+ */
+function doMoc_(A, coQuet) {
+  var W = A.W, H = A.H;
+  var w = Math.min(coQuet || 900, W), h = Math.max(1, Math.round(H * w / W)), ti = W / w;
+  var c = QR_KHUNG_MOC = layKhung_(QR_KHUNG_MOC, w, h);
+  var x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(A.ve, 0, 0, w, h);
+  var a = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), i, p, yy, xx;
+  for (i = 0; i < w * h; i++) { p = i * 4; g[i] = Math.max(a[p], a[p + 1], a[p + 2]); }
+
+  var bw = Math.ceil(w / 20), bh = Math.ceil(h / 20), bn = new Uint8Array(w * h);
+  for (var by = 0; by < h; by += bh) for (var bx = 0; bx < w; bx += bw) {
+    var X2 = Math.min(bx + bw, w), Y2 = Math.min(by + bh, h), s = 0, n = 0;
+    for (yy = by; yy < Y2; yy++) for (xx = bx; xx < X2; xx++) { s += g[yy * w + xx]; n++; }
+    var ng = n ? s / n : 128;
+    for (yy = by; yy < Y2; yy++) for (xx = bx; xx < X2; xx++) bn[yy * w + xx] = g[yy * w + xx] < ng - 2 ? 1 : 0;
+  }
+
+  function hop(r) {                       // r = 5 độ dài dải liên tiếp, bắt đầu bằng ĐEN
+    var t = r[0] + r[1] + r[2] + r[3] + r[4];
+    if (t < 7) return 0;
+    var m = t / 7, sai = m * 0.6;
+    return (Math.abs(m - r[0]) < sai && Math.abs(m - r[1]) < sai && Math.abs(3 * m - r[2]) < 3 * sai &&
+            Math.abs(m - r[3]) < sai && Math.abs(m - r[4]) < sai) ? m : 0;
+  }
+  var diem = [];
+  function quet(ngang) {
+    var L = ngang ? h : w, K = ngang ? w : h, u, v;
+    for (u = 0; u < L; u += 2) {
+      var r = [0, 0, 0, 0, 0], mau = 0;
+      for (v = 0; v < K; v++) {
+        var val = ngang ? bn[u * w + v] : bn[v * w + u];
+        if (val === mau) { r[4]++; }
+        else {
+          if (mau === 1) {
+            var m = hop(r);
+            if (m) {
+              var tam = v - r[4] - r[3] - r[2] / 2;
+              diem.push(ngang ? { x: tam, y: u, m: m } : { x: u, y: tam, m: m });
+            }
+          }
+          r = [r[1], r[2], r[3], r[4], 1]; mau = val;
+        }
+      }
+    }
+  }
+  quet(true); quet(false);
+
+  var cum = [];                            // gộp các lần bắt trúng cùng một ô định vị
+  diem.forEach(function (d) {
+    for (var k = 0; k < cum.length; k++) {
+      var q = cum[k];
+      if (Math.abs(q.x - d.x) < d.m * 2.5 && Math.abs(q.y - d.y) < d.m * 2.5 && Math.abs(q.m - d.m) < d.m * 0.6) {
+        q.x = (q.x * q.n + d.x) / (q.n + 1); q.y = (q.y * q.n + d.y) / (q.n + 1);
+        q.m = (q.m * q.n + d.m) / (q.n + 1); q.n++; return;
+      }
+    }
+    cum.push({ x: d.x, y: d.y, m: d.m, n: 1 });
+  });
+  return cum.filter(function (q) { return q.n >= 3; })
+            .sort(function (A2, B2) { return B2.n - A2.n; }).slice(0, 12)
+            .map(function (q) { return { x: q.x * ti, y: q.y * ti, m: q.m * ti, n: q.n }; });
+}
+
+/** Từ các mốc dò được, dựng vùng cắt sát quanh mã. */
+function vungTuMoc_(A) {
+  // Dò ở HAI cỡ rồi gộp. Cỡ 900 rẻ và ăn ảnh thường; cỡ 1200 mới bắt được ô định vị
+  // của mã nhỏ (đo thật: ảnh 1920×2560 có mã rộng 167 điểm ảnh, ở cỡ 900 mỗi ô vuông
+  // chỉ còn 1,7 điểm nên dãy 1:1:3:1:1 nát). Chỉ dùng cỡ 1200 thì lại đổi thứ hạng cụm
+  // và làm hỏng ảnh khác — nên gộp cả hai, cụm nào cả hai cỡ đều thấy thì tự khắc lên đầu.
+  var W = A.W, H = A.H, nhom = [];
+  var cum = doMoc_(A, 900);
+  if (W > 1300) cum = cum.concat(doMoc_(A, 1200));
+  cum.forEach(function (q) {                // ba ô định vị của cùng một mã nằm gần nhau
+    for (var k = 0; k < nhom.length; k++) {
+      var G = nhom[k];
+      if (Math.abs(G.x - q.x) < q.m * 50 && Math.abs(G.y - q.y) < q.m * 50 && Math.abs(G.m - q.m) / G.m < 0.8) {
+        G.x1 = Math.min(G.x1, q.x); G.y1 = Math.min(G.y1, q.y);
+        G.x2 = Math.max(G.x2, q.x); G.y2 = Math.max(G.y2, q.y);
+        G.x = (G.x1 + G.x2) / 2; G.y = (G.y1 + G.y2) / 2;
+        G.m = (G.m * G.n + q.m * q.n) / (G.n + q.n); G.n += q.n; return;
+      }
+    }
+    nhom.push({ x: q.x, y: q.y, x1: q.x, y1: q.y, x2: q.x, y2: q.y, m: q.m, n: q.n });
+  });
+  nhom.sort(function (X, Y) { return Y.n - X.n; });
+  var ra = [];
+  nhom.slice(0, 6).forEach(function (G, i) {
+    var trai = Math.max(G.x2 - G.x1, G.y2 - G.y1);
+    var nhieuMoc = trai > G.m * 10;
+    var so = 0;
+    function them(sx, sy, s) {
+      if (s < 60) return;
+      if (s > Math.min(W, H)) s = Math.min(W, H);
+      ra.push({
+        ten: 'mốc' + (i + 1) + '#' + so, dau: so === 0, norm: 1100,
+        sx: Math.max(0, Math.min(W - s, Math.round(sx))),
+        sy: Math.max(0, Math.min(H - s, Math.round(sy))),
+        sw: s, sh: s
+      });
+      so++;
+    }
+    var co = [Math.round(G.m * 45), Math.round(G.m * 30), Math.round(G.m * 65)];
+    if (nhieuMoc) co.unshift(Math.round(trai * 1.5));  // bắt được ≥2 mốc thì dùng luôn khoảng cách giữa chúng
+    them(G.x - co[0] / 2, G.y - co[0] / 2, co[0]);
+
+    // Chỉ bắt được MỘT ô định vị thì lấy nó làm tâm là sai: ô định vị nằm ở GÓC mã,
+    // nên mã trải về một trong bốn hướng chéo. Đo trên ảnh thật (Người A,
+    // 1920×2560, mã rộng 167 điểm ảnh): bắt trúng ô định vị góc dưới-trái mà cắt lấy
+    // tâm thì khung lệch hẳn khỏi mã. Nay thử cả bốn hướng, hết 4 lượt mà chắc ăn.
+    if (!nhieuMoc && i < 1) {   // chỉ cụm mạnh nhất, thêm nữa thì chậm mà không cứu thêm ca nào
+      var S = Math.round(G.m * 45 * 1.35), le = S * 0.18;
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function (h) {
+        them(h[0] > 0 ? G.x - le : G.x + le - S,
+             h[1] > 0 ? G.y - le : G.y + le - S, S);
+      });
+    }
+    for (var j = 1; j < co.length; j++) them(G.x - co[j] / 2, G.y - co[j] / 2, co[j]);
+  });
+  return ra;
+}
+
+/**
+ * Lưới ô VUÔNG (không theo tỉ lệ ảnh — đây chính là chỗ bản 2.x sai), cạnh = fr × chiều
+ * rộng ảnh, chồng mép 50% nên mã nằm vắt qua ranh giới vẫn có một ô chứa trọn.
+ * Xếp ô sát mép ngang lên trước vì mã căn cước luôn ở mép thẻ.
+ */
+function oVuong_(W, H, fr, norm) {
+  var s = Math.floor(W * fr);
+  if (s < 80) return [];
+  if (s > Math.min(W, H)) s = Math.min(W, H);
+  var b = Math.max(1, Math.floor(s * 0.5)), xs = [], ys = [], o = [], x, y;
+  for (x = 0; x + s <= W; x += b) xs.push(x);
+  if (xs[xs.length - 1] !== W - s) xs.push(W - s);
+  for (y = 0; y + s <= H; y += b) ys.push(y);
+  if (ys[ys.length - 1] !== H - s) ys.push(H - s);
+  xs.forEach(function (X) {
+    ys.forEach(function (Y) {
+      var dx = Math.min(X, W - s - X) / W, dy = Math.abs((Y + s / 2) / H - 0.5);
+      o.push({
+        ten: 'ô' + fr + '(' + Math.round((X + s / 2) / W * 100) + ',' + Math.round((Y + s / 2) / H * 100) + ')',
+        sx: X, sy: Y, sw: s, sh: s, norm: norm, uu: dx * 2 + dy
+      });
+    });
+  });
+  return o.sort(function (P, Q) { return P.uu - Q.uu; });
+}
+
+/** Kế hoạch quét lưới: đã gộp sẵn cặp {vùng, chế độ} theo đúng thứ tự sẽ thử. */
+function keHoachLuoi_(W, H) {
+  var ke = [], toan = { ten: 'toàn ảnh', sx: 0, sy: 0, sw: W, sh: H, norm: 1200 };
+  ke.push({ v: toan, m: 0 }); ke.push({ v: toan, m: 1 });
+  var t35 = oVuong_(W, H, 0.35, 1100), t55 = oVuong_(W, H, 0.55, 1100), t24 = oVuong_(W, H, 0.24, 900);
+  [0, 1, 2, 3, 4].forEach(function (m) {
+    var lim = m === 0 ? 18 : (m < 3 ? 14 : 8);
+    [t35, t55, t24].forEach(function (ds) {
+      for (var k = 0; k < ds.length && k < lim; k++) ke.push({ v: ds[k], m: m });
+    });
+  });
+  return ke;
+}
+
+/** Bộ giải chạy bằng JavaScript, ăn thẳng ImageData nên rất nhanh (~0,1 giây). */
+function thuJsQR_(c) {
+  if (typeof jsQR === 'undefined') return '';
+  try {
+    var d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+    var r = jsQR(d.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
+    return (r && r.data) ? r.data : '';
+  } catch (e) { return ''; }
+}
+
+/** Bộ giải cài sẵn trong máy. Trên Android chính là ML Kit của Google — bộ Zalo dùng. */
+function thuMayGiaiSan(nguon) {
+  if (typeof BarcodeDetector === 'undefined' || typeof createImageBitmap === 'undefined') {
+    return Promise.resolve('');
+  }
+  return createImageBitmap(nguon)
+    .then(function (anh) {
+      var may = new BarcodeDetector({ formats: ['qr_code'] });
+      return may.detect(anh).then(function (ds) {
+        try { anh.close(); } catch (e) {}
+        return (ds && ds.length && ds[0].rawValue) ? ds[0].rawValue : '';
+      });
+    })
+    .catch(function () { return ''; });
+}
+
+/* ----------------------------------------------------------------------------
+ * ZXing bản WASM — CHÍNH bộ mã C++ mà Zalo dùng, biên dịch sang WebAssembly.
+ *
+ * Thay cho html5-qrcode (ZXing viết lại bằng JavaScript) từ 01/09/2026.
+ * Đo trên 4 ảnh thẻ THẬT Dương gửi ngày 29/08 — cả 4 ảnh Zalo đọc được:
+ *     bản JavaScript (html5-qrcode) : 0/4, mỗi lượt ~1,1 giây
+ *     bản WASM                      : 4/4, mỗi lượt ~40 mili giây
+ * Nhanh gấp ~25 lần nên không còn phải "để dành" nó cho một chặng riêng như bản 3.1:
+ * nay nó chạy ở MỌI lượt, ngay cạnh jsQR.
+ * -------------------------------------------------------------------------- */
+var ZX_BAN = '3.1.3';
+var zxSan = false, zxHong = false, zxCho = null;
+// Chặng 0 có THẬT SỰ chạy được bộ giải hay không — chưa tải kịp thì còn được thử lại một lần.
+var qrDaThuTep = false;
+
+/**
+ * NẠP NỀN hai thư viện quét QR (bản 3.27). jsQR: giải thẳng ImageData, nhanh gấp chục lần scanFile.
+ * ZXing bản WASM: chính bộ mã C++ Zalo dùng — đo trên 4 ảnh thẻ thật ngày 01/09 đọc 4/4, bản
+ * JavaScript cũ (html5-qrcode) đọc 0/4.
+ *
+ * Trước 3.27 là hai thẻ script lấy thẳng từ unpkg, đặt TRƯỚC mã chính: trình duyệt dừng dựng
+ * trang tới khi tải xong — unpkg chậm hay đứt là cả trang đứng im. Nay trang chạy ngay; thư viện về
+ * lúc nào dùng lúc đó. Nguồn khai MỘT chỗ (QR_NGUON); tệp .wasm lấy CÙNG nhà với tệp JS — thêm một nhà
+ * là thêm một chỗ hỏng, mà hỏng thì hỏng câm.
+ */
+var QR_NGUON = 'https://unpkg.com/';
+var qrDangNap = 0;   // số thư viện còn đang trên đường về
+function napThuVien_(src) {
+  qrDangNap++;
+  return new Promise(function (ok) {
+    var s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = function () { qrDangNap--; ok(true); };
+    s.onerror = function () { qrDangNap--; ok(false); };
+    document.head.appendChild(s);
+  });
+}
+napThuVien_(QR_NGUON + 'jsqr@1.4.0/dist/jsQR.js');
+var zxTepCho = napThuVien_(QR_NGUON + 'zxing-wasm@' + ZX_BAN + '/dist/iife/reader/index.js');
+
+/**
+ * Dựng bộ giải WASM ngay khi tệp JS về, chạy nền. Tệp .wasm ~1,1 MB tải trong lúc người đón còn
+ * chờ người tới và giơ máy chụp thẻ. Tải hỏng cũng không sao: jsQR và bộ giải sẵn của máy vẫn chạy,
+ * nút gõ tay 12 số luôn còn đó.
+ */
+function zxNap_() {
+  if (zxCho) return zxCho;
+  zxCho = zxTepCho.then(function (coTep) {
+    if (!coTep || typeof ZXingWASM === 'undefined') { zxHong = true; return false; }
+    return ZXingWASM.prepareZXingModule({
+      overrides: {
+        locateFile: function (t, p) {
+          return /\.wasm$/.test(t) ? QR_NGUON + 'zxing-wasm@' + ZX_BAN + '/dist/reader/' + t : p + t;
+        }
+      },
+      fireImmediately: true
+    }).then(function () { zxSan = true; return true; },
+            function () { zxHong = true; return false; });
+  }).catch(function () { zxHong = true; return false; });
+  return zxCho;
+}
+zxNap_();
+
+// tryHarder: chịu khó dò lâu hơn · tryRotate: thẻ cầm nghiêng · tryInvert: ảnh âm bản
+// · tryDownscale: tự thu nhỏ thử thêm vài cỡ (chính nó cứu ảnh chụp quá gần).
+var ZX_TUY = {
+  tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true,
+  formats: ['QRCode'], maxNumberOfSymbols: 1
+};
+
+function zxRa_(ds) { return (ds && ds.length && ds[0].text) ? ds[0].text : ''; }
+
+/**
+ * Giải THẲNG từ tệp ảnh gốc — không qua canvas, không thu nhỏ.
+ * Đây vừa là đường nhanh nhất (2/4 ảnh xong ngay ở đây, ~40–110ms), vừa là đường
+ * an toàn nhất cho iPhone: không đụng tới canvas thì không bao giờ chạm trần bộ nhớ
+ * canvas của Safari — đúng cái bẫy đã làm hỏng bản 3.0.
+ */
+function thuWasmFile_(nguon) {
+  return zxNap_().then(function (ok) {
+    if (!ok) return '';
+    qrDaThuTep = true;
+    try { return ZXingWASM.readBarcodes(nguon, ZX_TUY).then(zxRa_, function () { return ''; }); }
+    catch (e) { return ''; }
+  });
+}
+
+/** Giải một vùng đã cắt ra canvas. Chưa nạp xong thì bỏ qua, đừng bắt cả dây chuyền đứng chờ. */
+function thuWasmCanvas_(c) {
+  if (!zxSan) return Promise.resolve('');
+  var d;
+  try { d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height); }
+  catch (e) { return Promise.resolve(''); }
+  try { return ZXingWASM.readBarcodes(d, ZX_TUY).then(zxRa_, function () { return ''; }); }
+  catch (e) { return Promise.resolve(''); }
+}
+
+/** Nhường luồng cho trình duyệt vẽ lại, khỏi treo màn hình khi dò lâu. */
+function nhuong_() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
+
+/**
+ * Nạp ảnh thành thứ vẽ được lên canvas.
+ * Ưu tiên createImageBitmap (nhanh, giải nén sẵn); Safari cũ không có hoặc lỗi thì
+ * LÙI VỀ thẻ <img> thường — trước đây chỗ này hỏng là hỏng câm, iPhone đời cũ chịu chết.
+ */
+function napAnh_(nguon) {
+  function quaImg() {
+    return new Promise(function (ok, hong) {
+      var u = URL.createObjectURL(nguon), im = new Image();
+      im.onload = function () {
+        ok({ ve: im, W: im.naturalWidth || im.width, H: im.naturalHeight || im.height,
+             dong: function () { try { URL.revokeObjectURL(u); } catch (e) {} } });
+      };
+      im.onerror = function () { try { URL.revokeObjectURL(u); } catch (e) {} hong(new Error('hỏng ảnh')); };
+      im.src = u;
+    });
+  }
+  if (typeof createImageBitmap === 'undefined') return quaImg();
+  return createImageBitmap(nguon).then(function (b) {
+    return { ve: b, W: b.width, H: b.height, dong: function () { try { b.close(); } catch (e) {} } };
+  }).catch(quaImg);
+}
+
+/** Một dòng chẩn đoán — để Dương chụp màn hình gửi lại khi máy nào đó vẫn không đọc được. */
+function qrMoiTruong_() {
+  var coLoc = false;
+  try {
+    var c = document.createElement('canvas'); c.width = c.height = 8;
+    var x = c.getContext('2d'); x.filter = 'blur(1px)';
+    coLoc = !!(x.filter && x.filter !== 'none');
+  } catch (e) {}
+  return 'ảnh:' + (typeof createImageBitmap !== 'undefined' ? 'bitmap' : 'img') +
+         ' · máy giải sẵn:' + (typeof BarcodeDetector !== 'undefined' ? 'có' : 'không') +
+         ' · jsQR:' + (typeof jsQR !== 'undefined' ? 'có' : qrDangNap ? 'đang tải' : 'KHÔNG') +
+         ' · ZXing-WASM:' + (zxSan ? 'sẵn sàng'
+              : zxHong ? (typeof ZXingWASM === 'undefined' ? 'KHÔNG TẢI ĐƯỢC' : 'HỎNG')
+              : 'đang tải') +
+         ' · lọc canvas:' + (coLoc ? 'có' : 'không');
+}
+
+/**
+ * Chờ bộ giải WASM tối đa `han` mili giây rồi đi tiếp — KHÔNG đứng chờ vô hạn.
+ * Ở cổng nhà máy sóng có thể yếu, tệp .wasm 1,1 MB về chậm; bắt cộng tác viên nhìn
+ * màn hình đứng im là họ tắt trang. Chờ hụt cũng không mất gì: jsQR chạy ngay được,
+ * và khi WASM về tới nơi thì các lượt sau tự khắc dùng nó.
+ */
+function thuWasmFileHan_(nguon, han) {
+  if (zxHong) return Promise.resolve('');   // tệp JS còn đang về (nạp nền) thì vẫn chờ trong hạn
+  if (zxSan) return thuWasmFile_(nguon);
+  return new Promise(function (ok) {
+    var da = false;
+    var h = setTimeout(function () { if (!da) { da = true; ok(''); } }, han);
+    zxNap_().then(function (s) {
+      if (da) return;
+      clearTimeout(h); da = true;
+      ok(s ? thuWasmFile_(nguon) : '');
+    }, function () { if (!da) { clearTimeout(h); da = true; ok(''); } });
+  });
+}
+
+/**
+ * Cửa chính: nhận File/Blob, trả về chuỗi trong mã QR (hoặc '' nếu chịu thua).
+ * baoBuoc(chuỗi) được gọi cách quãng để hiện tiến độ cho người dùng.
+ */
+function giaiMaTuNguon(nguon, baoBuoc) {
+  qrDaThuTep = false;
+  // CHẶNG 0 — đưa THẲNG tệp ảnh gốc cho ZXing-WASM.
+  // Không canvas, không thu nhỏ, không cắt vùng. Vừa nhanh nhất (~40–110ms), vừa là
+  // đường an toàn nhất cho iPhone: không đụng canvas thì không bao giờ chạm trần bộ nhớ
+  // canvas của Safari. Đo trên 4 ảnh thẻ thật: 2/4 xong ngay tại đây.
+  if (baoBuoc) baoBuoc('Đang đọc nguyên ảnh…');
+  return thuWasmFileHan_(nguon, 2500).then(function (t0) {
+    if (t0) return t0;
+    return napAnh_(nguon).then(function (A) {
+      var vm = vungTuMoc_(A);
+      var ke = keHoachLuoi_(A.W, A.H);
+      var tong = Math.min(vm.length, 10) * 3 + ke.length + 1;
+      var dem = 0, batDau = Date.now(), daThuTep = qrDaThuTep;
+
+      function conGio() { return Date.now() - batDau < QR_HAN_GIO_MS; }
+      function xong(t) { try { A.dong(); } catch (e) {} traKhung_(); return t; }
+      function tien(nhan) {
+        dem++;
+        // Chỉ vẽ lại tiến độ cách quãng: cập nhật từng lượt làm trình duyệt dựng lại
+        // bố cục liên tục, tự nó ngốn nhiều thời gian hơn cả việc giải mã.
+        if (baoBuoc && dem % 4 === 1) baoBuoc('Đang dò ' + nhan + ' (' + dem + '/' + tong + ')');
+      }
+      function nghi() { return dem % 15 === 0 ? nhuong_() : Promise.resolve(); }
+
+      /**
+       * Một lượt: jsQR (~10ms) → ZXing-WASM (~40ms) → bộ giải sẵn của máy (Android: ML Kit).
+       * Bản 3.1 phải để ZXing riêng ra một chặng cuối vì bản JavaScript tốn ~1,1 giây mỗi
+       * lượt, chạy khắp nơi thì không kịp. Bản WASM rẻ tới mức cho chạy ở MỌI lượt —
+       * và chính nó là bộ đọc được cả 4 thẻ khó.
+       */
+      function luot(v, che, tiep) {
+        tien(v.ten);
+        var c = veVung_(A, v, che);
+        var t = thuJsQR_(c);
+        if (t) return Promise.resolve(t);
+        return thuWasmCanvas_(c).then(function (t2) {
+          if (t2) return t2;
+          return thuMayGiaiSan(c).then(function (t3) {
+            return t3 || nghi().then(tiep);
+          });
+        });
+      }
+
+      // Chặng 1 — nguyên ảnh qua canvas, 2 chế độ. Cứu ca WASM chưa tải kịp,
+      // và ca ảnh cần đổi cách xám hoá (nền bảo an xanh lơ) mới đọc được.
+      function chang1(k) {
+        if (k >= 2 || k >= ke.length) return thuLaiTep();
+        return luot(ke[k].v, CHE_DO_QR[ke[k].m], function () { return chang1(k + 1); });
+      }
+      // Nếu lúc mở màn WASM chưa về kịp thì tới đây nó thường đã về — thử lại đường
+      // "thẳng từ tệp" đúng MỘT lần, vì đó là đường khoẻ nhất trong cả dây chuyền.
+      function thuLaiTep() {
+        if (daThuTep || !zxSan) return changA(0, 0);
+        daThuTep = true;
+        tien('nguyên tệp ảnh');
+        return thuWasmFile_(nguon).then(function (t) { return t || changA(0, 0); });
+      }
+      // Chặng A — vùng suy ra từ ô định vị (finder pattern), 3 chế độ rẻ nhất
+      function changA(m, k) {
+        if (m >= 3 || !conGio()) return changC(2);
+        if (k >= vm.length || k >= 10) return changA(m + 1, 0);   // 10 = cụm 1 (7 vùng) + 3 vùng của cụm 2
+        return luot(vm[k], CHE_DO_QR[m], function () { return changA(m, k + 1); });
+      }
+      // Chặng C — quét lưới ô vuông toàn ảnh, phòng khi dò mốc trượt.
+      // `ke` đã xếp sẵn rẻ trước đắt sau (hết chế độ 0 mới sang chế độ 1…) nên
+      // không phải cắt làm hai đoạn như bản 3.1 nữa.
+      function changC(k) {
+        if (k >= ke.length || !conGio()) return '';
+        return luot(ke[k].v, CHE_DO_QR[ke[k].m], function () { return changC(k + 1); });
+      }
+      return chang1(0).then(xong, function () { return xong(''); });
+    });
+  }).catch(function () { traKhung_(); return ''; });
+}
+
+
+// ---------- Nhập tay ----------
+// ---------- Gõ tay 12 số khi thẻ không đọc được (3.42: hộp trong trang, bàn phím số, báo sai ngay dưới ô) ----------
+$('nut_tay').addEventListener('click', function () {
+  $('go_cccd').value = '';
+  xoaLoiO('go_cccd');
+  $('lop_go').classList.remove('an');
+  $('go_cccd').focus();
+});
+$('go_cccd').addEventListener('input', function () {
+  var s = this.value.replace(/\D/g, '');     // dán "0010 0000 0001" hay "001.000.000.001" vẫn ra đủ số
+  if (s !== this.value) this.value = s;
+  xoaLoiO('go_cccd');
+});
+function dongHopGo() { $('lop_go').classList.add('an'); }
+function traSoGo() {
+  var cccd = $('go_cccd').value.replace(/\D/g, '');
+  if (cccd.length !== 12) {
+    baoLoiO('go_cccd', cccd.length ? 'Số căn cước đang có ' + cccd.length + ' số, cần đúng 12' : 'Chưa gõ số nào — gõ 12 số trên thẻ');
+    $('go_cccd').focus();
+    return;
+  }
+  dongHopGo();
+  traCuu(cccd, null);
+}
+$('nut_go_tra').addEventListener('click', traSoGo);
+$('go_cccd').addEventListener('keydown', function (e) { if (e.key === 'Enter') traSoGo(); });
+$('nut_go_thoi').addEventListener('click', dongHopGo);
+$('lop_go').addEventListener('click', function (e) { if (e.target === this) dongHopGo(); });   // chạm ra ngoài = thôi
+
+/**
+ * BƯỚC GIỮA — tra trước, ghi sau.
+ * Gọi `tra_cuu_don` (CHỈ ĐỌC, không ghi gì) rồi rẽ hai nhánh:
+ *   - đã đăng ký  → màn hình xác nhận, nơi đến LẤY SẴN theo phiếu của họ
+ *   - người mới   → màn hình đăng ký tại chỗ
+ * Bản cũ chụp xong là ghi luôn, sai một cái là phải vào Sheet sửa tay.
+ */
+function traCuu(cccd, q) {
+  if (dangBan) return;
+  if (anhDangGui) { hopHoi({ tieu: 'Ảnh đang gửi', noi: 'Chờ gửi ảnh xong rồi đón người tiếp theo.', dong: 'Đã hiểu' }); return; }
+  datLaiAnh();
+  dangBan = true;
+  qrHienTai = q;
+  nguoiHienTai = { cccd: cccd, q: q, tra: null };
+  veKetQua('canh', 'Đang tra…', '***' + cccd.slice(-4), 'Chờ một giây.');
+
+  goiAPI({ token: TOKEN_API, hanh_dong: 'tra_cuu_don', so_cccd: cccd })
+    .then(function (kq) {
+      dangBan = false;
+      if (!kq.ok) { veKetQua('xau', 'Không tra được', kq.loi || 'Lỗi không rõ', 'Thử lại, hoặc bấm "⌨️ Gõ số căn cước".'); return; }
+      nguoiHienTai.tra = kq;
+      $('o_kq').innerHTML = '';
+      if (kq.ma === 'CHUA_DANG_KY') veManMoi(kq); else veManXacNhan(kq);
+    })
+    .catch(function (e) {
+      dangBan = false;
+      veKetQua('canh', 'Chưa tra được', '***' + cccd.slice(-4),
+        ((e && e.message) || 'Không nối được máy chủ.') + ' Chụp lại thẻ này sau ít giây.');
+    });
+}
+
+function dong_(nhan, gt) {
+  return '<div class="hang"><span>' + thoat(nhan) + '</span>' +
+         '<b style="flex:1;text-align:right;font-weight:600">' + thoat(gt || '—') + '</b></div>';
+}
+
+/** Chữ ca kèm biểu tượng cho hai ca quen (☀️ ngày / 🌙 đêm). Ca khác Dương thêm, hay "Chưa ghi ca", chỉ hiện chữ. */
+function caCoBieu(ma, ten) {
+  return (ma === 'ngay' ? '☀️ ' : ma === 'dem' ? '🌙 ' : '') + (ten || '');
+}
+
+// ---------- 3A. Đã đăng ký ----------
+function veManXacNhan(kq) {
+  var laCT = kq.loai === 'chinh_thuc';
+  $('xn_ten').textContent = kq.ho_ten || '(chưa có tên)';
+  // 3.42: bỏ mã phiếu khỏi dòng nổi — dễ tưởng là số thẻ / số điện thoại; mã vẫn hiện nhỏ trên thẻ kết quả sau khi đón.
+  $('xn_phu').textContent = kq.cccd_che + (kq.ma === 'DA_DON_TRUOC_DO' ? ' · ĐÃ ĐÓN TRƯỚC ĐÓ' : '');
+
+  var t = dong_('Công ty đã đăng ký', kq.ten_cong_ty) +
+          dong_('Kiểu đi làm', laCT ? 'Chính thức' : 'Thời vụ') +
+          // 3.42: ca của phiếu (máy chủ chỉ trả cho thời vụ). Máy chủ cũ không trả → không có dòng này.
+          (kq.ca_ten ? dong_('Ca làm việc', caCoBieu(kq.ca_lam, kq.ca_ten)) : '') +
+          dong_('Ngày đăng ký', kq.ngay_dk) +
+          dong_(laCT ? 'Ngày phỏng vấn' : 'Ngày đi làm', (laCT ? kq.ngay_phong_van : kq.ngay_di_lam) || 'chưa ghi') +
+          dong_('Số điện thoại', kq.sdt) +
+          dong_('Người tuyển', kq.nguoi_nhap);
+  // 3.38: ghi chú người tuyển gõ lúc đăng ký — chỉ hiện khi có, chữ dài thì xuống dòng
+  if (kq.ghi_chu) {
+    t += '<div class="hang"><span>Ghi chú</span><b style="flex:1;text-align:right;font-weight:600;white-space:pre-line;color:#8a4b00">' +
+         thoat(kq.ghi_chu) + '</b></div>';
+  }
+  if (kq.ma === 'DA_DON_TRUOC_DO') {
+    t += dong_('Đã đón lúc', (kq.gio_don || '?') + ' · ' + (kq.nguoi_don_cu || '?'));
+  }
+  $('xn_ttin').innerHTML = t;
+
+  // Nơi đến LẤY SẴN theo phiếu — người đón chỉ phải đụng vào khi có thay đổi.
+  $('xn_nhan_dk').textContent = 'Đúng nơi đã đăng ký: ' + (kq.diem_don_dk || kq.ten_cong_ty || '—');
+  var r = document.querySelector('input[name=xnd][value=dk]');
+  if (r) r.checked = true;
+  $('xn_hang_khac').classList.add('an');
+  datLaiNoiDen();
+
+  if (kq.ma === 'DA_DON_TRUOC_DO') {
+    // Mở sẵn ô "Nơi khác": đón lại gần như luôn là đón ở CHỖ KHÁC, để họ đỡ phải bấm thêm.
+    $('nut_da_don').textContent = 'ĐÓN LẠI Ở ĐÂY';
+    $('xn_goi_y').textContent = '👉 Người này đã được đón. Đón lại ở nơi khác: chạm nơi đến rồi bấm "ĐÓN LẠI Ở ĐÂY".';
+    var rk = document.querySelector('input[name=xnd][value=khac]');
+    if (rk) { rk.checked = true; $('xn_hang_khac').classList.remove('an'); }
+    $('xn_tim_ct').placeholder = 'Đón lại tại nhà máy nào? Gõ vài chữ để tìm';
+  } else {
+    $('nut_da_don').textContent = 'ĐÃ ĐÓN';
+    $('xn_goi_y').textContent = '👉 Xem đúng người rồi bấm "ĐÃ ĐÓN".';
+    $('xn_tim_ct').placeholder = 'Gõ vài chữ để tìm nhà máy';
+  }
+  hien('man_xn');
+}
+
+$('nut_xn_huy').addEventListener('click', function () { nguoiHienTai = null; hien('man_quet'); });
+$('nut_moi_huy').addEventListener('click', function () { nguoiHienTai = null; hien('man_quet'); });
+
+/** Bấm ĐÃ ĐÓN / ĐÓN LẠI Ở ĐÂY. 3.42: thiếu nơi đến → chữ đỏ ngay dưới khối "Nơi đến làm việc", không bật hộp thoại. */
+function bamDaDon() {
+  if (!nguoiHienTai) { hien('man_quet'); return; }
+  xoaLoiO('xn_hang_khac');
+  var khac = (document.querySelector('input[name=xnd]:checked') || {}).value === 'khac';
+  var diem = '';
+  if (khac) {
+    diem = noiDonDangChon();
+    if (diem.length < 2) {
+      baoLoiO('xn_hang_khac', 'Chạm một nhà máy, hoặc bấm "Khác…" rồi gõ tên nơi đến.');
+      return;
+    }
+  }
+  // ĐÓN LẠI: người này đã được đón ở đâu đó rồi, nay sang công ty khác và mình đón lần nữa.
+  // Bắt ghi rõ NƠI ĐÓN LẠI, vì cả ý nghĩa của việc đón lại nằm ở chỗ "họ đang ở đâu bây giờ" —
+  // để nguyên nơi cũ thì ghi đè xong bảng vẫn chỉ về đúng chỗ cũ, chẳng để làm gì.
+  var donLai = !!(nguoiHienTai.tra && nguoiHienTai.tra.ma === 'DA_DON_TRUOC_DO');
+  if (donLai && !diem) {
+    baoLoiO('xn_hang_khac', 'Đón lại thì phải chỉ rõ đón ở đâu — chọn "Nơi khác" rồi chạm nhà máy bạn đang đón.');
+    return;
+  }
+  guiDon({ so_cccd: nguoiHienTai.cccd, diem_don: diem, don_lai: donLai });
+}
+$('nut_da_don').addEventListener('click', bamDaDon);
+
+// ---------- 3B. Người mới ----------
+function homNayVN() {
+  var d = new Date();
+  return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+}
+
+function veManMoi(kq) {
+  var q = nguoiHienTai.q;
+  var coTen = !!(q && q.ho_ten && q.ho_ten.length >= 3);
+  $('moi_ten').textContent = coTen ? q.ho_ten : 'Chưa đọc được tên trên thẻ';
+  // 3.42: thẻ không đọc được tên → ô "Họ và tên" hiện ngay trên màn (trước đây bấm gửi mới bật hộp hỏi tên)
+  $('h_moi_ho_ten').classList.toggle('an', coTen);
+  $('moi_ho_ten').value = '';
+  $('moi_ttin').innerHTML =
+    dong_('Số căn cước', kq.cccd_che) +
+    dong_('Ngày sinh', q && q.ngay_sinh) +
+    dong_('Giới tính', q && q.gioi_tinh) +
+    dong_('Thường trú', q && q.noi_thuong_tru) +
+    // 3.74.1: người này từng đi làm qua hệ thống, lượt đó đã xong → lần này đăng ký mới, ghi cho người tuyển lần này
+    (kq.lan_truoc ? dong_('Lần trước', kq.lan_truoc + ' (đã xong — lần này ghi mới)') : '');
+  $('moi_sdt').value = '';
+  // Hay gặp nhất là chính người đón tuyển — điền sẵn, nhưng NÓI RA là đang điền sẵn (Dương chốt 26/10/2026)
+  $('moi_nguoi_dk').value = nguoiDon;
+  $('moi_nhac_dk').classList.toggle('an', !nguoiDon);
+  $('moi_ngay').textContent = 'Hôm nay ' + homNayVN();   // chỉ để xem: máy chủ tự ghi hôm nay như cũ
+  $('moi_tim_ct').value = '';
+  $('moi_ct').value = '';
+  ['h_moi_nguoi_dk', 'h_moi_ho_ten', 'h_moi_ca', 'h_moi_ct', 'h_moi_sdt'].forEach(xoaLoiO);
+  capNhatKieuMoi();
+  hien('man_moi');
+}
+
+function kieuMoi() { return (document.querySelector('input[name=ml]:checked') || {}).value || 'thoi_vu'; }
+
+/** Đổi kiểu đi làm: ô ca chỉ có ở thời vụ; nhãn ngày + lưới công ty đổi theo. */
+function capNhatKieuMoi() {
+  var laTV = kieuMoi() === 'thoi_vu';
+  $('h_moi_ca').classList.toggle('an', !laTV);
+  if (!laTV) xoaLoiO('h_moi_ca');
+  $('moi_nhan_ngay').textContent = laTV ? 'Ngày đi làm' : 'Ngày phỏng vấn';
+  veNutCaMoi();
+  veChonCongTy();
+}
+
+function veNutCaMoi() {
+  $('moi_ca_chon').innerHTML = dsCa.map(function (c) {
+    return '<button type="button" class="' + (caMoi === c.ma ? 'chon' : '') + '" data-ca="' + thoat(c.ma) + '">' +
+           thoat(caCoBieu(c.ma, c.ten)) + '</button>';
+  }).join('');
+}
+$('moi_ca_chon').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-ca]') : null;
+  if (!b) return;
+  caMoi = b.getAttribute('data-ca');
+  xoaLoiO('h_moi_ca');
+  veNutCaMoi();
+});
+
+/** Lưới nút công ty (thay ô sổ xuống cao 19px) — chỉ công ty đúng kiểu đi làm, lọc theo chữ gõ (bỏ dấu cũng được). */
+function veGoiYMoi() {
+  var q = boDauCT($('moi_tim_ct').value.trim()), chon = $('moi_ct').value, tenChon = '';
+  var ds = dsCT.filter(function (c) {
+    if (c.ma_ct === chon) tenChon = c.ten_cong_ty;
+    return c.loai === kieuMoi() && (!q || boDauCT(c.ten_cong_ty).indexOf(q) >= 0 || boDauCT(c.ma_ct).indexOf(q) >= 0);
+  });
+  $('moi_goiy').innerHTML = ds.map(function (c) {
+    return '<button type="button" class="' + (c.ma_ct === chon ? 'chon' : '') + '" data-ma="' + thoat(c.ma_ct) + '">' +
+           thoat(c.ten_cong_ty) + '</button>';
+  }).join('') || '<div class="trong-goiy">' +
+    (dsCT.length ? 'Không có công ty nào khớp — gõ ít chữ hơn.' : 'Chưa tải được danh sách công ty — chờ vài giây.') + '</div>';
+  // Đang lọc mà công ty đã chọn bị khuất → vẫn thấy mình đã chọn gì
+  $('moi_da_chon').textContent = tenChon ? 'Đã chọn: ' + tenChon : '';
+  $('moi_da_chon').classList.toggle('an', !tenChon);
+}
+$('moi_tim_ct').addEventListener('input', veGoiYMoi);
+$('moi_goiy').addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('button[data-ma]') : null;
+  if (!b) return;
+  $('moi_ct').value = b.getAttribute('data-ma');
+  xoaLoiO('h_moi_ct');
+  veGoiYMoi();
+});
+
+// Dán SĐT từ danh bạ: trước đây ô có maxlength="10" nên "0912 345 678" bị cắt mất số cuối ngay lúc dán
+$('moi_sdt').addEventListener('input', function () {
+  var s = chuanSdt(this.value);
+  if (s !== this.value) this.value = s;
+});
+// Sửa ô nào thì câu báo của ô đó tự tắt; gõ vào ô người tuyển thì tắt luôn câu nhắc "đang điền sẵn"
+$('moi_nguoi_dk').addEventListener('input', function () { $('moi_nhac_dk').classList.add('an'); xoaLoiO('h_moi_nguoi_dk'); });
+$('moi_ho_ten').addEventListener('input', function () { xoaLoiO('h_moi_ho_ten'); });
+$('moi_sdt').addEventListener('input', function () { xoaLoiO('h_moi_sdt'); });
+
+/**
+ * Soát màn người mới trước khi gửi — trả MỌI lỗi một lượt: [[idHàng, câu], …] từ trên xuống (như trang Đăng ký 3.41).
+ * Trước đây dừng ở lỗi đầu, hỏi tên bằng hộp thoại rồi mới báo thiếu công ty.
+ */
+function soatNguoiMoi(v) {
+  var l = [];
+  if (v.nguoiDK.length < 2) l.push(['h_moi_nguoi_dk', 'Gõ tên người tuyển — để nhóm biết ai tuyển người này']);
+  if (!v.coTenThe && (v.ten.length < 3 || v.ten.indexOf(' ') < 0)) {
+    l.push(['h_moi_ho_ten', 'Gõ đủ họ và tên như trên thẻ, ví dụ Nguyễn Văn An']);
+  }
+  // Ca bắt buộc với thời vụ — máy chủ soát lần nữa (ca lạ thì từ chối)
+  if (v.laTV && !v.ca) l.push(['h_moi_ca', 'Chưa chọn ca — chạm ' + (v.tenCa || 'một nút ca')]);
+  if (!v.ct) l.push(['h_moi_ct', 'Chưa chọn công ty — chạm một tên trong danh sách']);
+  if (!sdtHopLe(v.sdt)) l.push(['h_moi_sdt', loiSdt(v.sdt)]);
+  return l;
+}
+
+function guiNguoiMoi() {
+  if (!nguoiHienTai) { hien('man_quet'); return; }
+  var q = nguoiHienTai.q;
+  var tenThe = (q && q.ho_ten) || '';
+  var v = {
+    nguoiDK: $('moi_nguoi_dk').value.trim().replace(/\s+/g, ' '),
+    coTenThe: tenThe.length >= 3,
+    ten: tenThe.length >= 3 ? tenThe : $('moi_ho_ten').value.trim().replace(/\s+/g, ' '),
+    laTV: kieuMoi() === 'thoi_vu', ca: caMoi,
+    tenCa: dsCa.map(function (c) { return c.ten; }).join(' hoặc '),
+    ct: $('moi_ct').value,
+    sdt: chuanSdt($('moi_sdt').value)
+  };
+  ['h_moi_nguoi_dk', 'h_moi_ho_ten', 'h_moi_ca', 'h_moi_ct', 'h_moi_sdt'].forEach(xoaLoiO);
+  var loi = soatNguoiMoi(v);
+  loi.forEach(function (x) { baoLoiO(x[0], x[1]); });
+  // Cuộn TỨC THÌ: kiểu 'smooth' có nơi không chạy (đo 26/10 ở trang Đăng ký).
+  if (loi.length) { $(loi[0][0]).scrollIntoView({ block: 'center' }); return; }
+
+  var body = {
+    so_cccd: nguoiHienTai.cccd, tu_dang_ky: true, ma_ct: v.ct,
+    ho_ten: v.ten, sdt: v.sdt, nguoi_dang_ky: v.nguoiDK, diem_don: ''
+  };
+  if (v.laTV) body.ca_lam = v.ca;          // 3.42 — máy chủ cũ không biết ô này thì bỏ qua, không hỏng gì
+  if (q) {
+    body.ngay_sinh = q.ngay_sinh; body.gioi_tinh = q.gioi_tinh;
+    body.noi_thuong_tru = q.noi_thuong_tru; body.ngay_cap = q.ngay_cap;
+    body.cmnd_cu = q.cmnd_cu; body.qr_tho = q.qr_tho; body.nguon_nhap = 'qr_anh';
+  } else {
+    body.nguon_nhap = 'tay';
+  }
+  guiDon(body);
+}
+$('nut_moi_gui').addEventListener('click', guiNguoiMoi);
+
+// ---------- Gửi lên hệ thống ----------
+/** Dòng ca + giờ trên thẻ kết quả (3.42): "Ca đêm · đến lúc 08:15"; chính thức không có ca → "Đến lúc 08:15". */
+function caGio(ca, gio) { return ca ? ca + ' · đến lúc ' + (gio || '?') : 'Đến lúc ' + (gio || '?'); }
+
+function guiDon(them) {
+  if (anhDangGui) { hopHoi({ tieu: 'Ảnh đang gửi', noi: 'Chờ gửi ảnh xong rồi đón người tiếp theo.', dong: 'Đã hiểu' }); return; }
+  var body = { token: TOKEN_API, hanh_dong: 'da_don', nguoi_don: nguoiDon };
+  for (var k in them) if (them.hasOwnProperty(k)) body[k] = them[k];
+  var cccd = body.so_cccd;
+  // Tên để ghi vào "Người tôi đã quét" khi lượt này phải nằm hàng chờ — lấy TRƯỚC khi bỏ người đang xử lý.
+  var tenNguoi = (nguoiHienTai && nguoiHienTai.tra && nguoiHienTai.tra.ho_ten) || body.ho_ten || '';
+
+  hien('man_quet');
+  nguoiHienTai = null;
+  veKetQua('canh', 'Đang gửi…', '***' + cccd.slice(-4), 'Chờ một giây.');
+
+  goiAPI(body).then(function (kq) {
+    // Máy chủ bận/trục trặc (bản 3.27): xếp hàng chờ tự gửi lại, như lúc mất sóng — máy chủ soát trùng
+    // nên lượt nào lỡ đã ghi thì lần gửi lại chỉ nhận "đã đón trước đó".
+    if (!kq.ok && LOI_TAM.indexOf(kq.ma) >= 0) {
+      xepHangDoi(body);
+      veKetQua('canh', 'Đã lưu tạm — máy chủ đang bận', 'CCCD …' + cccd.slice(-4),
+        (kq.loi || '') + ' Lượt này đã lưu trong máy và sẽ tự gửi lại. Cứ làm tiếp bình thường.');
+      themLichSu('cho', tenNguoi || 'Căn cước …' + cccd.slice(-4), 'máy tự gửi lại');
+      return;
+    }
+    // 3.42: thẻ kết quả có CA (thời vụ); mã phiếu xuống dòng nhỏ cuối thẻ (tham số cuối của veKetQua)
+    if (kq.ma === 'DANG_KY_VA_DON') {
+      demDaDon++; $('ht_dem').textContent = demDaDon;
+      veKetQua('tot', 'ĐĂNG KÝ VÀ ĐÃ ĐÓN — ' + (kq.ten_cong_ty || ''), kq.ho_ten, caGio(kq.ca_ten, kq.gio), kq.ma_ld);
+      themLichSu('tot', kq.ho_ten, 'đăng ký tại cổng · ' + (kq.ten_cong_ty || ''), kq.ca_ten);
+      hienAnhSauDon(kq, body.ma_ct);
+    } else if (kq.ma === 'DA_DON') {
+      demDaDon++; $('ht_dem').textContent = demDaDon;
+      veKetQua('tot', kq.ten_cong_ty || 'Đã đón', kq.ho_ten,
+        caGio(kq.ca_ten, kq.gio) +
+        // Phiếu đã CHUYỂN sang nhà máy đón (3.34) → nói thẳng "chuyển từ"; đón nơi khác mà phiếu KHÔNG chuyển
+        // (khác kiểu đi làm, gõ tay nơi lạ) → nói nơi đón và nơi đăng ký.
+        (kq.cong_ty_cu ? '\nChuyển từ ' + kq.cong_ty_cu + ' sang đây'
+          : kq.doi_diem ? '\nNơi đón: ' + (kq.diem_don_thuc || '?') + ' — khác nơi đăng ký (' + kq.diem_don_dk + ')' : ''),
+        kq.ma_ld);
+      themLichSu('tot', kq.ho_ten, (kq.ten_cong_ty || '') +
+        (kq.diem_don_thuc && kq.diem_don_thuc !== kq.ten_cong_ty ? ' · đón tại ' + kq.diem_don_thuc : ''), kq.ca_ten);
+    } else if (kq.ma === 'DA_DON_LAI') {
+      demDaDon++; $('ht_dem').textContent = demDaDon;
+      veKetQua('tot', 'ĐÃ ĐÓN LẠI — ' + (kq.diem_don_thuc || ''), kq.ho_ten,
+        caGio(kq.ca_ten, kq.gio) + '\nLần đón thứ ' + (kq.so_lan_don || 2) +
+        '\nTrước đó: ' + (kq.diem_don_cu || '?') + ' · ' + (kq.gio_don_cu || '?') +
+        ' · ' + (kq.nguoi_don_cu || '?'), kq.ma_ld);
+      themLichSu('tot', kq.ho_ten, 'đón lại · ' + (kq.diem_don_thuc || ''), kq.ca_ten);
+    } else if (kq.ma === 'DA_DON_TRUOC_DO') {
+      veKetQua('canh', 'Đã đón trước đó — ' + (kq.ten_cong_ty || ''), kq.ho_ten,
+        (kq.ca_ten ? kq.ca_ten + '\n' : '') +
+        'Đã đánh dấu lúc ' + (kq.gio_don || '?') + ' tại ' + (kq.diem_don_thuc || '?') +
+        ', bởi ' + (kq.nguoi_don_cu || '?'), kq.ma_ld);
+      themLichSu('canh', kq.ho_ten, kq.ten_cong_ty || kq.cccd_che, kq.ca_ten);
+    } else {
+      veKetQua('xau', 'Lỗi', 'Chưa ghi nhận được', kq.loi || 'Không rõ lỗi');
+    }
+    guiTinNhan();
+  }).catch(function (e) {
+    // Không có câu trả lời (mất sóng, hết giờ, Google trả trang lỗi) — không báo hỏng, xếp hàng đợi
+    // và tự gửi lại (mỗi phút, khi có mạng lại, khi mở lại trang).
+    xepHangDoi(body);
+    veKetQua('canh', 'Đã lưu tạm — chưa gửi được', 'CCCD …' + cccd.slice(-4),
+      ((e && e.message) || 'Không nối được máy chủ.') +
+      ' Lượt này đã lưu trong máy và sẽ tự gửi lại. Cứ làm tiếp bình thường.');
+    themLichSu('cho', tenNguoi || 'Căn cước …' + cccd.slice(-4), 'máy tự gửi lại');
+  });
+}
+
+
+/** 3.42: bỏ ô "đồng ý gửi ảnh" (Dương chốt 26/10/2026) — gui-anh.js chỉ chặn khi trang CÓ ô đó mà chưa tích. */
+function hienAnhSauDon(kq, maCT) {
+  if (!kq.ok || kq.ma !== 'DANG_KY_VA_DON' || !kq.ma_ld) return;
+  if (!dsCT.some(function (c) { return c.ma_ct === maCT && c.co_anh === true; })) return;
+  $('o_kq').insertAdjacentHTML('beforeend', khoiAnhHTML());
+  ganKhoiAnh(kq.ma_ld);
+}
+
+function veKetQua(loai, nhan, ten, phu, ma) {
+  $('o_kq').innerHTML = '<div class="kq ' + loai + '">' +
+    '<div class="nhan">' + thoat(nhan) + '</div>' +
+    '<div class="ten">' + thoat(ten) + '</div>' +
+    (phu ? '<div class="phu-tt">' + thoat(phu) + '</div>' : '') +
+    // 3.42: mã phiếu xuống dòng nhỏ cuối thẻ (trước đứng đầu dòng phụ, dễ tưởng là số thẻ / số điện thoại)
+    (ma ? '<div class="ma-phieu">Mã phiếu ' + thoat(ma) + '</div><div class="kq-tiep">👉 Chụp thẻ người tiếp theo.</div>' : '') +
+    '</div>';
+  window.scrollTo(0, 0);
+  if (navigator.vibrate) navigator.vibrate(loai === 'tot' ? 90 : [70, 60, 70]);
+}
+
+function themLichSu(loai, ten, phu, ca) {
+  try {
+    var k = 'don_' + new Date().toISOString().substring(0, 10);
+    var ds = JSON.parse(localStorage.getItem(k) || '[]');
+    ds.unshift({ loai: loai, ten: ten, phu: phu, ca: ca || '', gio: new Date().toTimeString().substring(0, 5) });
+    localStorage.setItem(k, JSON.stringify(ds.slice(0, 200)));
+  } catch (e) {}
+}
+
+// ---------- Danh sách đã quét hôm nay (lưu trong máy) ----------
+// 3.42: chữ trạng thái cạnh chấm màu — màu không còn là tín hiệu duy nhất (mù màu, nắng chói ở cổng)
+var TT_DS = { tot: '✓ Đã đón', canh: '✓ Đã đón trước đó', cho: '⏳ Chờ gửi', xau: '✕ Không ghi được' };
+function veDsQuet(ds) {
+  $('ds_tom').textContent = ds.length ? 'Bạn đã quét ' + ds.length + ' lượt hôm nay' : 'Chưa quét lượt nào hôm nay';
+  $('ds_noi').innerHTML = ds.length
+    ? ds.map(function (m) {
+        // Lượt chờ gửi ghi TRƯỚC 3.42 mang loai 'canh' + tên "Chờ gửi"
+        var loai = m.loai === 'canh' && m.ten === 'Chờ gửi' ? 'cho' : m.loai;
+        var phu = [m.phu || '', m.ca || ''].filter(Boolean).join(' · ');
+        return '<div class="ds-hang"><div class="d1"><b>' + thoat(m.ten) + '</b><span class="gio">' + thoat(m.gio) + '</span></div>' +
+               '<div class="d2"><span class="cham ' + thoat(loai) + '"></span><span class="tt-ds ' + thoat(loai) + '">' +
+               thoat(TT_DS[loai] || '') + '</span>' + (phu ? ' · ' + thoat(phu) : '') + '</div></div>';
+      }).join('')
+    : '<div class="trong">Danh sách này chỉ hiện những lượt <b>bạn</b> vừa quét trên máy này hôm nay.<br>' +
+      'Bảng tổng hợp đầy đủ của cả đội xem trong nhóm Zalo.</div>';
+}
+$('nut_ds').addEventListener('click', function () {
+  var ds = [];
+  try { ds = JSON.parse(localStorage.getItem('don_' + new Date().toISOString().substring(0, 10)) || '[]'); } catch (e) {}
+  veDsQuet(ds);
+  hien('man_ds');
+});
+$('nut_dong_ds').addEventListener('click', function () { hien('man_quet'); });
+
+// ---------- Gửi bảng tổng hợp ngay ----------
+// 3.42: dời xuống cuối trang + hỏi lại (Dương chốt 26/10/2026) — bảng vào thẳng các nhóm Zalo, bấm nhầm là cả nhóm thấy.
+function guiBangNgay() {
+  hopHoi({ tieu: 'Gửi bảng tổng hợp ngay?',
+           noi: 'Gửi bảng tổng hợp đón hôm nay vào các nhóm Zalo ngay?\nBảng vẫn tự gửi theo giờ hẹn — chỉ bấm khi cần gửi sớm.',
+           dong: 'Gửi ngay', thoi: 'Thôi' }).then(function (ok) {
+    if (!ok) return;
+    var n = $('nut_bao_cao'); n.disabled = true; n.textContent = 'Đang gửi…';
+    goiAPI({ token: TOKEN_API, hanh_dong: 'bao_cao_ngay' })
+      .then(null, function (e) { return { ok: false, loi: (e && e.message) || 'Không nối được máy chủ — kiểm tra mạng.' }; })
+      .then(function (kq) {
+        n.disabled = false; n.textContent = 'Gửi bảng tổng hợp vào nhóm ngay';
+        if (kq && kq.ok) {
+          hopHoi({ tieu: 'Đã gửi ' + kq.so_nhom + ' bảng vào nhóm Zalo',
+                   noi: 'Đã đón hôm nay: ' + kq.da_don + '\nCòn chờ đón: ' + kq.chua_don, dong: 'Đã hiểu' });
+        } else {
+          // Trước 3.42 không xét kq.ok: máy chủ từ chối mà vẫn báo "Đã gửi undefined bảng"
+          hopHoi({ tieu: 'Chưa gửi được', noi: ((kq && kq.loi) || 'Máy chủ không nhận.') + '\nThử lại sau ít phút.',
+                   dong: 'Đã hiểu' });
+        }
+      });
+  });
+}
+$('nut_bao_cao').addEventListener('click', guiBangNgay);
+</script>
+<input type="file" id="file_anh_truoc" accept="image/*" class="an">
+<input type="file" id="file_anh_sau" accept="image/*" class="an">
+<input type="file" id="file_anh_ca_hai" accept="image/*" multiple class="an">
+<script src="gui-anh.js"></script>
+</body>
+</html>

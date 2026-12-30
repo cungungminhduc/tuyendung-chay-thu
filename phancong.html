@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script>
+/* CHỈ CÓ Ở BẢN CHẠY THỬ: tách bộ nhớ trình duyệt khỏi trang đang chạy, chặn mọi lời gọi tới máy chủ không phải của bản thử. */
+(function () {
+  var D = 'thu387_', P = Storage.prototype, g = P.getItem, s = P.setItem, x = P.removeItem;
+  P.getItem = function (k) { return g.call(this, D + k); };
+  P.setItem = function (k, v) { return s.call(this, D + k, v); };
+  P.removeItem = function (k) { return x.call(this, D + k); };
+  if (window.IDBFactory) { var o = IDBFactory.prototype.open; IDBFactory.prototype.open = function (t, b) { return b === undefined ? o.call(this, D + t) : o.call(this, D + t, b); }; }
+  var CHO = ["https://script.google.com/macros/s/AKfycbz_OBlK3O4Ygg1esG-Mh-zF2GaEglQJX0va83O-ZgfZdNQZiiiMfIQEm-NJiwF9MO30uA/exec","https://script.google.com/macros/s/AKfycbzG7zxhreqQUK-FUclGiIrWC37yP44QGcNZQT_Q72J1IdRAMw1aFZmWctXfdSJCFDLC/exec","https://script.google.com/macros/s/AKfycbxRbO7ETsoDQLHp_sueM9VQvmHgEke_UiWcjazdGqgcnKOfzB0HjLhZ98GverieLl1Ikg/exec"], f = window.fetch;
+  window.fetch = function (u, t) {
+    var d = String(u && u.url || u);
+    if (/script\.google\.com|workers\.dev/.test(d) && !CHO.some(function (c) { return d.split('?')[0] === c; }))
+      return Promise.reject(new Error('Bản chạy thử không được gọi máy chủ này'));
+    return f.call(window, u, t);
+  };
+})();
+</script>
+<style>body.kl #dai_thu{height:36px;box-sizing:border-box;overflow:hidden}body.kl .khung{height:calc(100% - 36px)}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Phân công đón</title>
+<!--
+  TRANG PHÂN CÔNG ĐÓN — bản 3.5
+
+  BA CHỨC VỤ (khai ở cột `vai_tro` của tab NGUOI_DON, CHỈ quản trị khai được):
+    quan_tri     — thấy MỌI nhóm, MỌI công ty, MỌI nhân viên
+    truong_nhom  — thấy đúng NHÓM của mình: chỉ chọn được công ty và nhân viên cùng nhóm
+    (trống)      — nhân viên đón, KHÔNG vào được trang này
+
+  PHÂN CÔNG LÀ THƯỜNG TRỰC (bản 3.15): chốt MỘT LẦN rồi thôi. Bảng đã chốt có hiệu lực
+  mọi ngày cho tới khi chính trưởng nhóm sửa lại — không phải vào bấm lại mỗi sáng.
+  Ô `nhom_phan_cong` có nhóm thì máy chủ tự gửi bảng đó vào nhóm mỗi ngày đúng giờ khai ở ô
+  `gio_phan_cong`. Bản 3.76: nhóm thông báo tổng KHÔNG nhận phân công; ô trống = không gửi tin nào.
+
+  Trưởng nhóm chỉ mở trang này KHI CÓ THAY ĐỔI. Bấm Chốt thì máy chủ làm hai việc:
+    1. Sửa quyền xem danh sách lao động — người được tích mở trang danh sách là thấy ngay,
+       KHÔNG phải đăng nhập lại, và quyền đó KHÔNG hết hạn; người bị bỏ ra thì quyền còn
+       sống thêm ÂN HẠN (mặc định hết ngày mai) để họ báo nốt việc đang làm dở.
+    2. Ô `nhom_phan_cong` có nhóm thì bắn thêm MỘT tin vào nhóm đó ngay lúc ấy, để cả nhóm biết
+       bảng vừa đổi. Không có nhóm thì màn xong nói rõ "không gửi tin Zalo" (không phải lỗi).
+
+  BẢO MẬT: đăng nhập bằng số CCCD + mật khẩu, y hệt trang danh sách.
+  Trang này KHÔNG cấp được chức vụ cho ai, và KHÔNG đụng được sang nhóm khác.
+  Mọi luật phạm vi đều kiểm LẠI ở máy chủ — lọc ở trang chỉ để cho gọn mắt, ai mở F12
+  sửa mã trang là gửi lên được bất cứ mã công ty và khoá người nào.
+
+  SỐ CCCD KHÔNG BAO GIỜ VỀ TỚI ĐÂY. Máy chủ gửi xuống "khoá" 16 ký tự băm từ CCCD, trang
+  chỉ hiện 4 số cuối để phân biệt người trùng tên. Tích ai thì gửi lên khoá của người đó.
+-->
+<style>
+  :root{
+    --nen:#f4f6f8; --the:#ffffff; --vien:#e6e9ed; --chu:#1f2933; --mo:#7b8794;
+    --xanh:#1f9d55; --xanh-nhat:#f2f9f4; --do:#c0392b; --do-nhat:#fdecea;
+    --vang-nhat:#fff8e6; --vang-vien:#f0dda0; --xam-nut:#eef1f4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--nen);color:var(--chu);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .boc{max-width:560px;margin:0 auto;padding-bottom:26px}
+  .an{display:none !important}
+
+  .dinh{text-align:center;padding:20px 16px 8px}
+  .dinh b{font-size:17.5px}
+  .dinh .phu{font-size:13px;color:var(--mo);margin-top:3px}
+
+  .nut{display:block;width:calc(100% - 28px);margin:14px;padding:15px;border:0;border-radius:12px;
+    background:var(--xanh);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  .nut.phu{background:var(--xam-nut);color:#3c4753}
+  .nut:disabled{opacity:.55}
+
+  .o{padding:0 16px}
+  .o input{width:100%;padding:13px 12px;font-size:16px;border:1px solid #d9dde2;
+    border-radius:10px;margin-top:6px;background:#fff}
+  /* Nút Hiện/Ẩn mật khẩu nằm trong ô — gõ trên điện thoại hay sai một chữ mà không biết sai đâu */
+  .mk-o{position:relative}
+  .mk-o input{padding-right:70px}
+  .mk-o input::-ms-reveal{display:none}
+  .mk-hien{position:absolute;right:2px;top:6px;bottom:0;padding:0 14px;border:0;background:none;
+        font:inherit;font-size:14.5px;font-weight:600;color:#2d6cdf;cursor:pointer}
+  .nhan{font-size:13.5px;color:var(--mo);margin-top:14px}
+  .loi{margin:12px 16px 0;padding:10px 12px;border-radius:9px;background:var(--do-nhat);
+    color:#8a1c13;font-size:13.5px}
+  .mach{padding:4px 16px 18px;font-size:12.5px;color:var(--mo);line-height:1.55}
+
+  .doi-ngay{display:flex;gap:8px;padding:0 14px}
+  .doi-ngay button{flex:1;padding:11px;border:1px solid var(--vien);background:#fff;border-radius:10px;
+    font-size:14.5px;font-weight:600;color:#3c4753;cursor:pointer}
+  .doi-ngay button.dang{background:var(--chu);border-color:var(--chu);color:#fff}
+  .tim{display:block;width:calc(100% - 28px);margin:10px 14px 0;padding:11px 12px;font-size:15px;
+    border:1px solid #d9dde2;border-radius:10px;background:#fff}
+
+  .the-ct{display:flex;align-items:center;gap:10px;margin:9px 14px 0;padding:13px 13px;
+    border-radius:12px;background:var(--the);border:1px solid var(--vien);cursor:pointer;width:calc(100% - 28px);
+    text-align:left;font-family:inherit;font-size:16px;color:var(--chu)}
+  .the-ct .ten{flex:1;min-width:0}
+  .the-ct .ten b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .the-ct .ten span{display:block;font-size:12.5px;color:var(--mo);margin-top:2px}
+  .the-ct .so{flex:none;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:var(--xam-nut);
+    color:#3c4753;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .the-ct .so.co{background:var(--xanh);color:#fff}
+  .the-ct .mui{flex:none;color:#c3cad2;font-size:20px;line-height:1}
+
+  .ng{display:flex;align-items:center;gap:11px;margin:8px 14px 0;padding:12px 13px;border-radius:12px;
+    background:var(--the);border:1px solid var(--vien);cursor:pointer;width:calc(100% - 28px);
+    text-align:left;font-family:inherit;color:var(--chu)}
+  .ng.chon{background:var(--xanh-nhat);border-color:#bfe0c9}
+  .ng.khoa{background:var(--vang-nhat);border-color:var(--vang-vien);cursor:default}
+  .ng .tick{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #cfd6dd;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;font-weight:700}
+  .ng.chon .tick{background:var(--xanh);border-color:var(--xanh)}
+  /* 3.30: người đón CA ĐÊM — nền tím nhạt, ô tích hình trăng. Luôn kèm chữ "Ca đêm", màu không là tín hiệu duy nhất. */
+  .ng.chon.dem{background:#f1effb;border-color:#cdc6ee}
+  .ng.chon.dem .tick{background:#5b4bb7;border-color:#5b4bb7;font-size:13px}
+  .ng.khoa .tick{background:#e5c97a;border-color:#e5c97a;font-size:13px}
+  .ng .ten{flex:1;min-width:0}
+  .ng .ten b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ng .ten span{display:block;font-size:12.5px;color:var(--mo);margin-top:2px}
+  /* Phải viết đủ ".ng .ten b .canh" chứ không phải ".canh": luật ".ng .ten span" ở trên
+     có độ ưu tiên cao hơn nên sẽ biến nhãn thành display:block, kéo giãn hết chiều ngang
+     và đẩy xuống dòng riêng. */
+  .ng .ten b .canh{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:20px;
+    background:var(--do-nhat);color:#8a1c13;margin-left:5px;font-weight:600;vertical-align:1px}
+
+  .trong{margin:16px 14px;padding:16px;background:var(--the);border:1px solid var(--vien);
+    border-radius:12px;color:var(--mo);font-size:14px;text-align:center}
+  .nhac{margin:12px 14px 0;padding:11px 13px;border-radius:10px;background:var(--vang-nhat);
+    border:1px solid var(--vang-vien);color:#6b4e00;font-size:13px;line-height:1.55}
+
+  .thanh{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--vien);padding:10px 14px;
+    box-shadow:0 -3px 12px rgba(0,0,0,.06)}
+  .thanh .tt{font-size:13.5px;color:#3c4753}
+  .thanh button{width:100%;margin-top:8px;padding:13px;border:0;border-radius:10px;font-size:15px;
+    font-weight:700;cursor:pointer;background:var(--xanh);color:#fff}
+  .thanh button.phu{background:var(--xam-nut);color:#3c4753}
+
+  .xong{margin:14px;padding:15px;border-radius:12px;background:var(--xanh-nhat);
+    border:1px solid #bfe0c9;font-size:14.5px;line-height:1.6}
+  .xong.xau{background:var(--do-nhat);border-color:#f0b3ae}
+  .xem-tin{margin:0 14px;padding:12px 13px;border-radius:10px;background:#fff;border:1px solid var(--vien);
+    font:12.5px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#3c4753}
+  /* 3.36: link về trang chủ · bảng cũ đang chờ bản mới thì mờ đi · dải "có thể đã có số mới" */
+  /* Dương 24/10/2026: nút quay lại phải nhìn ra ngay — biểu tượng to + chữ "Về Trang chủ" */
+  .ve-chu{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0 14px;padding:7px 14px 7px 10px;border:1px solid #c9d8f2;
+    border-radius:22px;background:#eef4fd;color:#1d5fbf;font-size:15px;font-weight:700;text-decoration:none}
+  .ve-chu-ic{font-size:22px;line-height:1}
+  .cu-mo{opacity:.55}
+  .nhac button{margin-left:6px;padding:4px 10px;border:1px solid #e0c98a;border-radius:7px;background:#fff;
+    font:inherit;font-weight:600;color:#6b4e00;cursor:pointer}
+</style>
+<!-- 3.32: mở trong Zalo thì nhắc mở bằng Chrome (thiếu tệp thì trang vẫn chạy như cũ) -->
+<link rel="stylesheet" href="vanphong.css">
+<script src="ngoai-zalo.js"></script>
+</head>
+<body>
+<div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
+<div class="boc">
+
+<!-- ===== ĐĂNG NHẬP ===== -->
+<div id="man_dn">
+  <div class="dinh">
+    <b>PHÂN CÔNG ĐÓN</b>
+    <div class="phu">Chốt ai phụ trách nhà máy nào — dùng mãi tới khi sửa lại</div>
+  </div>
+  <div class="o">
+    <div class="nhan">Số căn cước của bạn (12 số)</div>
+    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
+    <div class="nhan">Mật khẩu</div>
+    <div class="mk-o">
+      <input id="dn_mk" type="password" autocomplete="current-password" placeholder="Mật khẩu được cấp">
+      <button type="button" class="mk-hien" id="nut_hien_mk" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+    </div>
+  </div>
+  <div class="loi an" id="dn_loi"></div>
+  <button type="button" class="nut" id="nut_dn">Đăng nhập</button>
+  <div class="mach">
+    Trang này chỉ dành cho <b>trưởng nhóm</b> và <b>quản trị</b>. Dùng đúng số căn cước và
+    mật khẩu như trang danh sách gọi — không phải mật khẩu riêng.<br><br>
+    Trưởng nhóm chỉ phân công được <b>công ty và nhân viên trong nhóm mình</b>.<br><br>
+    Xem danh sách để gọi thì mở <a href="danhsach.html">tại đây</a>.
+    Quét thẻ để đón thì mở <a href="doncong.html">tại đây</a>.
+  </div>
+</div>
+
+<!-- ===== DANH SÁCH CÔNG TY ===== -->
+<div id="man_ct" class="an">
+  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
+  <div class="dinh">
+    <b>PHÂN CÔNG ĐÓN</b>
+    <div class="phu" id="ct_tom">—</div>
+  </div>
+  <div class="nhac an" id="dai_moi">Bảng trên màn hình đã hơn 2 phút, có thể đã có thay đổi.
+    Chỗ bạn đang chọn dở vẫn giữ nguyên tới khi bấm Làm mới.<button type="button" id="nut_lam_moi_pc">Làm mới</button></div>
+  <div class="doi-ngay">
+    <button type="button" id="ng_mai">Ngày mai</button>
+    <button type="button" id="ng_nay">Hôm nay</button>
+  </div>
+  <input id="ct_tim" class="tim an" placeholder="Gõ tên nhà máy để lọc nhanh — không cần dấu" autocomplete="off">
+  <div id="ct_noi"></div>
+  <div class="thanh an" id="ct_thanh">
+    <div class="tt" id="ct_tt">—</div>
+    <button type="button" id="nut_chot">✅ Chốt phân công</button>
+  </div>
+  <button type="button" class="nut phu" id="nut_thoat">Đăng xuất</button>
+</div>
+
+<!-- ===== TÍCH NGƯỜI CHO MỘT CÔNG TY ===== -->
+<div id="man_ng" class="an">
+  <div class="dinh">
+    <b id="ng_ten">—</b>
+    <div class="phu" id="ng_tom">—</div>
+  </div>
+  <input id="ng_tim" class="tim" placeholder="Gõ tên để lọc nhanh — không cần dấu" autocomplete="off">
+  <div class="nhac an" id="ng_nhac">Bấm tên <b>1 lần = Ca ngày</b> ✓ · <b>lần 2 = Ca đêm</b> 🌙 · lần 3 = bỏ.
+    Có người ca đêm thì tin phân công tách riêng khối Ca đêm.</div>
+  <div id="ng_noi"></div>
+  <div class="thanh">
+    <div class="tt" id="ng_tt">—</div>
+    <button type="button" class="phu" id="nut_ve">Xong, quay lại danh sách công ty</button>
+  </div>
+</div>
+
+<!-- ===== KẾT QUẢ ===== -->
+<div id="man_xong" class="an">
+  <div class="dinh">
+    <b>ĐÃ CHỐT</b>
+    <div class="phu" id="xong_phu">—</div>
+  </div>
+  <div id="xong_noi"></div>
+  <button type="button" class="nut phu" id="nut_lai">Quay lại bảng phân công</button>
+</div>
+
+</div>
+
+<script src="cau-hinh.js"></script>
+<script src="goi-may-chu.js"></script>
+<!-- 3.36: gói đầu của trang chủ + bản nhớ. Thiếu tệp thì trang chạy y như 3.35 (tự lấy bảng). -->
+<script src="goi-dau.js"></script>
+<!-- 3.64.1: thanh menu trên cùng như trang chủ (thanh-menu.js tự chèn; thiếu tệp thì trang như cũ) -->
+<!-- 3.66.1: địa chỉ hộp thông báo, để chuông 🔔 ở góc phải có số (thiếu tệp thì chuông ẩn, trang như cũ) -->
+<script src="trungtam-cau-hinh.js"></script>
+<script src="thanh-menu.js"></script>
+<script>
+// ====== CẤU HÌNH: URL_API + TOKEN_API nằm ở tệp cau-hinh.js, dùng chung cho cả 4 trang ======
+// Thiếu tệp đó (quên tải lên, mạng chập) hoặc tệp chưa điền link thì nói thẳng ra màn hình,
+// đừng để trang chết lặng ở lần gọi máy chủ đầu tiên.
+if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
+  window.URL_API = window.URL_API || '';
+  window.TOKEN_API = window.TOKEN_API || '';
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;' +
+    'font-weight:bold;text-align:center">Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js ' +
+    '(chưa tải lên, mạng chập, hoặc chưa điền URL_API).<br>Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+}
+// Bản 3.27: goi-may-chu.js lo hết giờ + thử lại + phân loại lỗi. Thiếu tệp thì trang VẪN chạy bằng
+// cách gọi cũ (goiAPI tự lùi), nhưng phải nói ra — không thì lại "mất mạng" mà không ai biết vì sao.
+if (typeof goiMayChu_ !== 'function') {
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#e65100;color:#fff;padding:10px;' +
+    'text-align:center">Thiếu tệp goi-may-chu.js — trang vẫn dùng được nhưng dễ báo lỗi mạng khi máy chủ chậm. ' +
+    'Báo quản trị.</div>');
+}
+// ==========================================================================================
+
+var $ = function (id) { return document.getElementById(id); };
+
+// Dùng CHUNG khoá phiên với trang danh sách: trưởng nhóm đăng nhập một lần là mở được
+// cả hai trang. Đổi khoá riêng chỉ tổ bắt họ gõ mật khẩu hai lần cho cùng một tài khoản.
+var KHOA_PHIEN = 'phien_ds_v3';
+
+function layPhien() { try { return localStorage.getItem(KHOA_PHIEN) || ''; } catch (e) { return ''; } }
+function datPhien(p) {
+  try { p ? localStorage.setItem(KHOA_PHIEN, p) : localStorage.removeItem(KHOA_PHIEN); } catch (e) {}
+}
+
+/** Mọi lượt gọi tự kèm vé, và tự đá về màn đăng nhập khi vé hết hạn hoặc bị thu hồi. */
+function goiAPI(body) {
+  var b = body || {};
+  if (!b.phien) b.phien = layPhien();
+  var goi = typeof goiMayChu_ === 'function' ? goiMayChu_(b)
+    : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                       body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+  return goi
+    .then(function (kq) {
+      if (kq && kq.ma === 'HET_PHIEN') {
+        dangXemTruoc = false;
+        if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: gói trang chủ + bản nhớ bảng
+        datPhien(''); veManDangNhap('Phiên đăng nhập đã hết. Xin đăng nhập lại.');
+      }
+      return kq;
+    });
+}
+
+function thoat(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function hien(el) {
+  ['man_dn', 'man_ct', 'man_ng', 'man_xong'].forEach(function (i) { $(i).classList.add('an'); });
+  $(el).classList.remove('an');
+  window.scrollTo(0, 0);
+}
+function ngayCong(n) {
+  var d = new Date(); d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+/** Bỏ dấu để lọc: gõ "uyen" ra "Uyên". Khớp theo ĐẦU TỪ, không khớp giữa chuỗi —
+    khớp giữa chuỗi thì gõ "uyen" ra cả họ "Nguyễn". */
+function khongDau(s) {
+  // Dải dấu thanh và chữ đ viết bằng MÃ \uXXXX chứ không dán ký tự thật vào regex:
+  // ký tự tổ hợp dán thẳng rất dễ bị một lần lưu khác bảng mã làm hỏng lặng lẽ — lúc đó
+  // ô lọc vẫn chạy nhưng gõ không dấu không ra ai, mà không báo lỗi gì cả.
+  if (!String.prototype.normalize) return String(s || '').toLowerCase();
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\u0111/g, 'd').replace(/\u0110/g, 'D').toLowerCase();
+}
+function khop(ten, cum) {
+  if (!cum) return true;
+  var tu = khongDau(ten).split(/\s+/);
+  return khongDau(cum).split(/\s+/).filter(String).every(function (c) {
+    return tu.some(function (t) { return t.indexOf(c) === 0; });
+  });
+}
+
+// ============================================================
+// ĐĂNG NHẬP
+// ============================================================
+var taiKhoan = null;
+
+function veManDangNhap(loi) {
+  taiKhoan = null;
+  if (loi) { $('dn_loi').textContent = loi; $('dn_loi').classList.remove('an'); }
+  else { $('dn_loi').classList.add('an'); }
+  $('dn_mk').value = '';
+  hienMatKhau(false);   // máy hay dùng chung — quay lại màn đăng nhập thì ẩn mật khẩu
+  hien('man_dn');
+}
+
+function vaoTrong(kq) {
+  // Chặn ở trang chỉ để đỡ mất công người ta bấm vào rồi mới bị từ chối. Chốt chặn thật
+  // nằm ở MÁY CHỦ: pc_bang và pc_luu đều tự kiểm vai trò, sửa mã trang này không lách được.
+  if (!kq.phan_cong_duoc) {
+    datPhien('');
+    // Nói thẳng ô vai_tro đang ghi gì. Trước đây chỉ báo "bạn là nhân viên đón", trong khi
+    // người ta VỪA điền chức vụ xong — nghe như hệ thống hỏng, không ai biết đi sửa ở đâu.
+    veManDangNhap(kq.vai_tro_go_nham
+      ? 'Ô "vai_tro" của bạn trong bảng tính đang ghi "' + kq.vai_tro_go_nham + '", '
+        + 'hệ thống không hiểu là chức vụ nào nên vẫn xếp bạn là nhân viên đón. '
+        + 'Ô đó chỉ nhận đúng hai giá trị: truong_nhom hoặc quan_tri. Báo quản trị sửa lại.'
+      : 'Tài khoản này là ' + (kq.ten_chuc_vu || 'nhân viên đón')
+        + ' nên không mở được trang phân công — chỉ trưởng nhóm và quản trị mới vào được. '
+        + 'Nếu bạn cần được phân công, báo quản trị điền "truong_nhom" vào ô vai_tro của bạn. '
+        + 'Còn nếu bạn chỉ cần xem danh sách để gọi thì mở trang danh sách.');
+    return;
+  }
+  taiKhoan = { ten_nguoi: kq.ten_nguoi || '', chuc_vu: kq.chuc_vu || '',
+               ten_chuc_vu: kq.ten_chuc_vu || '', ds_nhom: kq.ds_nhom || [],
+               la_quan_tri: !!kq.la_quan_tri };
+  tkGoc = kq;                     // 3.36: cất kèm bản nhớ để lần mở sau vẽ trước được
+  moNgay(ngayCong(1));            // mặc định NGÀY MAI — phân công là phân công cho hôm sau
+}
+
+$('nut_dn').addEventListener('click', function () {
+  var cccd = ($('dn_cccd').value || '').replace(/\D/g, '');
+  var mk = $('dn_mk').value || '';
+  if (cccd.length !== 12) { baoLoi('Số căn cước phải đủ 12 chữ số.'); return; }
+  if (!mk) { baoLoi('Chưa nhập mật khẩu.'); return; }
+  var n = this; n.disabled = true; n.textContent = 'Đang kiểm tra…';
+  $('dn_loi').classList.add('an');
+  bangLayTruoc = null;   // bảng lấy sẵn lúc mở trang (nếu còn) thuộc vé cũ
+  goiAPI({ token: TOKEN_API, hanh_dong: 'dang_nhap', so_cccd: cccd, mat_khau: mk, phien: '-' })
+    .then(function (kq) {
+      if (kq && kq.ok) {
+        // 3.36: máy dùng chung — số lưu trong máy (gói trang chủ, bản nhớ) có thể của tài khoản trước
+        if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();
+        datPhien(kq.phien); vaoTrong(kq); return;
+      }
+      baoLoi((kq && kq.loi) || 'Không đăng nhập được.');
+    })
+    .catch(function () { baoLoi('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.'); })
+    .then(function () { n.disabled = false; n.textContent = 'Đăng nhập'; });
+});
+function baoLoi(t) { $('dn_loi').textContent = t; $('dn_loi').classList.remove('an'); }
+$('dn_mk').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('nut_dn').click(); });
+
+// Nút Hiện/Ẩn mật khẩu (21/10/2026)
+function hienMatKhau(bat) {
+  $('dn_mk').type = bat ? 'text' : 'password';
+  var nut = $('nut_hien_mk');
+  nut.textContent = bat ? 'Ẩn' : 'Hiện';
+  nut.setAttribute('aria-pressed', bat);
+  nut.setAttribute('aria-label', bat ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+}
+$('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
+
+$('nut_thoat').addEventListener('click', function () {
+  if (!confirm('Đăng xuất khỏi máy này?')) return;
+  if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36
+  datPhien('');
+  veManDangNhap('');
+});
+
+// Mở trang: còn vé thì vào thẳng, không bắt gõ lại mật khẩu mỗi chiều.
+// Bản 3.27: (1) lấy bảng ngày mai CÙNG LÚC với cú kiểm vé; bảng chỉ được VẼ sau khi vé được xác nhận
+// (moNgay dùng lại kết quả, không gọi lần hai). (2) Trục trặc thoáng qua KHÔNG đá về đăng nhập nữa —
+// vé còn hạn thì giữ, chỉ HET_PHIEN mới phải đăng nhập lại.
+var bangLayTruoc = null;   // { ngay, p } — cú lấy bảng bắn sẵn lúc mở trang
+var dangXemTruoc = false;  // 3.36: đang bày bảng lần trước, máy chủ chưa xác nhận vé → chưa cho chốt
+var tkGoc = null;          // 3.36: câu trả lời cong_ty_cua_toi, cất kèm bản nhớ bảng
+function khoiDong() {
+  if (!layPhien()) { veManDangNhap(''); return; }
+  // 3.36: gói của trang chủ còn tươi (≤ 2 phút, đúng vé, đúng ngày mai) → vào thẳng, KHÔNG gọi máy chủ: vé vừa
+  // được máy chủ xác nhận lúc lấy gói. Vé bị thu hồi trong 2 phút đó thì lượt chốt bị máy chủ trả HET_PHIEN.
+  var g = goiTuoi(ngayCong(1));
+  if (g) { vaoTrong(g.tai_khoan); return; }
+  var nut = $('nut_dn');
+  nut.disabled = true; nut.textContent = 'Đang vào…';
+  $('dn_loi').classList.add('an');
+  var ngay = ngayCong(1);
+  // 3.36: có bảng lần trước (bản nhớ / gói cũ) và vé còn hạn theo đồng hồ máy → bày ngay, mờ, chưa cho chốt.
+  var cu = veConHan(layPhien()) ? banNhoMoDuoc() : null;
+  if (cu) xemTruoc(cu);
+  bangLayTruoc = { ngay: ngay, p: goiAPI({ token: TOKEN_API, hanh_dong: 'pc_bang', ngay: ngay }) };
+  bangLayTruoc.p.catch(function () {});   // lỗi của cú lấy sẵn do moNgay báo; đừng để lọt ra ngoài
+  goiAPI({ token: TOKEN_API, hanh_dong: 'cong_ty_cua_toi' })
+    .then(function (kq) {
+      if (kq && kq.ok) { dangXemTruoc = false; vaoTrong(kq); return; }
+      bangLayTruoc = null;
+      if (kq && kq.ma === 'HET_PHIEN') return;   // goiAPI đã xoá vé và về màn đăng nhập
+      baoLoiVao((kq && kq.loi) || 'Máy chủ chưa trả lời được.');
+    }, function (e) { bangLayTruoc = null; baoLoiVao(e.message); })
+    .then(function () { nut.disabled = false; nut.textContent = 'Đăng nhập'; });
+}
+/** Vé còn đó, chỉ là chưa vào được lúc này: nói rõ + Thử lại. Muốn thì vẫn đăng nhập tay được.
+ *  Đang bày bảng lần trước (3.36) thì GIỮ bảng trên màn hình, chỉ báo ở dòng tóm tắt. */
+function baoLoiVao(cau) {
+  var o = dangXemTruoc ? $('ct_tom') : $('dn_loi');
+  o.innerHTML = (dangXemTruoc ? 'Chưa xác nhận được đăng nhập: ' : '') + thoat(cau) +
+    (dangXemTruoc ? ' Đang xem bảng lúc ' + thoat(gioXemTruoc()) + ', chưa chốt được — '
+                  : ' Phiên đăng nhập vẫn còn — ') + '<a href="#" id="thu_lai_vao">Thử lại</a>';
+  o.classList.remove('an');
+  $('thu_lai_vao').addEventListener('click', function (e) { e.preventDefault(); khoiDong(); });
+  if (!dangXemTruoc) hien('man_dn');
+}
+
+/* ---------- Gói đầu của trang chủ + bản nhớ bảng (bản 3.36, goi-dau.js) ----------
+ * Gói còn tươi (≤ 2 phút) → dùng luôn. Bản nhớ / gói cũ hơn → chỉ để BÀY TRƯỚC, mờ, nút chốt khoá tới khi có bảng
+ * mới. Thiếu goi-dau.js → như 3.35. Bản nhớ không chứa CCCD: máy chủ chỉ gửi khoá băm + 4 số cuối (như màn hình). */
+function goiTuoi(ngay) {
+  if (typeof layMucGoi_ !== 'function') return null;
+  var m = layMucGoi_(layPhien(), 'phan_cong');
+  return (m && m.kq.ngay === ngay && conTuoi_(m.luc) && m.tai_khoan) ? m : null;
+}
+function soCu(ngay) {
+  if (typeof layBanNho_ !== 'function') return null;
+  var p = layPhien(), nho = layBanNho_(KHOA_NHO_PHAN_CONG, p, ngay), g = layMucGoi_(p, 'phan_cong');
+  g = (g && g.kq.ngay === ngay) ? { ngay: ngay, luc: g.luc, kq: g.kq, tai_khoan: g.tai_khoan } : null;
+  var cu = moiHon_(nho, g);
+  return (cu && cu.tai_khoan && cu.tai_khoan.phan_cong_duoc) ? cu : null;
+}
+function banNhoMoDuoc() { return soCu(ngayCong(1)); }
+function gioXemTruoc() { var cu = soCu(ngayXem); return cu ? gioLuc_(cu.luc) : ''; }
+function xemTruoc(cu) {
+  dangXemTruoc = true;
+  ngayXem = cu.ngay;
+  hien('man_ct');
+  apBang(cu.kq, cu.ngay);
+  $('ct_noi').classList.add('cu-mo');
+  $('nut_chot').disabled = true;
+  $('ct_tom').textContent = 'Bảng lúc ' + gioLuc_(cu.luc) + ' — đang xác nhận đăng nhập…';
+}
+/** Vé còn hạn theo đồng hồ MÁY? Chỉ để quyết định có bày bảng lần trước không (giống danhsach.html). */
+function veConHan(phien) {
+  try {
+    var s = String(phien || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return Number(atob(s).split('|')[1]) > new Date().getTime();
+  } catch (e) { return false; }
+}
+// Gọi SAU khi cả khối chạy xong — từ 3.36 khoiDong có thể vẽ bảng NGAY, mà biến khai phía dưới (banDau, chon…)
+// lúc này chưa được gán: gọi thẳng thì vẽ xong bị chính dòng khai biến đè mất (bài học 3.32).
+Promise.resolve().then(khoiDong);
+
+// ============================================================
+// BẢNG PHÂN CÔNG
+// ============================================================
+var ngayXem = '', congTy = [], danhBa = [], tenTheoKhoa = {};
+var banDau = {};      // trạng thái máy chủ trả về: {ma_ct: {khoa:true}}
+var chon = {};        // trạng thái đang sửa
+// 3.30: ai trong số được chọn đón CA ĐÊM — {ma_ct: {khoa:true}}. Chỉ công ty thời vụ.
+var banDauDem = {}, chonDem = {};
+var coDinh = {};      // người phụ trách CỐ ĐỊNH — hiện ra để biết, không sửa được
+var anHan = 1, ctDangMo = null, laQuanTri = false, nhomToi = [];
+
+var lucSoPC = 0;       // 3.36: mốc của bảng đang trên màn hình — quay lại trang quá 2 phút thì lấy lại
+var dangTaiPC = false;
+
+function moNgay(ngay) {
+  ngayXem = ngay;
+  $('ng_nay').classList.toggle('dang', ngay === ngayCong(0));
+  $('ng_mai').classList.toggle('dang', ngay === ngayCong(1));
+  $('ct_tim').value = '';
+  $('dai_moi').classList.add('an');
+  hien('man_ct');
+  // 3.36: gói trang chủ còn tươi → vẽ luôn, không gọi. Không thì bày bảng lần trước (mờ) trong lúc chờ bảng mới.
+  var tuGoi = goiTuoi(ngay);
+  var cu = tuGoi ? null : soCu(ngay);
+  if (cu) {
+    apBang(cu.kq, ngay);
+    $('ct_noi').classList.add('cu-mo');
+    $('ct_tom').textContent = 'Bảng lúc ' + gioLuc_(cu.luc) + ' — đang lấy bản mới…';
+  } else if (!tuGoi) {
+    $('ct_tom').textContent = 'Đang tải…';
+    $('ct_noi').innerHTML = '';
+    $('ct_thanh').classList.add('an');
+  }
+  dangTaiPC = true;
+  $('nut_chot').disabled = true;    // chưa có bảng mới thì chưa chốt: chốt trên bảng cũ là ghi đè thứ mình chưa thấy
+  // Mở trang lần đầu thì bảng ngày mai đã được bắn sẵn cùng cú kiểm vé (khoiDong) — dùng đúng một lần.
+  var p = tuGoi ? Promise.resolve(tuGoi.kq)
+        : (bangLayTruoc && bangLayTruoc.ngay === ngay) ? bangLayTruoc.p
+        : goiAPI({ token: TOKEN_API, hanh_dong: 'pc_bang', ngay: ngay });
+  bangLayTruoc = null;
+  p
+    .then(function (kq) {
+      if (!kq) return;
+      if (!kq.ok) { $('ct_tom').textContent = kq.loi || 'Không lấy được bảng phân công.'; return; }
+      apBang(kq, ngay);
+      $('ct_noi').classList.remove('cu-mo');
+      lucSoPC = tuGoi ? tuGoi.luc : new Date().getTime();
+      if (tuGoi) $('ct_tom').textContent += ' · số lúc ' + gioLuc_(tuGoi.luc);   // chốt 1: số từ gói luôn ghi giờ
+      else if (typeof luuBanNho_ === 'function') luuBanNho_(KHOA_NHO_PHAN_CONG, layPhien(), ngay, kq, tkGoc);
+      $('nut_chot').disabled = false;
+    })
+    .catch(function () {
+      $('ct_tom').textContent = cu ? 'Không nối được máy chủ — đang xem bảng lúc ' + gioLuc_(cu.luc) + ', chưa chốt được.'
+                                   : 'Không nối được máy chủ.';
+    })
+    .then(function () { dangTaiPC = false; });
+}
+
+/** Dựng trạng thái + vẽ danh sách công ty từ một bảng pc_bang (bảng mới, gói hay bản nhớ). */
+function apBang(kq, ngay) {
+  congTy = kq.cong_ty || [];
+  danhBa = kq.danh_ba || [];
+  coDinh = kq.co_dinh || {};
+  anHan = Number(kq.an_han_ngay || 1);
+  laQuanTri = !!kq.la_quan_tri;
+  nhomToi = kq.ds_nhom || [];
+  tenTheoKhoa = {};
+  danhBa.forEach(function (o) { tenTheoKhoa[o.khoa] = o; });
+  banDau = {}; chon = {}; banDauDem = {}; chonDem = {};
+  congTy.forEach(function (c) {
+    banDau[c.ma_ct] = {}; chon[c.ma_ct] = {}; banDauDem[c.ma_ct] = {}; chonDem[c.ma_ct] = {};
+    ((kq.dang_co || {})[c.ma_ct] || []).forEach(function (k) {
+      banDau[c.ma_ct][k] = true; chon[c.ma_ct][k] = true;
+    });
+    ((kq.dang_co_dem || {})[c.ma_ct] || []).forEach(function (k) {
+      banDauDem[c.ma_ct][k] = true; chonDem[c.ma_ct][k] = true;
+    });
+  });
+  $('ct_tom').textContent = (kq.ten_chuc_vu || '') +
+    (laQuanTri ? ' · mọi nhóm' : (nhomToi.length ? ' · nhóm ' + nhomToi.join(', ').toUpperCase() : '')) +
+    ' · ngày ' + (kq.ngay_hien_thi || ngay) + ' · ' + congTy.length + ' công ty';
+  veCongTy();
+}
+
+/* 3.36 — LÀM MỚI NGẦM: quay lại trang mà bảng đã quá 2 phút thì lấy lại MỘT lượt. Đang chọn dở (chưa chốt) thì
+ * KHÔNG vẽ đè — chỉ hiện dải "Làm mới". Không có hẹn giờ nào: trần 40 lượt/phút là trần chung cả hệ. */
+function coThayDoiChuaChot() { var d = tinhDoi(); return !!(d.them.length || d.bot.length || d.doi_ca); }
+function khiQuayLai() {
+  if ($('man_ct').classList.contains('an') || dangXemTruoc || dangTaiPC || !lucSoPC) return;
+  var tuoi = typeof conTuoi_ === 'function' ? conTuoi_(lucSoPC) : (new Date().getTime() - lucSoPC < 120000);
+  if (tuoi) return;
+  if (coThayDoiChuaChot()) { $('dai_moi').classList.remove('an'); return; }
+  moNgay(ngayXem);
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') khiQuayLai(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) khiQuayLai(); });
+$('nut_lam_moi_pc').addEventListener('click', function () {
+  if (coThayDoiChuaChot() && !confirm('Làm mới sẽ bỏ những chỗ bạn vừa chọn mà chưa chốt. Làm mới?')) return;
+  moNgay(ngayXem);
+});
+
+$('ng_mai').addEventListener('click', function () { if (ngayXem !== ngayCong(1)) moNgay(ngayCong(1)); });
+$('ng_nay').addEventListener('click', function () { if (ngayXem !== ngayCong(0)) moNgay(ngayCong(0)); });
+
+function soChon(maCT) { return Object.keys(chon[maCT] || {}).length; }
+function soCoDinh(maCT) { return ((coDinh || {})[maCT] || []).length; }
+function soDem(maCT) { return Object.keys(chonDem[maCT] || {}).length; }
+
+function veCongTy() {
+  if (!congTy.length) {
+    $('ct_tim').classList.add('an');
+    $('ct_noi').innerHTML = '<div class="trong">Bạn chưa được phân phạm vi công ty nào, '
+      + 'nên chưa có gì để chốt. Báo người phụ trách khai thêm cho bạn.</div>';
+    return;
+  }
+  // Ô lọc chỉ hiện khi danh sách đủ dài để phải cuộn. Vài nhà máy mà bày thêm một ô nhập
+  // thì chỉ tổ chật màn hình, ngón tay lại phải né thêm một chỗ.
+  $('ct_tim').classList.toggle('an', congTy.length <= 6);
+
+  var cum = congTy.length > 6 ? ($('ct_tim').value || '') : '';
+  var h = '', hienRa = 0;
+  congTy.forEach(function (c) {
+    // Lọc theo TÊN nhà máy, MÃ nhà máy, và cả MÃ NHÓM — quản trị nhìn nhiều nhóm cùng lúc
+    // thì gõ "bg1" ra đúng cụm của nhóm đó là nhanh nhất.
+    if (!khop(c.ten_cong_ty + ' ' + c.ma_ct + ' ' + (c.nhom || ''), cum)) return;
+    hienRa++;
+    var n = soChon(c.ma_ct), cd = soCoDinh(c.ma_ct);
+    var phu = (n ? n + ' người được phân' + (soDem(c.ma_ct) ? ' (' + soDem(c.ma_ct) + ' ca đêm)' : '') : 'chưa phân ai')
+      + (cd ? ' · ' + cd + ' người cố định' : '');
+    h += '<button type="button" class="the-ct" data-ct="' + thoat(c.ma_ct) + '">'
+      +   '<span class="so' + (n ? ' co' : '') + '">' + n + '</span>'
+      +   '<span class="ten"><b>' + thoat(c.ten_cong_ty) + '</b>'
+      +     '<span>' + (c.loai === 'chinh_thuc' ? 'chính thức' : 'thời vụ')
+      +       (laQuanTri && c.nhom ? ' · nhóm ' + thoat(c.nhom.toUpperCase()) : '')
+      +       ' · ' + phu + '</span></span>'
+      +   '<span class="mui">›</span>'
+      + '</button>';
+  });
+  if (!hienRa) {
+    h = '<div class="trong">Không có nhà máy nào khớp "' + thoat(cum) + '".</div>';
+  }
+  h += '<div class="nhac">'
+    + (laQuanTri ? 'Bạn là <b>quản trị</b> nên thấy mọi nhóm.'
+                 : 'Bạn chỉ phân công được <b>công ty và nhân viên trong nhóm của mình</b>. '
+                   + 'Thiếu ai hoặc thiếu công ty nào thì báo quản trị xếp nhóm cho họ.') + '<br>'
+    + (congTy.length > 1 ? 'Danh sách nhà máy xếp <b>A→Z theo tên</b>.<br>' : '')
+    + 'Người <b>cố định</b> (nền vàng) do quản trị khai trong bảng tính, '
+    + 'trang này không gỡ được — cứ để yên.<br>'
+    + 'Bảng này là <b>thường trực</b>: chốt một lần rồi dùng mãi. '
+    + 'Chỉ mở trang này khi <b>có thay đổi</b>.<br>'
+    + 'Bỏ tích một người thì quyền của họ <b>không mất ngay</b>: còn dùng được tới hết '
+    + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ', đủ để họ báo nốt việc đang làm dở.</div>';
+  $('ct_noi').innerHTML = h;
+  Array.prototype.forEach.call($('ct_noi').querySelectorAll('.the-ct'), function (b) {
+    b.addEventListener('click', function () { moCongTy(b.getAttribute('data-ct')); });
+  });
+  capNhatThanh();
+}
+
+function tinhDoi() {
+  var them = [], bot = [], doiCa = 0;
+  congTy.forEach(function (c) {
+    Object.keys(chon[c.ma_ct] || {}).forEach(function (k) {
+      if (!banDau[c.ma_ct][k]) them.push({ ma_ct: c.ma_ct, ten_cong_ty: c.ten_cong_ty, khoa: k });
+      // Vẫn được phân, chỉ đổi ca → cũng là một thay đổi phải chốt.
+      else if (!!chonDem[c.ma_ct][k] !== !!banDauDem[c.ma_ct][k]) doiCa++;
+    });
+    Object.keys(banDau[c.ma_ct] || {}).forEach(function (k) {
+      if (!chon[c.ma_ct][k]) bot.push({ ma_ct: c.ma_ct, ten_cong_ty: c.ten_cong_ty, khoa: k });
+    });
+  });
+  return { them: them, bot: bot, doi_ca: doiCa };
+}
+
+function capNhatThanh() {
+  var d = tinhDoi();
+  var tong = 0;
+  congTy.forEach(function (c) { tong += soChon(c.ma_ct); });
+  $('ct_thanh').classList.remove('an');
+  if (!d.them.length && !d.bot.length && !d.doi_ca) {
+    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> lượt phân công · chưa sửa gì so với bảng đang có';
+  } else {
+    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> lượt phân công · '
+      + (d.them.length ? '<b>+' + d.them.length + '</b> thêm ' : '')
+      + (d.bot.length ? '<b>−' + d.bot.length + '</b> bỏ ' : '')
+      + (d.doi_ca ? '<b>' + d.doi_ca + '</b> đổi ca' : '');
+  }
+}
+
+// ------------------------------------------------------------
+// Tích người cho MỘT công ty
+// ------------------------------------------------------------
+/*
+ * Cố ý làm "một công ty một màn" chứ không bày lưới người × công ty: 12 người × 17 nhà máy
+ * là 204 ô tích trên màn 375px, ngón tay không bấm nổi. Mỗi màn chỉ còn chừng chục dòng.
+ */
+function moCongTy(maCT) {
+  // 3.36: đang bày bảng cũ, bảng mới sắp về đè lên — chọn lúc này là mất trắng khi bảng mới tới.
+  if (dangXemTruoc || dangTaiPC) { $('ct_tom').textContent = 'Đang lấy bảng mới nhất — vài giây nữa chọn được.'; return; }
+  ctDangMo = maCT;
+  var c = congTy.filter(function (x) { return x.ma_ct === maCT; })[0];
+  if (!c) return;
+  $('ng_ten').textContent = c.ten_cong_ty;
+  $('ng_tom').textContent = (c.loai === 'chinh_thuc' ? 'chính thức' : 'thời vụ')
+    + ' · ngày ' + ngayXem.split('-').reverse().join('/');
+  $('ng_tim').value = '';
+  $('ng_nhac').classList.toggle('an', c.loai === 'chinh_thuc');   // chính thức là phỏng vấn, không có ca
+  hien('man_ng');
+  veNguoi();
+}
+
+function veNguoi() {
+  var maCT = ctDangMo;
+  var cum = $('ng_tim').value || '';
+  var khoaCoDinh = {};
+  ((coDinh || {})[maCT] || []).forEach(function (k) { khoaCoDinh[k] = true; });
+  var coCa = (congTy.filter(function (x) { return x.ma_ct === maCT; })[0] || {}).loai !== 'chinh_thuc';
+
+  var h = '', hienRa = 0;
+  danhBa.forEach(function (o) {
+    if (!khop(o.ten_nguoi, cum)) return;
+    hienRa++;
+    var laCoDinh = !!khoaCoDinh[o.khoa];
+    var daChon = !!(chon[maCT] || {})[o.khoa];
+    var laDem = daChon && !!(chonDem[maCT] || {})[o.khoa];
+    var phu = (coCa && daChon ? (laDem ? 'Ca đêm · ' : 'Ca ngày · ') : '')
+      + o.cccd_che + (o.sdt ? ' · ' + o.sdt : '')
+      + (o.chuc_vu ? ' · ' + o.ten_chuc_vu.toLowerCase() : '')
+      + (laQuanTri && o.nhom ? ' · nhóm ' + o.nhom.toUpperCase() : '');
+    h += '<button type="button" class="ng' + (laCoDinh ? ' khoa' : (daChon ? ' chon' + (laDem ? ' dem' : '') : ''))
+      +   '" data-khoa="' + thoat(o.khoa) + '"' + (laCoDinh ? ' disabled' : '') + '>'
+      +   '<span class="tick">' + (laCoDinh ? '🔒' : (daChon ? (laDem ? '🌙' : '✓') : '')) + '</span>'
+      +   '<span class="ten"><b>' + thoat(o.ten_nguoi || '(chưa đặt tên)')
+      +     (o.co_mat_khau ? '' : '<span class="canh">chưa có mật khẩu</span>') + '</b>'
+      +     '<span>' + thoat(phu) + (laCoDinh ? ' · phụ trách cố định' : '') + '</span></span>'
+      + '</button>';
+  });
+  if (!hienRa) {
+    h = '<div class="trong">' + (cum ? 'Không có ai khớp "' + thoat(cum) + '".'
+      : 'Chưa khai ai vào danh bạ người đón. Báo người phụ trách thêm vào bảng tính.') + '</div>';
+  }
+  $('ng_noi').innerHTML = h;
+  Array.prototype.forEach.call($('ng_noi').querySelectorAll('.ng:not([disabled])'), function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-khoa');
+      // Thời vụ (3.30): bỏ → Ca ngày → Ca đêm → bỏ. Chính thức: bật/tắt như cũ.
+      if (!chon[maCT][k]) chon[maCT][k] = true;
+      else if (coCa && !chonDem[maCT][k]) chonDem[maCT][k] = true;
+      else { delete chon[maCT][k]; delete chonDem[maCT][k]; }
+      veNguoi();
+    });
+  });
+  var n = soChon(maCT), cd = soCoDinh(maCT);
+  $('ng_tt').innerHTML = '<b>' + n + '</b> người được phân'
+    + (soDem(maCT) ? ' (<b>' + soDem(maCT) + '</b> ca đêm)' : '')
+    + (cd ? ' · <b>' + cd + '</b> cố định (không sửa được ở đây)' : '');
+}
+
+$('ng_tim').addEventListener('input', veNguoi);
+$('ct_tim').addEventListener('input', veCongTy);
+$('nut_ve').addEventListener('click', function () { hien('man_ct'); veCongTy(); });
+
+// ------------------------------------------------------------
+// Chốt
+// ------------------------------------------------------------
+$('nut_chot').addEventListener('click', function () {
+  var d = tinhDoi();
+  if (d.bot.length) {
+    var ds = d.bot.slice(0, 6).map(function (x) {
+      return '· ' + ((tenTheoKhoa[x.khoa] || {}).ten_nguoi || 'người này') + ' — ' + x.ten_cong_ty;
+    }).join('\n');
+    if (d.bot.length > 6) ds += '\n· … và ' + (d.bot.length - 6) + ' người nữa';
+    if (!confirm('Những người sau sẽ THÔI phụ trách:\n\n' + ds
+      + '\n\nHọ vẫn xem được danh sách tới hết '
+      + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ' rồi mới mất quyền.'
+      + '\n\nNhững người còn lại giữ quyền vô thời hạn tới khi bạn sửa lại.\n\nĐồng ý chốt?')) return;
+  }
+
+  var goi = congTy.map(function (c) {
+    // ds = mọi người được phân (cả ca đêm) — máy chủ cũ chỉ đọc ds nên vẫn cấp đúng quyền.
+    return { ma_ct: c.ma_ct, ds: Object.keys(chon[c.ma_ct] || {}), ds_dem: Object.keys(chonDem[c.ma_ct] || {}) };
+  });
+  var n = this; n.disabled = true; n.textContent = 'Đang chốt…';
+  goiAPI({ token: TOKEN_API, hanh_dong: 'pc_luu', ngay: ngayXem, phan_cong: goi })
+    .then(function (kq) {
+      if (!kq) return;
+      if (!kq.ok) { alert(kq.loi || 'Không chốt được.'); return; }
+      // 3.36 chốt 2: gói trang chủ giữ bảng TRƯỚC lần chốt này → bỏ, mở lại không thấy như chưa chốt.
+      if (typeof boMucGoi_ === 'function') boMucGoi_('phan_cong');
+      // Bản nhớ bảng cũng là bảng trước khi chốt: bấm "Quay lại bảng" ngay sau đây không được bày lại nó.
+      if (typeof xoaBanNho_ === 'function') xoaBanNho_(KHOA_NHO_PHAN_CONG);
+      veKetQua(kq);
+    })
+    .catch(function () { alert('Không nối được máy chủ. Bảng chưa được chốt, thử lại khi có mạng.'); })
+    .then(function () { n.disabled = false; n.textContent = '✅ Chốt phân công'; });
+});
+
+function veKetQua(kq) {
+  $('xong_phu').textContent = 'Ngày ' + (kq.ngay_hien_thi || kq.ngay);
+  var h = '<div class="xong">'
+    + '<b>Quyền đã sửa xong.</b><br>'
+    + 'Cấp mới: <b>' + (kq.cap_moi || 0) + '</b> · bật lại: <b>' + (kq.gia_han || 0) + '</b> · '
+    + 'gỡ: <b>' + (kq.go_bo || 0) + '</b><br>'
+    + (kq.go_bo ? 'Người bị gỡ còn xem được tới hết ngày <b>'
+        + String(kq.het_han_ngay || '').split('-').reverse().join('/') + '</b>.<br>' : '')
+    + 'Người được phân mở trang danh sách là thấy ngay, <b>không phải đăng nhập lại</b>, '
+    + 'và quyền đó <b>không hết hạn</b>.<br>'
+    + 'Bảng này giữ nguyên hiệu lực mọi ngày tới khi bạn sửa lại — <b>không phải vào bấm mỗi sáng</b>.'
+    + '</div>';
+  if (kq.chua_khai_nhom) {
+    // 3.76: không có nhóm nhận phân công là cách dùng bình thường (nhóm tổng không nhận tin phân công) — không báo đỏ.
+    h += '<div class="xong"><b>Không gửi tin Zalo vào nhóm.</b><br>'
+      + 'Ai được phân mở trang danh sách là thấy công ty của mình.</div>';
+  } else {
+    h += '<div class="xong"><b>Đã gửi ' + (kq.so_tin || 0)
+      + ' tin vào nhóm trưởng nhóm.</b><br>Cả nhóm biết ai phụ trách công ty nào, kèm số điện thoại.</div>';
+  }
+  if (kq.nguoi_ngoai_nhom) {
+    h += '<div class="xong xau"><b>Bỏ qua ' + kq.nguoi_ngoai_nhom
+      + ' lượt tích người ngoài nhóm của bạn.</b><br>'
+      + 'Chỉ phân công được người cùng nhóm. Nếu đúng là người của bạn thì báo quản trị '
+      + 'xếp họ vào nhóm trong bảng tính.</div>';
+  }
+  if (kq.ngoai_pham && kq.ngoai_pham.length) {
+    h += '<div class="xong xau"><b>Bỏ qua ' + kq.ngoai_pham.length + ' công ty ngoài phạm vi của bạn:</b><br>'
+      + thoat(kq.ngoai_pham.join(', ')) + '</div>';
+  }
+  $('xong_noi').innerHTML = h;
+  hien('man_xong');
+}
+
+$('nut_lai').addEventListener('click', function () { moNgay(ngayXem || ngayCong(1)); });
+</script>
+</body>
+</html>

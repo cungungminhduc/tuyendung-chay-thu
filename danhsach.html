@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script>
+/* CHỈ CÓ Ở BẢN CHẠY THỬ: tách bộ nhớ trình duyệt khỏi trang đang chạy, chặn mọi lời gọi tới máy chủ không phải của bản thử. */
+(function () {
+  var D = 'thu387_', P = Storage.prototype, g = P.getItem, s = P.setItem, x = P.removeItem;
+  P.getItem = function (k) { return g.call(this, D + k); };
+  P.setItem = function (k, v) { return s.call(this, D + k, v); };
+  P.removeItem = function (k) { return x.call(this, D + k); };
+  if (window.IDBFactory) { var o = IDBFactory.prototype.open; IDBFactory.prototype.open = function (t, b) { return b === undefined ? o.call(this, D + t) : o.call(this, D + t, b); }; }
+  var CHO = ["https://script.google.com/macros/s/AKfycbz_OBlK3O4Ygg1esG-Mh-zF2GaEglQJX0va83O-ZgfZdNQZiiiMfIQEm-NJiwF9MO30uA/exec","https://script.google.com/macros/s/AKfycbzG7zxhreqQUK-FUclGiIrWC37yP44QGcNZQT_Q72J1IdRAMw1aFZmWctXfdSJCFDLC/exec","https://script.google.com/macros/s/AKfycbxRbO7ETsoDQLHp_sueM9VQvmHgEke_UiWcjazdGqgcnKOfzB0HjLhZ98GverieLl1Ikg/exec"], f = window.fetch;
+  window.fetch = function (u, t) {
+    var d = String(u && u.url || u);
+    if (/script\.google\.com|workers\.dev/.test(d) && !CHO.some(function (c) { return d.split('?')[0] === c; }))
+      return Promise.reject(new Error('Bản chạy thử không được gọi máy chủ này'));
+    return f.call(window, u, t);
+  };
+})();
+</script>
+<style>body.kl #dai_thu{height:36px;box-sizing:border-box;overflow:hidden}body.kl .khung{height:calc(100% - 36px)}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Danh sách gọi &amp; tình trạng vào làm</title>
+<link rel="manifest" href="app-danhsach.webmanifest">
+<meta name="theme-color" content="#1d5fbf">
+<link rel="apple-touch-icon" href="icon-ds-192.png">
+<!--
+  TRANG DANH SÁCH — bản 3.3
+
+  Đây là trang DUY NHẤT trong hệ thống có mật khẩu, và có lý do rõ ràng:
+
+    - Trang đăng ký và trang đón chỉ làm việc với MỘT người đang đứng trước mặt, muốn
+      biết gì cũng phải có thẻ căn cước trong tay. Chúng phải mở được ngay ở cổng nhà máy,
+      bắt gõ mật khẩu chỉ tổ vướng việc.
+    - Trang này thì khác hẳn: nó bày TÊN + SỐ ĐIỆN THOẠI của hàng chục người cùng lúc,
+      không cần thẻ của ai cả. Lọt ra ngoài là mất cả danh sách.
+
+  Bản trước bảo vệ bằng mã trong link (?ma=...). Mã đó nằm ngay trên thanh địa chỉ: chụp
+  màn hình, chuyển tiếp Zalo, hay đưa điện thoại cho người bên cạnh xem là mất — mà mình
+  không hề biết đã mất. Nay là MỘT link chung, vào phải đăng nhập bằng số căn cước.
+
+  Bốn việc gộp trong một trang, vì ngoài thực địa chúng là một mạch liền:
+      xem ai chưa đến  →  gọi cho họ  →  báo cuối cùng họ có vào làm hay không
+      →  LẤY DỮ LIỆU của người đã vào làm để đưa nhà máy (bản 3.16)
+
+  Việc thứ tư ở CÙNG trang này chứ không đẻ trang mới: nó dùng lại đúng đăng nhập và
+  đúng phạm vi công ty đã có, và không thêm một link nữa phải canh giữ. Người phụ trách
+  vốn đã cầm link này rồi.
+-->
+<style>
+  :root{
+    --nen:#f4f6f8; --the:#ffffff; --vien:#e6e9ed; --chu:#1f2933; --mo:#5f6b76;
+    --xanh:#1f9d55; --xanh-nhat:#f2f9f4; --do:#c0392b; --do-nhat:#fdecea;
+    --vang-nhat:#fff8e6; --xam-nut:#eef1f4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--nen);color:var(--chu);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .boc{max-width:560px;margin:0 auto;padding-bottom:26px}
+  .an{display:none !important}
+
+  .dinh{text-align:center;padding:20px 16px 8px}
+  .dinh b{font-size:17.5px}
+  .dinh .phu{font-size:15px;color:var(--mo);margin-top:3px}
+  #tom{white-space:pre-line}
+  /* 3.43 — chuẩn 12–14 tuổi / người già (cùng kiểu trang Đăng ký / Đón): dòng 👉 việc chính */
+  .goi-y{padding:10px 16px 0;font-size:15px;line-height:1.5;color:#3c4753}
+
+  .nut{display:block;width:calc(100% - 28px);margin:14px;padding:15px;border:0;border-radius:12px;
+    background:var(--xanh);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  .nut.phu{background:var(--xam-nut);color:#3c4753}
+  .nut:disabled{opacity:.55}
+
+  .o{padding:0 16px}
+  .o input{width:100%;padding:13px 12px;font-size:16px;border:1px solid #d9dde2;
+    border-radius:10px;margin-top:6px;background:#fff}
+  /* Nút Hiện/Ẩn mật khẩu nằm trong ô — gõ trên điện thoại hay sai một chữ mà không biết sai đâu */
+  .mk-o{position:relative}
+  .mk-o input{padding-right:70px}
+  .mk-o input::-ms-reveal{display:none}
+  .mk-hien{position:absolute;right:2px;top:6px;bottom:0;padding:0 14px;border:0;background:none;
+        font:inherit;font-size:15px;font-weight:600;color:#2d6cdf;cursor:pointer}
+  .nhan{font-size:15px;color:#3c4753;margin-top:14px}
+  .loi{margin:12px 16px 0;padding:10px 12px;border-radius:9px;background:var(--do-nhat);
+    color:#8a1c13;font-size:15px}
+  .mach{padding:4px 16px 18px;font-size:15px;color:var(--mo);line-height:1.55}
+  .mach-tren{padding:16px 16px 0;font-size:15px;color:#3c4753}
+
+  .doi-ngay{display:flex;gap:8px;padding:0 14px}
+  .doi-ngay button{flex:1;min-height:48px;padding:10px 6px;border:1px solid var(--vien);background:#fff;border-radius:10px;
+    font-size:15px;font-weight:600;color:#3c4753;cursor:pointer}
+  .doi-ngay button.dang{background:var(--chu);border-color:var(--chu);color:#fff}
+  .doi-ngay button.dang::before{content:'✓ '}
+  .tim{display:block;width:calc(100% - 28px);margin:10px 14px 0;min-height:44px;padding:11px 12px;font-size:16px;
+    border:1px solid #d9dde2;border-radius:10px;background:#fff}
+
+  /* 3.56: tên nhà máy là NÚT thu lại / mở ra — chạm cả dòng (người phụ trách nhiều nhà máy có danh sách rất dài) */
+  .ten-ct{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:18px 14px 0;min-height:48px;padding:8px 10px;
+    border:1px solid var(--vien);border-radius:10px;background:#f7f9fb;text-align:left;font:inherit;font-weight:700;font-size:16px;
+    color:var(--chu);cursor:pointer}
+  .ten-ct span{font-weight:400;color:var(--mo)}
+  .ten-ct .ten-chu{flex:1;min-width:0;font-weight:700;color:var(--chu)}
+  .ten-ct .mui{flex:none;width:18px;color:var(--chu)}
+  .ten-ct .lam-gi{flex:none;font-size:15px;font-weight:600;color:#1d5fbf}
+  .ten-ct .cg{color:#1d5fbf}
+  .thanh-thu{margin:10px 14px 0;font-size:15px;color:#3c4753}
+  .doi-thu{display:flex;gap:8px;margin-top:6px}
+  .doi-thu button{flex:1;min-height:44px;padding:8px 6px;border:1px solid #c9d8f2;border-radius:9px;background:#f5f8fe;
+    font:inherit;font-size:15px;font-weight:600;color:#1d5fbf;cursor:pointer}
+  /* 3.56: chạm "Đã đến" → hiện dòng chọn tình trạng ngay dưới, như bấm Gọi hiện bốn nút kết quả */
+  .den-tt{margin-top:8px;padding-top:8px;border-top:1px dashed var(--vien);font-size:15px;color:#3c4753}
+  .hang{margin:8px 14px 0;padding:11px 12px;border-radius:12px;background:var(--the);
+    border:1px solid var(--vien)}
+  .hang.xong{background:var(--xanh-nhat);border-color:#bfe0c9}
+  .hang.hong{background:var(--do-nhat);border-color:#f0b3ae}
+  .d1{display:flex;align-items:center;gap:9px}
+  .d1 b{flex:1;min-width:0;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .goi{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9px;background:var(--xanh);
+    color:#fff;text-decoration:none;font-size:15px;font-weight:700}
+  .d2{font-size:15px;color:var(--mo);margin-top:4px}
+  .d2.dk{margin-top:2px}
+  .d2.dk b{color:#3c4753;font-weight:600}
+  .d2.dk a{color:var(--xanh);text-decoration:none;font-weight:600}
+  /* 3.43: trạng thái đón là NHÃN có chữ + biểu tượng đứng đầu dòng (trước lẫn trong dòng xám "CHƯA ĐÓN" / "đã đón") */
+  .tt-don{font-weight:700}
+  .tt-don.chua{color:#8a5a06}
+  .tt-don.roi{color:#166534}
+  .the-nn{display:inline-block;font-size:14px;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:4px}
+  .the-nn.v{background:#e6f4ea;color:#166534}
+  .the-nn.x{background:var(--do-nhat);color:#8a1c13}
+  /* 3.43: sửa chờ gửi — dòng chữ nói rõ phần đổi; nền xanh nhạt như các đánh dấu chưa gửi khác */
+  .cho-sua{margin-top:5px;padding:6px 9px;border-radius:8px;background:#eef4fd;color:#1d5fbf;font-size:15px;font-weight:600}
+  .hang.co-sua{background:#f5f8fe}
+  .d3{display:flex;gap:6px;margin-top:9px}
+  .d3 button{flex:1;padding:9px 6px;border:1px solid #d9dde2;background:#fff;border-radius:9px;
+    font-size:15px;font-weight:600;color:#3c4753;cursor:pointer;min-height:44px}
+  /* 3.40: nút ✏️ Sửa đứng cuối hàng, hẹp hơn hai nút trạng thái */
+  .d3 button.nut-sua{flex:0 0 auto;padding:9px 12px;color:#1d5fbf;border-color:#c9d8f2;background:#f5f8fe}
+  .d3 button.chon-v{background:var(--xanh);border-color:var(--xanh);color:#fff}
+  .d3 button.chon-x{background:var(--do);border-color:var(--do);color:#fff}
+  /* 3.43: kết quả gọi là lưới 2×2 nút to; "Không đi (huỷ phiếu)" chéo góc với "Không nghe máy" (Dương chốt 27/10) */
+  .nghe{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--vien)}
+  .nghe span{grid-column:1/-1;font-size:15px;color:#3c4753}
+  .nghe .kq-v{background:var(--xanh);border-color:var(--xanh);color:#fff}
+  .nghe .kq-d{background:var(--do);border-color:var(--do);color:#fff}
+  .nghe .kq-c{background:#c97a12;border-color:#c97a12;color:#fff}
+  .hang.bo{background:#fff5f5}
+  .hang.se-don{background:#f2fbf5}
+  /* Đã đón (3.31) — xuống cuối, tối màu; chữ "đã đón" ở .d2 vẫn in. 3.40 (Dương 26/10): chỉ mờ PHẦN CHỮ — nút Gọi /
+     Vào làm / Không / ✏️ Sửa giữ sáng để người dùng biết vẫn bấm chọn bình thường. */
+  .hang.da-don .d1 b,.hang.da-don .the-ca,.hang.da-don .d2,.hang.da-don .the-nn{opacity:.55}
+  /* 3.56 (Dương 03/11): chạm "Đã đến" (chưa gửi) thì thẻ tối như thẻ đã đón — vẫn chỉ mờ phần chữ, nút giữ sáng */
+  .hang.se-don .d1 b,.hang.se-don .the-ca,.hang.se-don .d2{opacity:.55}
+  /* CA LÀM VIỆC (3.21) — dải màu bên trái, KHÔNG tô cả nền.
+     Tô cả nền thì đè lên ba màu trạng thái đã có (đã vào làm / không vào làm / sẽ đón)
+     và hai tầng thông tin đánh nhau. Dải bên trái thì cộng thêm, không tranh chỗ.
+     MÀU KHÔNG BAO GIỜ LÀ TÍN HIỆU DUY NHẤT: chữ tên ca luôn in trong dòng .d2. */
+  .hang.ca-ngay{border-left:5px solid #f0a92a}
+  .hang.ca-dem{border-left:5px solid #3b3f8f}
+  .the-ca{display:inline-block;padding:2px 8px;border-radius:20px;font-size:14px;
+    font-weight:700;margin-left:6px;vertical-align:middle}
+  .the-ca.ngay{background:#fdf0d5;color:#8a5a06}
+  .the-ca.dem{background:#e4e5f5;color:#2b2e6b}
+  .d3 button.chon-don{background:#1b7f45;border-color:#1b7f45;color:#fff}
+  .da-gui{font-size:15px;color:#1b7f45;margin-top:5px}
+  .cho{background:#fff8e6;border:1px solid #f0dcae;border-radius:9px;padding:9px 11px;
+    margin:0 0 10px;font-size:15px;color:#7a5a12;line-height:1.5}
+  .cho b{font-variant-numeric:tabular-nums}
+  .cu-mo{opacity:.55}
+  /* 3.36: link về trang chủ + dải "có thể đã có số mới" (quay lại trang khi đang có đánh dấu chưa gửi) */
+  /* Dương 24/10/2026: nút quay lại phải nhìn ra ngay — biểu tượng to + chữ "Về Trang chủ" */
+  .ve-chu{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0 14px;min-height:44px;padding:7px 14px 7px 10px;border:1px solid #c9d8f2;
+    border-radius:22px;background:#eef4fd;color:#1d5fbf;font-size:15px;font-weight:700;text-decoration:none}
+  .ve-chu-ic{font-size:22px;line-height:1}
+  .cho button{margin-left:6px;min-height:44px;padding:4px 12px;border:1px solid #e0c98a;border-radius:7px;background:#fff;
+    font:inherit;font-weight:600;color:#7a5a12;cursor:pointer}
+  .thanh .doi button:disabled{background:#e6e9ed;color:#7b8794;cursor:default}
+  .nghe button{min-height:48px;padding:8px 6px;border:1px solid #d9dde2;background:#fff;border-radius:9px;
+    font:inherit;font-size:15px;font-weight:600;color:#3c4753;cursor:pointer}
+  .trong{margin:16px 14px;padding:16px;background:var(--the);border:1px solid var(--vien);
+    border-radius:12px;color:var(--mo);font-size:15px;text-align:center}
+
+  .thanh{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--vien);padding:10px 14px;
+    box-shadow:0 -3px 12px rgba(0,0,0,.06)}
+  .thanh .goi-y-thanh{font-size:15px;color:#3c4753;margin-bottom:4px}
+  .thanh .doi{display:flex;gap:8px;margin-top:8px}
+  .thanh .doi button{flex:1;min-height:48px;padding:8px 6px;border:0;border-radius:10px;font-size:15px;
+    font-weight:700;line-height:1.3;cursor:pointer}
+  .thanh .doi .g1{background:var(--xam-nut);color:#3c4753}
+  .thanh .doi .g2{background:var(--xanh);color:#fff}
+
+  /* ----- Màn LẤY DỮ LIỆU ----- */
+  .khoi-x{margin:14px;padding:12px;background:var(--the);border:1px solid var(--vien);border-radius:12px}
+  .khoi-x .ten{font-weight:700;font-size:15px}
+  /* 3.56: tên nhà máy ở Lấy dữ liệu cũng là nút thu / mở */
+  .khoi-x .ten-x{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;border:0;background:none;
+    text-align:left;font:inherit;font-weight:700;font-size:15px;color:var(--chu);cursor:pointer}
+  .khoi-x .ten-x .ten-chu{flex:1;min-width:0}
+  .khoi-x .ten-x .mui{flex:none;width:18px}
+  .khoi-x .ten-x .lam-gi{flex:none;font-weight:600;color:#1d5fbf}
+  .khoi-x .dem{font-size:15px;color:var(--mo);margin-top:2px}
+  .doi-x{display:flex;gap:8px;margin-top:10px}
+  .doi-x button{flex:1;min-height:48px;padding:12px 8px;border:0;border-radius:10px;font-size:15px;
+    font-weight:700;cursor:pointer;background:var(--xanh);color:#fff}
+  .doi-x button.xong{background:#1b7f45}
+  /* Bảng PHẢI cuộn ngang trong khung của nó — 13 cột thì màn điện thoại không đủ rộng,
+     mà để cả trang trượt ngang thì các màn khác cũng lệch theo. */
+  .cuon-x{margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    border:1px solid var(--vien);border-radius:9px}
+  .cuon-x table{border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+  .cuon-x th,.cuon-x td{padding:6px 9px;border-bottom:1px solid var(--vien);text-align:left}
+  .cuon-x th{background:#eef1f4;font-weight:700;position:sticky;top:0;
+    cursor:pointer;user-select:none;-webkit-user-select:none}
+  .cuon-x th:active{background:#dfe5ea}
+  .cuon-x td{cursor:cell;user-select:none;-webkit-user-select:none}
+  .cuon-x td.chon{background:#cfe4ff}
+  .cuon-x th.chon{background:#a9ccf5}
+  .cuon-x tr:last-child td{border-bottom:0}
+  .cuon-x tr.ngan-dq td{background:#eef1f4;font-weight:700;color:#3e4c59;cursor:default;padding:8px 9px}
+  .mach-x{margin-top:8px;font-size:15px;color:var(--mo);line-height:1.5}
+  .thanh-chon{position:sticky;bottom:0;z-index:20;background:#fff;
+    border-top:1px solid var(--vien);padding:10px 14px;box-shadow:0 -3px 12px rgba(0,0,0,.08)}
+  .thanh-chon .doi{display:flex;gap:8px;margin-top:8px}
+  .thanh-chon .doi button{flex:1;min-height:48px;padding:12px;border:0;border-radius:10px;font-size:15px;
+    font-weight:700;cursor:pointer}
+  .thanh-chon .doi .c1{background:var(--xam-nut);color:#3c4753}
+  .thanh-chon .doi .c2{background:var(--xanh);color:#fff}
+  .thanh-chon .doi .c2.xong{background:#1b7f45}
+  .nhac-x{margin:10px 14px 0;padding:10px 12px 10px 30px;border-radius:9px;background:var(--vang-nhat);
+    font-size:15px;color:#6b5a1e;line-height:1.5}
+  .nhac-x li{margin:2px 0}
+  /* 3.48 — chọn thông tin theo hạng mục, ngay trên bảng của từng nhà máy */
+  .chon-x{margin-top:10px;border:1px solid var(--vien);border-radius:10px;background:#fff}
+  .chon-x summary{min-height:48px;padding:12px;font-size:15px;font-weight:700;color:#1d5fb8;cursor:pointer;
+    list-style:none;line-height:1.4}
+  .chon-x summary::-webkit-details-marker{display:none}
+  .chon-x summary .so-x{font-weight:400;color:var(--mo)}
+  .chon-x[open] summary{border-bottom:1px solid var(--vien)}
+  .nhom-x{padding:10px 12px 4px}
+  .nhom-dau{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+  .nhom-dau button{min-height:44px;padding:8px 12px;border:1px solid var(--vien);border-radius:9px;
+    background:#fff;font-size:15px;color:#1d5fb8;cursor:pointer}
+  .o-x{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .o-x label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--vien);
+    border-radius:22px;font-size:15px;cursor:pointer;background:#fff}
+  .o-x label.co{background:#e7f1ff;border-color:#8bb6ec}
+  .o-x input{width:20px;height:20px;margin:0}
+  .ve-md{display:block;width:calc(100% - 24px);margin:8px 12px 12px;min-height:44px;border:1px solid var(--vien);
+    border-radius:9px;background:var(--xam-nut);font-size:15px;color:#3c4753;cursor:pointer}
+  .doi-x button:disabled{background:#b8c2cc;cursor:not-allowed}
+  .trong-x{padding:14px;font-size:15px;color:var(--mo);white-space:normal}
+
+  /* Không dùng thuộc tính inset — webview trong Zalo có thể còn cũ (như gui-anh.css) */
+  .lop{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:60}
+  .lop .hop{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:16px 14px 22px;
+    max-width:560px;margin:0 auto}
+  .lop .hop b{display:block;text-align:center;margin-bottom:10px;font-size:17px}
+  .lop .hop button{display:block;width:100%;min-height:48px;padding:13px;margin-top:8px;border:1px solid var(--vien);
+    background:#fff;border-radius:10px;font-size:16px;cursor:pointer}
+  /* 3.43 — hộp báo / hỏi lại trong trang (thay alert / confirm), cùng kiểu trang Đăng ký / Đón */
+  .hop-noi{font-size:15.5px;line-height:1.55;color:#3c4753;white-space:pre-line}
+  .lop .hop .hop-dong{background:var(--xanh);border-color:var(--xanh);color:#fff;font-weight:700}
+  .lop .hop .hop-thoi{color:var(--chu)}
+  /* 3.40: ô tự ghi của "Lý do khác" — chữ 16px để iPhone không tự phóng to */
+  .ly-khac{margin-top:10px;padding:10px;border:1px solid var(--vien);border-radius:10px;background:#f7f9fb}
+  .ly-khac label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+  .ly-khac input{width:100%;padding:11px 12px;font-size:16px;border:1px solid #c9d0d8;border-radius:9px}
+  .ly-khac-loi{margin-top:6px;font-size:15px;color:#8a1c13}
+  .lop .hop .ly-luu{background:var(--xanh);border-color:var(--xanh);color:#fff;font-weight:700}
+  .lop .hop .ly-luu:disabled{background:#9bb8a6;border-color:#9bb8a6}
+  /* 3.40: hộp ✏️ Sửa phiếu — cuộn được khi bàn phím điện thoại bật lên */
+  .lop .hop-sua{max-height:92vh;overflow-y:auto}
+  .goi-y-sua{font-size:15px;color:#3c4753;margin-bottom:4px}
+  .nh-sua{display:block;font-size:15px;font-weight:700;margin-top:14px;margin-bottom:6px}
+  .ca-sua{display:flex;gap:8px}
+  .lop .hop .ca-sua button{flex:1;margin-top:0;font-weight:600}
+  .lop .hop .ca-sua button.dang{background:var(--chu);border-color:var(--chu);color:#fff}
+  .lop .hop .ca-sua button.dang::before{content:'✓ '}
+  /* 3.45: ngày đi làm — lưới 8 nút hôm nay → +7, không phải gõ ngày */
+  .ngay-sua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lop .hop .ngay-sua button{margin-top:0;min-height:48px;padding:10px 8px;font-size:15px;font-weight:600}
+  .lop .hop .ngay-sua button.dang{background:var(--chu);border-color:var(--chu);color:#fff}
+  .lop .hop .ngay-sua button.dang::before{content:'✓ '}
+  .hop-sua input,.hop-sua select{width:100%;padding:11px 12px;font-size:16px;border:1px solid #c9d0d8;border-radius:9px;
+    background:#fff;min-height:46px}
+  /* 3.43: công ty chọn bằng lưới nút (như trang Đón) thay ô sổ xuống */
+  .goiy{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .lop .hop .goiy button{display:inline-block;width:auto;margin-top:0;min-height:44px;padding:10px 14px;
+    border:1px solid #c9d0d8;border-radius:9px;font-size:15px;color:#3c4753}
+  .lop .hop .goiy button.chon{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:600}
+  .lop .hop .goiy button.chon::before{content:'✓ '}
+  .goiy .trong-goiy{font-size:15px;color:var(--mo);padding:4px 2px}
+  .phu-sua{font-size:15px;color:var(--mo);margin-top:5px}
+  .hop-sua .cho{margin:14px 0 0}
+  .loi-sua{margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--do-nhat);color:#8a1c13;font-size:15px}
+  .xong-sua{margin-top:6px;padding:12px;border-radius:9px;background:var(--xanh-nhat);color:#14532d;font-size:15px;line-height:1.55}
+</style>
+<!-- 3.32: mở trong Zalo thì nhắc mở bằng Chrome (thiếu tệp thì trang vẫn chạy như cũ) -->
+<link rel="stylesheet" href="vanphong.css">
+<script src="ngoai-zalo.js"></script>
+</head>
+<body>
+<div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
+<div class="boc">
+
+<!-- ===== ĐĂNG NHẬP ===== -->
+<div id="man_dn">
+  <div class="dinh">
+    <b>DANH SÁCH GỌI</b>
+    <div class="phu">Xem ai chưa đến, gọi cho họ, báo tình trạng vào làm</div>
+  </div>
+  <div class="goi-y">👉 Gõ số căn cước và mật khẩu rồi bấm "Đăng nhập".</div>
+  <div class="o">
+    <div class="nhan">Số căn cước của bạn (12 số)</div>
+    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
+    <div class="nhan">Mật khẩu</div>
+    <div class="mk-o">
+      <input id="dn_mk" type="password" autocomplete="current-password" placeholder="Mật khẩu được cấp">
+      <button type="button" class="mk-hien" id="nut_hien_mk" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+    </div>
+  </div>
+  <div class="loi an" id="dn_loi"></div>
+  <button type="button" class="nut" id="nut_dn">Đăng nhập</button>
+  <div id="dn_cho" class="cho an"></div>
+  <div class="mach-tren">Trang quét thẻ để đón thì không cần đăng nhập:</div>
+  <a class="nut phu" href="doncong.html" style="text-decoration:none;text-align:center">Mở trang quét thẻ</a>
+  <div class="mach">
+    Trang này có tên và số điện thoại của nhiều người nên phải đăng nhập.<br><br>
+    Quên mật khẩu thì nhắn người phụ trách đặt lại; hệ thống không lưu mật khẩu nguyên văn
+    nên không ai đọc lại được. Đăng nhập một lần dùng được nhiều ngày trên chính máy này.
+  </div>
+</div>
+
+<!-- ===== DANH SÁCH ===== -->
+<div id="man_ds" class="an">
+  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
+  <div class="dinh">
+    <b>DANH SÁCH GỌI</b>
+    <div class="phu" id="tom">—</div>
+  </div>
+  <div class="doi-ngay">
+    <button type="button" id="ng_mai">Ngày mai</button>
+    <button type="button" id="ng_nay">Hôm nay</button>
+    <button type="button" id="ng_dem_qua">Ca đêm hôm qua</button>
+  </div>
+  <input id="tim" class="tim" placeholder="Tìm tên, số điện thoại, người tuyển" autocomplete="off">
+  <div class="goi-y">👉 Gọi người "Chưa đón" trước, chọn kết quả, rồi bấm nút Gửi ở đáy màn.</div>
+  <div id="dai_cho" class="cho an"></div>
+  <div id="dai_moi" class="cho an">Số trên màn hình đã hơn 2 phút, có thể đã có số mới.
+    Đánh dấu chưa gửi vẫn được giữ.<button type="button" id="nut_lam_moi_ds">Làm mới</button></div>
+  <div id="thanh_thu" class="thanh-thu an"><div class="thu-chu">Chạm tên nhà máy để thu lại hoặc mở ra · <b id="thu_dem">—</b></div>
+    <div class="doi-thu"><button type="button" id="thu_mo">▼ Mở hết</button><button type="button" id="thu_dong">▶ Thu hết</button></div></div>
+  <div id="noi"></div>
+  <div class="thanh an" id="thanh">
+    <div class="goi-y-thanh">👉 Bấm gửi để báo nhóm Zalo — chưa bấm thì nhóm chưa biết.</div>
+    <div style="font-size:15px;color:#3c4753"><b id="dem">0</b> người đã chọn, chưa gửi</div>
+    <div id="da_gui_ghi" class="da-gui an"></div>
+    <!-- 3.43 (Dương chốt 27/10): giữ hai kiểu gửi, chữ nói rõ khác nhau ở đâu -->
+    <div class="doi">
+      <button type="button" class="g1" id="gui_le">Gửi từng người (mỗi người 1 tin)</button>
+      <button type="button" class="g2" id="gui_gop">Gửi chung 1 tin cho cả nhóm</button>
+    </div>
+  </div>
+  <button type="button" class="nut" id="nut_xuat" style="background:#2d6cdf">LẤY DỮ LIỆU CHO NHÀ MÁY</button>
+  <a class="nut phu" href="doncong.html" style="text-decoration:none;text-align:center">Sang trang quét thẻ để đón</a>
+  <button type="button" class="nut phu an" id="nut_cai">Thêm vào màn hình chính (mở nhanh, khỏi đăng nhập lại)</button>
+  <button type="button" class="nut phu" id="nut_thoat">Đăng xuất</button>
+</div>
+
+<!-- ===== LẤY DỮ LIỆU CHO NHÀ MÁY ===== -->
+<div id="man_xuat" class="an">
+  <div class="dinh">
+    <b>LẤY DỮ LIỆU CHO NHÀ MÁY</b>
+    <div class="phu" id="x_tom">—</div>
+  </div>
+  <div class="goi-y">👉 Chọn thông tin nhà máy cần, bấm "Sao chép bảng Excel" rồi dán vào Excel / Zalo gửi nhà máy.</div>
+  <div class="nhac-x"><ul style="margin:0;padding:0">
+    <li>Chỉ có người đã bấm <b>"Vào làm"</b> trong <b>hôm nay</b>, cộng người <b>ca đêm hôm qua</b>.</li>
+    <li>Bảng có <b>số căn cước đầy đủ và số điện thoại</b> — chỉ gửi đúng người cần.</li>
+    <li>Dán ra chỉ có chữ, số căn cước giữ đủ số 0 đầu.</li>
+  </ul></div>
+  <div id="x_noi"></div>
+  <button type="button" class="nut phu" id="x_ve">Quay lại danh sách gọi</button>
+  <div class="thanh-chon an" id="x_thanh">
+    <div style="font-size:15px;color:#3c4753" id="x_tt_chon">—</div>
+    <div class="doi">
+      <button type="button" class="c1" id="x_bo_chon">Bỏ chọn</button>
+      <button type="button" class="c2" id="x_chep_chon" data-ten="Sao chép phần đang chọn">Sao chép phần đang chọn</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="cau-hinh.js"></script>
+<script src="goi-may-chu.js"></script>
+<!-- 3.36: gói đầu của trang chủ. Thiếu tệp thì trang chạy y như 3.35 (tự lấy danh sách). -->
+<script src="goi-dau.js"></script>
+<!-- 3.64.1: thanh menu trên cùng như trang chủ (thanh-menu.js tự chèn; thiếu tệp thì trang như cũ) -->
+<!-- 3.66.1: địa chỉ hộp thông báo, để chuông 🔔 ở góc phải có số (thiếu tệp thì chuông ẩn, trang như cũ) -->
+<script src="trungtam-cau-hinh.js"></script>
+<script src="thanh-menu.js"></script>
+<script>
+// ====== CẤU HÌNH: URL_API + TOKEN_API nằm ở tệp cau-hinh.js, dùng chung cho cả 4 trang ======
+// Thiếu tệp đó (quên tải lên, mạng chập) hoặc tệp chưa điền link thì nói thẳng ra màn hình,
+// đừng để trang chết lặng ở lần gọi máy chủ đầu tiên.
+if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
+  window.URL_API = window.URL_API || '';
+  window.TOKEN_API = window.TOKEN_API || '';
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;' +
+    'font-weight:bold;text-align:center">Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js ' +
+    '(chưa tải lên, mạng chập, hoặc chưa điền URL_API).<br>Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+}
+// Bản 3.27: goi-may-chu.js lo hết giờ + thử lại + phân loại lỗi. Thiếu tệp thì trang VẪN chạy bằng
+// cách gọi cũ (goiAPI tự lùi), nhưng phải nói ra — không thì lại "mất mạng" mà không ai biết vì sao.
+if (typeof goiMayChu_ !== 'function') {
+  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#e65100;color:#fff;padding:10px;' +
+    'text-align:center">Thiếu tệp goi-may-chu.js — trang vẫn dùng được nhưng dễ báo lỗi mạng khi máy chủ chậm. ' +
+    'Báo quản trị.</div>');
+}
+// ==========================================================================================
+
+var $ = function (id) { return document.getElementById(id); };
+var KHOA_PHIEN = 'phien_ds_v3';
+
+function layPhien() { try { return localStorage.getItem(KHOA_PHIEN) || ''; } catch (e) { return ''; } }
+function datPhien(p) {
+  try { p ? localStorage.setItem(KHOA_PHIEN, p) : localStorage.removeItem(KHOA_PHIEN); } catch (e) {}
+}
+
+/**
+ * Mọi lượt gọi tự kèm VÉ ĐĂNG NHẬP, và tự đá về màn đăng nhập khi vé hết hạn hoặc bị thu hồi.
+ * Gắn ở một chỗ duy nhất như thế này thì không có đường nào quên kèm vé.
+ */
+function goiAPI(body, tuy) {
+  var b = body || {};
+  if (!b.phien) b.phien = layPhien();
+  var goi = typeof goiMayChu_ === 'function' ? goiMayChu_(b, tuy)
+    : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                       body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+  return goi
+    .then(function (kq) {
+      if (kq && kq.ma === 'HET_PHIEN') {
+        // 3.32: danh sách nhớ được bày TRƯỚC khi máy chủ xác nhận vé — vé đã hết / bị thu hồi thì xoá luôn
+        // bản nhớ, để lần mở sau không bày lại. Đánh dấu chưa gửi thì giữ: đăng nhập lại là gửi tiếp được.
+        if (dangXemTruoc) tatDongHo();
+        dangXemTruoc = false;
+        xoaDanhSachNho();
+        if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: cả gói của trang chủ
+        datPhien(''); veManDangNhap('Phiên đăng nhập đã hết. Xin đăng nhập lại.');
+      }
+      return kq;
+    });
+}
+
+function thoat(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function hien(el) {
+  ['man_dn', 'man_ds', 'man_xuat'].forEach(function (i) { $(i).classList.add('an'); });
+  $(el).classList.remove('an');
+  window.scrollTo(0, 0);
+}
+
+/**
+ * 3.43 — hộp báo / hỏi lại TRONG TRANG (thay alert / confirm của trình duyệt: chữ nhỏ, có máy hiện "OK / Cancel" tiếng
+ * Anh). Cùng kiểu trang Đăng ký / Đón. o = { tieu, noi (giữ xuống dòng), dong: chữ nút đồng ý, thoi: chữ nút thôi
+ * (bỏ trống = hộp báo một nút) }. Chạm ra ngoài hộp = thôi. Trả Promise<true nếu bấm nút đồng ý>.
+ */
+function hopHoi(o) {
+  return new Promise(function (xong) {
+    var lop = document.createElement('div');
+    lop.className = 'lop';
+    lop.innerHTML = '<div class="hop" role="dialog"><b>' + thoat(o.tieu) + '</b><div class="hop-noi">' + thoat(o.noi || '') + '</div>' +
+      '<button type="button" class="hop-dong">' + thoat(o.dong) + '</button>' +
+      (o.thoi ? '<button type="button" class="hop-thoi">' + thoat(o.thoi) + '</button>' : '') + '</div>';
+    lop.addEventListener('click', function (e) {
+      var dong = e.target.closest ? e.target.closest('.hop-dong') : null;
+      var thoi = e.target.closest ? e.target.closest('.hop-thoi') : null;
+      if (!dong && !thoi && e.target !== lop) return;
+      document.body.removeChild(lop);
+      xong(!!dong);
+    });
+    document.body.appendChild(lop);
+  });
+}
+/** "thời vụ" → "Thời vụ". */
+function hoaDau(s) { s = String(s || ''); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+// ============================================================
+// ĐĂNG NHẬP
+// ============================================================
+var taiKhoan = null;
+
+function veManDangNhap(loi) {
+  taiKhoan = null;
+  if (loi) { $('dn_loi').textContent = loi; $('dn_loi').classList.remove('an'); }
+  else { $('dn_loi').classList.add('an'); }
+  $('dn_mk').value = '';
+  hienMatKhau(false);   // máy hay dùng chung — quay lại màn đăng nhập thì ẩn mật khẩu
+  hien('man_dn');
+}
+
+/** `ngay` (3.32): ngày của bản nhớ đang bày lúc mở trang — vào xong ở lại đúng ngày đó, màn hình
+ *  không nhảy sang ngày khác dưới tay người đang xem. Không có thì ngày mặc định (3.43: theo giờ, xem ngayMacDinh). */
+function vaoTrong(kq, ngay) {
+  taiKhoan = { ten_nguoi: kq.ten_nguoi || '', cong_ty: kq.cong_ty || [] };
+  napLyDo(kq.ly_do);
+  napCongTySua();                 // 3.40 — danh sách công ty + ca cho hộp ✏️ Sửa (có bản nhớ, không chặn màn)
+  hien('man_ds');
+  moNgay(ngay || ngayMacDinh());
+}
+
+/**
+ * ĐỒNG HỒ CHỜ trên nút đăng nhập (bản 3.32). Dương báo 16/10/2026: bấm Đăng nhập lúc cao điểm trong khu
+ * công nghiệp thì nút đứng im "Đang kiểm tra…" rồi văng lỗi — trông như đơ, người ta tải lại trang và
+ * mất luôn lượt đang chờ. Đếm giây lên, qua 8 giây nói thẳng là sóng yếu, thử lại thì nói đang thử lần mấy.
+ * Trả { thuLai(lan), tat() } — thuLai cắm vào goiAPI(..., { khiThuLai }).
+ */
+function demTrenNut(nut, chu) {
+  var t0 = new Date().getTime(), lan = 1, o = $('dn_cho');
+  function ve() {
+    var giay = Math.floor((new Date().getTime() - t0) / 1000);
+    nut.textContent = chu + ' ' + giay + ' giây' + (lan > 1 ? ' · thử lần ' + lan : '');
+    if (giay >= 8) {
+      o.textContent = 'Sóng yếu hoặc máy chủ chậm — máy vẫn đang tự thử. Cứ chờ, đừng tải lại trang.';
+      o.classList.remove('an');
+    }
+  }
+  ve();
+  var hen = setInterval(ve, 1000);
+  return {
+    thuLai: function (n) { lan = n; ve(); },
+    tat: function () { clearInterval(hen); o.classList.add('an'); }
+  };
+}
+
+$('nut_dn').addEventListener('click', function () {
+  var cccd = ($('dn_cccd').value || '').replace(/\D/g, '');
+  var mk = $('dn_mk').value || '';
+  if (cccd.length !== 12) { baoLoi('Số căn cước phải đủ 12 chữ số.'); return; }
+  if (!mk) { baoLoi('Chưa nhập mật khẩu.'); return; }
+  var n = this; n.disabled = true;
+  var cho = demTrenNut(n, 'Đang kiểm tra…');
+  $('dn_loi').classList.add('an');
+  bangLayTruoc = null;   // bảng lấy sẵn lúc mở trang (nếu còn) thuộc vé cũ
+  // Bản 3.31: xin máy chủ trả KÈM bảng của ngày vaoTrong sẽ mở trong cùng cú đăng nhập — trước là
+  // hai cú nối tiếp. Máy chủ cũ không trả thì moNgay tự lấy như trước.
+  var ngayDs = ngayMacDinh();
+  goiAPI({ token: TOKEN_API, hanh_dong: 'dang_nhap', so_cccd: cccd, mat_khau: mk, phien: '-', ngay_ds: ngayDs },
+         { khiThuLai: cho.thuLai })
+    .then(function (kq) {
+      if (kq && kq.ok) {
+        // 3.36: máy dùng chung — số lưu trong máy (gói trang chủ, bản nhớ) có thể của tài khoản trước
+        if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();
+        datPhien(kq.phien);
+        if (kq.danh_sach) bangLayTruoc = { ngay: ngayDs, p: Promise.resolve(kq.danh_sach) };
+        vaoTrong(kq);
+        return;
+      }
+      baoLoi((kq && kq.loi) || 'Không đăng nhập được.');
+    })
+    .catch(function (e) {
+      baoLoi(((e && e.message) || 'Không nối được máy chủ.') + ' Đã thử 2 lần — kiểm tra sóng rồi bấm Đăng nhập lại.');
+    })
+    .then(function () { cho.tat(); n.disabled = false; n.textContent = 'Đăng nhập'; });
+});
+function baoLoi(t) { $('dn_loi').textContent = t; $('dn_loi').classList.remove('an'); }
+$('dn_mk').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('nut_dn').click(); });
+
+// Nút Hiện/Ẩn mật khẩu (21/10/2026)
+function hienMatKhau(bat) {
+  $('dn_mk').type = bat ? 'text' : 'password';
+  var nut = $('nut_hien_mk');
+  nut.textContent = bat ? 'Ẩn' : 'Hiện';
+  nut.setAttribute('aria-pressed', bat);
+  nut.setAttribute('aria-label', bat ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+}
+$('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
+
+$('nut_thoat').addEventListener('click', function () {
+  var con = soChuaGui();
+  hopHoi({ tieu: 'Đăng xuất khỏi máy này?',
+           noi: (layLuotTreo() ? 'Lượt gửi trước chưa nhận được trả lời — bấm "Thôi", chờ trang hỏi lại xong rồi hãy đăng xuất.\n\n' : '') +
+         (con ? 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — đăng xuất là mất. Muốn giữ thì bấm "Thôi" rồi Gửi trước.'
+              : 'Danh sách lưu trong máy này sẽ bị xoá.'),
+           dong: 'Đăng xuất', thoi: 'Thôi' }).then(function (ok) {
+    if (!ok) return;
+    // Máy này không còn là của người dùng nữa → xoá cả danh sách nhớ lẫn đánh dấu chưa gửi.
+    xoaDanhSachNho();
+    if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: cả gói của trang chủ
+    xoaNho();
+    xoaLuotTreo();                                               // 3.81
+    datPhien('');
+    veManDangNhap('');
+  });
+});
+
+// Mở trang: còn vé thì vào thẳng, không bắt gõ lại mật khẩu mỗi sáng.
+// Bản 3.27: (1) lấy bảng ngày mai CÙNG LÚC với cú kiểm vé — hai cú nối tiếp từng mất 5–10 giây; bảng
+// chỉ được VẼ sau khi vé được xác nhận (moNgay dùng lại kết quả, không gọi lần hai). (2) Trục trặc
+// thoáng qua KHÔNG đá về đăng nhập nữa — vé còn hạn thì giữ, chỉ HET_PHIEN mới phải đăng nhập lại.
+var bangLayTruoc = null;   // { ngay, p } — cú lấy bảng bắn sẵn lúc mở trang
+/* XEM TRƯỚC khi máy chủ xác nhận vé (bản 3.32, Dương chốt 16/10/2026).
+ * Lúc cao điểm trong khu công nghiệp, cú kiểm vé có thể mất vài chục giây trên sóng nghẽn — trước đây
+ * suốt lúc đó người đón nhìn màn đăng nhập "Đang vào…" rồi văng lỗi. Nay vé còn hạn (theo đồng hồ máy) và
+ * máy có bản danh sách lần trước của hôm nay / ngày mai thì BÀY NGAY: xem tên, bấm gọi (gọi điện không
+ * cần mạng), đánh dấu được. Chỉ GỬI là chờ máy chủ xác nhận vé (gui() chặn khi dangXemTruoc).
+ * Không lộ thêm gì: bản nhớ vốn nằm sẵn trên chính máy này. Vé hết / bị thu hồi → goiAPI xoá bản nhớ. */
+var dangXemTruoc = false;
+
+/** Vé còn hạn theo đồng hồ MÁY? Chỉ dùng để quyết định có bày bản nhớ không — KHÔNG dùng để chặn đăng nhập
+ *  (đồng hồ máy sai thì người ta không vào được). Vé = base64WebSafe("cccd|hạn ms|8 ký tự").chữ ký */
+function veConHan(phien) {
+  try {
+    var s = String(phien || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    return Number(atob(s).split('|')[1]) > new Date().getTime();
+  } catch (e) { return false; }
+}
+
+/** Bản nhớ bày được lúc mở trang: ngày mặc định trước, không có thì ngày kia (hôm nay / ngày mai). */
+function banNhoMoDuoc() { return soCu(ngayMacDinh()) || soCu(ngayMacDinh() === ngayCong(0) ? ngayCong(1) : ngayCong(0)); }
+
+function xemTruoc(cu) {
+  dangXemTruoc = true;
+  ngayXem = cu.ngay;
+  chonTT = {}; chonGoi = {}; chonDon = {}; chonSua = {};
+  nhoLai();
+  hien('man_ds');
+  $('ng_nay').classList.toggle('dang', cu.ngay === ngayCong(0));
+  $('ng_mai').classList.toggle('dang', cu.ngay === ngayCong(1));
+  $('ng_nay').disabled = $('ng_mai').disabled = $('ng_dem_qua').disabled = true;
+  dsNgay = cu.kq.nhom || [];
+  ve(cu.kq);
+  demChon();
+  $('noi').classList.add('cu-mo');
+  $('tom').textContent = (cu.kq.ngay_hien_thi || '') + ' — bản lúc ' + gioCua(cu.luc) +
+                         ', đang xác nhận đăng nhập…';
+  batDongHo(true);   // đếm giây trong lúc chờ xác nhận — tắt ở khoiDong (xong) hoặc baoLoiVao (hỏng)
+}
+
+function khoiDong() {
+  var ve_ = layPhien();
+  if (!ve_) { veManDangNhap(''); return; }
+  // 3.36: gói của trang chủ còn tươi (≤ 2 phút, đúng vé) → vào thẳng, KHÔNG gọi máy chủ: vé vừa được máy chủ
+  // xác nhận lúc lấy gói, danh sách cũng vừa lấy. Nút Gửi bấm được ngay — vé bị thu hồi trong 2 phút đó thì lượt
+  // gửi đầu bị máy chủ trả HET_PHIEN, goiAPI đưa về màn đăng nhập.
+  var g = goiTuoi(ngayMacDinh());      // 3.43: gói trang chủ có sẵn cả hôm nay lẫn ngày mai
+  if (g) { vaoTrong(g.tai_khoan, ngayMacDinh()); return; }
+  var cu = veConHan(ve_) ? banNhoMoDuoc() : null;
+  var ngay = cu ? cu.ngay : ngayMacDinh();
+  var nut = $('nut_dn');
+  nut.disabled = true; nut.textContent = 'Đang vào…';
+  $('dn_loi').classList.add('an');
+  bangLayTruoc = { ngay: ngay, p: goiAPI({ token: TOKEN_API, hanh_dong: 'danh_sach_don', ngay: ngay }) };
+  bangLayTruoc.p.catch(function () {});   // lỗi của cú lấy sẵn do moNgay báo; đừng để lọt ra ngoài
+  if (cu) xemTruoc(cu);
+  var cho = cu ? null : demTrenNut(nut, 'Đang vào…');
+  goiAPI({ token: TOKEN_API, hanh_dong: 'cong_ty_cua_toi' }, { khiThuLai: cho ? cho.thuLai : null })
+    .then(function (kq) {
+      // Tắt đồng hồ của màn xem trước TRƯỚC khi vaoTrong → moNgay bật đồng hồ mới (bật chồng là rò hẹn giờ).
+      if (kq && kq.ok) { if (dangXemTruoc) tatDongHo(); dangXemTruoc = false; vaoTrong(kq, ngay); return; }
+      bangLayTruoc = null;
+      if (kq && kq.ma === 'HET_PHIEN') return;   // goiAPI đã xoá vé + bản nhớ và về màn đăng nhập
+      baoLoiVao((kq && kq.loi) || 'Máy chủ chưa trả lời được.');
+    }, function (e) { bangLayTruoc = null; baoLoiVao(e.message); })
+    .then(function () { if (cho) cho.tat(); nut.disabled = false; nut.textContent = 'Đăng nhập'; });
+}
+/** Vé còn đó, chỉ là chưa vào được lúc này: nói rõ + Thử lại. Muốn thì vẫn đăng nhập tay được.
+ *  Đang xem trước bản nhớ (3.32) thì GIỮ danh sách trên màn hình, chỉ báo ở dòng tóm tắt. */
+function baoLoiVao(cau) {
+  if (dangXemTruoc) tatDongHo();
+  var o = dangXemTruoc ? $('tom') : $('dn_loi');
+  o.innerHTML = (dangXemTruoc ? 'Chưa xác nhận được đăng nhập: ' : '') + thoat(cau) +
+    (dangXemTruoc ? ' Đang xem bản lúc ' + thoat(gioXemTruoc()) + ', chưa gửi được — '
+                  : ' Phiên đăng nhập vẫn còn — ') + '<a href="#" id="thu_lai_vao">Thử lại</a>';
+  o.classList.remove('an');
+  $('thu_lai_vao').addEventListener('click', function (e) { e.preventDefault(); khoiDong(); });
+  if (!dangXemTruoc) hien('man_dn');
+}
+function gioXemTruoc() { var cu = soCu(ngayXem); return cu ? gioCua(cu.luc) : ''; }
+// Chạy SAU khi cả khối mã này chạy xong (microtask): từ 3.32 khoiDong bày bản nhớ NGAY, mà các biến khai
+// phía dưới (KHOA_DS, dsNgay, chonTT…) lúc này chưa được gán — gọi thẳng thì đọc khoá rỗng, rồi bị đè.
+Promise.resolve().then(khoiDong);
+
+// ============================================================
+// LẤY DỮ LIỆU CHO NHÀ MÁY (bản 3.17)
+// ============================================================
+//
+// BA VIỆC PHẢI ĐÚNG, Dương chỉ ra sau khi dùng bản 3.16:
+//
+//   1. CHỌN ĐƯỢC TỪNG PHẦN như trong Excel — một cột, một vùng, không phải cả bảng.
+//      Bấm tiêu đề cột = chọn cả cột; kéo qua các ô = chọn vùng chữ nhật.
+//   2. Nút "Sao chép DỮ LIỆU" chỉ chép DỮ LIỆU, KHÔNG chép dòng tiêu đề — vì biểu mẫu
+//      nhà máy đã có sẵn tiêu đề rồi, dán thêm một dòng nữa là phải xoá tay.
+//   3. Dán ra phải GIỮ NGUYÊN NHƯ ĐANG HIỆN: chữ Times New Roman, và số căn cước /
+//      số điện thoại / ngày sinh không bị Excel diễn giải lại.
+//
+// VÌ SAO PHẢI CHÉP DẠNG HTML CHỨ KHÔNG CHỈ TEXT: dán chuỗi ngăn bằng Tab vào Excel thì
+// Excel tự đoán kiểu từng ô — "001000000001" thành SỐ 1000000001 (mất số 0 đầu),
+// "01/02/1998" thành ngày theo định dạng máy (có máy hiểu là 02/01). Chép kèm dạng
+// text/html có `mso-number-format:"\@"` là bảo Excel: ô này là CHỮ, đừng đụng vào.
+// Vẫn chép kèm text/plain để dán vào Zalo, Notepad vẫn ra chữ thường.
+
+// KEM_DINH_DANG = false: dán vào Excel CHỈ CÓ DỮ LIỆU — không viền, không nền, không
+// đổi phông. Ô nhận giữ nguyên định dạng sẵn có của biểu mẫu. Đây là mặc định từ bản
+// 3.18, sau khi Dương báo "dán vào excel thì nó theo cả các ô đen".
+var FONT_XUAT = 'Times New Roman', CO_CHU_XUAT = 13, KEM_DINH_DANG = false;
+var DU_LIEU_XUAT = null;          // kết quả lần lấy gần nhất
+var vungChon = null;              // {i, r1, c1, r2, c2} — i = khối công ty thứ mấy
+var dangKeo = false;
+
+/** Bọc giá trị cho an toàn khi nhét vào HTML. */
+function thoatHTML(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Dựng bảng HTML để dán vào Excel / Word.
+ *
+ * MỌI Ô đều đặt `mso-number-format:"\@"` (định dạng CHỮ). Cố ý làm thế cho TẤT CẢ chứ
+ * không chỉ mấy cột số: đó là cách duy nhất bảo đảm "dán ra đúng như đang hiện". Ô nào
+ * để Excel tự đoán là ô đó có ngày sai hoặc mất số 0 đầu, mà lại hỏng lặng lẽ.
+ */
+function dungHTMLBang(cot, hang, coTieuDe) {
+  // CHỈ giữ mso-number-format. Đây là thứ DUY NHẤT không nhìn thấy được mà vẫn phải có:
+  // nó bảo Excel "ô này là CHỮ, đừng tự đoán kiểu". Bỏ nó đi thì "001000000001" thành
+  // số 1000000001 (mất số 0 đầu) và "01/02/1998" thành ngày theo định dạng máy —
+  // đúng cái bẫy số 2 của cả hệ này, mà lại hỏng lặng lẽ.
+  var oChu = 'mso-number-format:"\\@";';
+  var vien = '', nenTD = '', bangKieu = '', bangThuoc = 'cellspacing="0" cellpadding="0"';
+
+  if (KEM_DINH_DANG) {
+    // Chế độ CÓ ĐỊNH DẠNG: kẻ viền + phông chữ, cho ai muốn dán ra là có bảng sẵn.
+    oChu += 'font-family:\'' + FONT_XUAT + '\',serif;font-size:' + CO_CHU_XUAT + 'pt;'
+          + 'padding:3px 6px;vertical-align:middle;';
+    vien = 'border:1px solid #000000;';
+    nenTD = 'font-weight:bold;background:#e8eaed;';
+    bangKieu = ' style="border-collapse:collapse;font-family:\'' + FONT_XUAT + '\',serif;'
+             + 'font-size:' + CO_CHU_XUAT + 'pt"';
+    bangThuoc = 'border="1" cellspacing="0" cellpadding="3"';
+  }
+
+  var h = '<table ' + bangThuoc + bangKieu + '>';
+  if (coTieuDe && cot && cot.length) {
+    h += '<tr>' + cot.map(function (c) {
+      return '<th style="' + oChu + vien + nenTD + '">' + thoatHTML(c) + '</th>';
+    }).join('') + '</tr>';
+  }
+  h += hang.map(function (r) {
+    return '<tr>' + r.map(function (v) {
+      return '<td style="' + oChu + vien + '">' + thoatHTML(v) + '</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  return h + '</table>';
+}
+
+/** Bảng → chuỗi ngăn bằng ký tự Tab (bản dự phòng, và để dán vào chỗ không nhận HTML). */
+function dungTSV(cot, hang, coTieuDe) {
+  var ds = coTieuDe && cot && cot.length ? [cot.slice()] : [];
+  ds = ds.concat(hang);
+  return ds.map(function (h) {
+    // Ô có Tab hoặc xuống dòng sẽ làm vỡ cột khi dán — nơi thường trú hay dính.
+    return h.map(function (v) { return String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' '); }).join('\t');
+  }).join('\n');
+}
+
+/**
+ * CHÉP HAI DẠNG một lượt — ba lớp, không được phép im lặng không làm gì.
+ *
+ * Trang này chạy trong trình duyệt NHÚNG TRONG ZALO là chính, ở đó navigator.clipboard
+ * rất hay bị chặn. Chỉ dùng một lớp thì nút bấm xong không có gì xảy ra và người dùng
+ * đứng ở cổng nhà máy không biết là đã hỏng — kiểu hỏng khó chịu nhất.
+ *
+ *   Lớp 1: navigator.clipboard.write   — đặt được CẢ text/html lẫn text/plain
+ *   Lớp 2: vùng contenteditable ẩn + execCommand('copy') — trình duyệt tự sinh cả hai dạng
+ *   Lớp 3: bôi đen sẵn vùng chữ, bảo người dùng bấm giữ → Sao chép (chỉ còn text)
+ */
+function chepBang(html, text, nut, oText) {
+  function xong() {
+    if (!nut) return;
+    nut.textContent = '✓ Đã sao chép';
+    nut.classList.add('xong');
+    setTimeout(function () {
+      nut.textContent = nut.getAttribute('data-ten');
+      nut.classList.remove('xong');
+    }, 1800);
+  }
+  function tuChep() {
+    if (oText) { oText.focus(); oText.select(); try { oText.setSelectionRange(0, 99999); } catch (e) {} }
+    if (nut) {
+      nut.textContent = 'Bấm giữ vùng chữ → Sao chép';
+      setTimeout(function () { nut.textContent = nut.getAttribute('data-ten'); }, 3500);
+    }
+  }
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var it = {};
+      it['text/html'] = new Blob([html], { type: 'text/html' });
+      it['text/plain'] = new Blob([text], { type: 'text/plain' });
+      navigator.clipboard.write([new ClipboardItem(it)])
+        .then(xong, function () { chepGiauHTML(html, text) ? xong() : tuChep(); });
+      return;
+    }
+  } catch (e) {}
+  if (chepGiauHTML(html, text)) xong(); else tuChep();
+}
+
+/**
+ * Lớp 2 — dựng một vùng contenteditable ẩn chứa BẢNG THẬT rồi bảo trình duyệt chép.
+ * Trình duyệt sẽ tự đặt cả text/html lẫn text/plain lên bảng nháy, nên dán vào Excel
+ * vẫn ra bảng có định dạng. Đây là lý do không dùng <textarea> như bản 3.16: textarea
+ * chỉ giữ được chữ trơn.
+ */
+function chepGiauHTML(html, text) {
+  try {
+    var o = document.createElement('div');
+    o.setAttribute('contenteditable', 'true');
+    o.innerHTML = html;
+    o.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:pre;opacity:0';
+    document.body.appendChild(o);
+    var r = document.createRange(); r.selectNodeContents(o);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    var ok = document.execCommand('copy');
+    s.removeAllRanges();
+    document.body.removeChild(o);
+    if (ok) return true;
+  } catch (e) {}
+  // Cùng lắm thì chép được chữ trơn còn hơn không chép được gì
+  try {
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(t);
+    t.select(); t.setSelectionRange(0, 99999);
+    var ok2 = document.execCommand('copy');
+    document.body.removeChild(t);
+    return !!ok2;
+  } catch (e2) { return false; }
+}
+
+// ------------------------------------------------------------
+// CHỌN VÙNG KIỂU EXCEL
+// ------------------------------------------------------------
+
+function oChon(i, r, c) {
+  vungChon = { i: i, r1: r, c1: c, r2: r, c2: c };
+}
+function noiChon(i, r, c) {
+  if (!vungChon || vungChon.i !== i) return;
+  vungChon.r2 = r; vungChon.c2 = c;
+}
+function boChon() { vungChon = null; veChon(); }
+
+/** Tô lại các ô đang chọn + cập nhật thanh dưới đáy. */
+function veChon() {
+  Array.prototype.forEach.call($('x_noi').querySelectorAll('td.chon,th.chon'),
+    function (e) { e.classList.remove('chon'); });
+  var thanh = $('x_thanh');
+  if (!vungChon || !DU_LIEU_XUAT) { thanh.classList.add('an'); return; }
+
+  var v = chuanVung();
+  var bang = $('x_bang_' + v.i);
+  if (!bang) { thanh.classList.add('an'); return; }
+  for (var r = v.r1; r <= v.r2; r++) {
+    var tr = bang.querySelectorAll('tbody tr:not(.ngan-dq)')[r];
+    if (!tr) continue;
+    for (var c = v.c1; c <= v.c2; c++) if (tr.cells[c]) tr.cells[c].classList.add('chon');
+  }
+  // Tô luôn tiêu đề của các cột đang chọn, để nhìn ra đang lấy cột nào
+  var th = bang.querySelectorAll('thead th');
+  for (var c2 = v.c1; c2 <= v.c2; c2++) if (th[c2]) th[c2].classList.add('chon');
+
+  var soO = (v.r2 - v.r1 + 1) * (v.c2 - v.c1 + 1);
+  var tenCot = DU_LIEU_XUAT.nhom[v.i].cot.slice(v.c1, v.c2 + 1).join(', ');
+  $('x_tt_chon').innerHTML = 'Đang chọn <b>' + soO + '</b> ô · '
+    + (v.r2 - v.r1 + 1) + ' dòng × ' + (v.c2 - v.c1 + 1) + ' cột<br>'
+    + '<span style="color:#7b8794">' + thoat(tenCot) + '</span>';
+  thanh.classList.remove('an');
+}
+
+/** Vùng đã chuẩn hoá: r1<=r2, c1<=c2 (người ta kéo ngược cũng phải đúng). */
+function chuanVung() {
+  return { i: vungChon.i,
+           r1: Math.min(vungChon.r1, vungChon.r2), r2: Math.max(vungChon.r1, vungChon.r2),
+           c1: Math.min(vungChon.c1, vungChon.c2), c2: Math.max(vungChon.c1, vungChon.c2) };
+}
+
+/** Dữ liệu của vùng đang chọn → {cot, hang}. KHÔNG kèm tiêu đề. */
+function layVung() {
+  if (!vungChon || !DU_LIEU_XUAT) return null;
+  var v = chuanVung();
+  var g = DU_LIEU_XUAT.nhom[v.i];
+  return {
+    cot: g.cot.slice(v.c1, v.c2 + 1),
+    hang: g.hang.slice(v.r1, v.r2 + 1).map(function (r) { return r.slice(v.c1, v.c2 + 1); })
+  };
+}
+
+function chepVungDangChon(nut) {
+  var d = layVung();
+  if (!d) return;
+  chepBang(dungHTMLBang(d.cot, d.hang, false), dungTSV(d.cot, d.hang, false), nut, null);
+}
+
+/**
+ * Ctrl+C khi đang chọn vùng — chặn hành vi mặc định của trình duyệt (nó chỉ chép chữ
+ * trơn của phần bôi đen) và tự đặt CẢ HAI dạng lên bảng nháy.
+ */
+document.addEventListener('copy', function (e) {
+  if (!vungChon || $('man_xuat').classList.contains('an')) return;
+  var d = layVung();
+  if (!d || !e.clipboardData) return;
+  e.clipboardData.setData('text/html', dungHTMLBang(d.cot, d.hang, false));
+  e.clipboardData.setData('text/plain', dungTSV(d.cot, d.hang, false));
+  e.preventDefault();
+});
+
+// ------------------------------------------------------------
+// Màn LẤY DỮ LIỆU
+// ------------------------------------------------------------
+
+$('nut_xuat').addEventListener('click', function () { moManXuat(); });
+$('x_ve').addEventListener('click', function () { boChon(); hien('man_ds'); });
+$('x_chep_chon').addEventListener('click', function () { chepVungDangChon(this); });
+$('x_bo_chon').addEventListener('click', function () { boChon(); });
+
+function moManXuat() {
+  hien('man_xuat');
+  boChon();
+  $('x_tom').textContent = 'Đang tải…';
+  $('x_noi').innerHTML = '';
+  // KHÔNG gửi tham số ngày — máy chủ tự chốt hôm nay, không có đường lấy dữ liệu cũ.
+  goiAPI({ token: TOKEN_API, hanh_dong: 'xuat_du_lieu' })
+    .then(function (kq) {
+      if (!kq) return;
+      if (!kq.ok) { $('x_tom').textContent = kq.loi || 'Không lấy được dữ liệu.'; return; }
+      DU_LIEU_XUAT = kq;
+      if (kq.font) FONT_XUAT = kq.font;
+      if (kq.co_chu) CO_CHU_XUAT = kq.co_chu;
+      KEM_DINH_DANG = !!kq.kem_dinh_dang;
+      veXuat(kq);
+    })
+    .catch(function () { $('x_tom').textContent = 'Không nối được máy chủ.'; });
+}
+
+function veXuat(kq) {
+  // Máy chủ 3.55 đếm riêng người ca đêm hôm qua (dem_qua); máy chủ cũ không có thì không ghi thêm gì.
+  $('x_tom').textContent = 'Hôm nay ' + (kq.ngay_hien_thi || '') + ' · ' + kq.tong + ' người đã vào làm'
+    + (kq.dem_qua ? ' · có ' + kq.dem_qua + ' người ca đêm hôm qua (' + (kq.ngay_qua_hien_thi || '') + ')' : '');
+  if (!kq.tong) {
+    $('x_noi').innerHTML = '<div class="trong">Chưa có ai được xác nhận <b>ĐÃ VÀO LÀM</b> hôm nay hoặc ca đêm hôm qua.'
+      + '<br><br>Người mới được đón mà chưa bấm "đã vào làm" ở màn danh sách thì chưa lên đây.</div>';
+    return;
+  }
+
+  // Máy chủ 3.48 trả đủ thông tin theo hạng mục → tự chọn cột. Máy chủ cũ → bảng theo bộ cột chung như trước.
+  var coChon = !!(kq.truong && kq.truong.length);
+  var h = coChon ? '' : '<div class="nhac-x" style="padding-left:12px">⚠️ Máy chủ chưa cập nhật bản 3.48 nên chưa chọn được '
+    + 'thông tin — bảng dưới theo bộ cột chung.</div>';
+  // 3.56: thu gọn từng nhà máy như danh sách gọi — chạm tên để thu / mở, nhớ trong máy (chỉ mã nhà máy). Dòng số người luôn hiện.
+  var thuX = docThu(KHOA_THU_X);
+  if (kq.nhom.length > 1) {
+    h += '<div class="thanh-thu"><div class="thu-chu">Chạm tên nhà máy để thu lại hoặc mở ra</div><div class="doi-thu">'
+      + '<button type="button" data-thux-het="mo">▼ Mở hết</button><button type="button" data-thux-het="dong">▶ Thu hết</button></div></div>';
+  }
+  kq.nhom.forEach(function (g, i) {
+    if (coChon) { g._chon = docChon(g.ma_ct, kq); apDungChon(g, kq); }
+    g._ngay_qua = kq.ngay_qua_hien_thi || '';
+    var thu = !!thuX[g.ma_ct];
+    h += '<div class="khoi-x" data-i="' + i + '">'
+      +   '<button type="button" class="ten ten-x" data-thux="' + thoat(g.ma_ct) + '" aria-expanded="' + (thu ? 'false' : 'true') + '">'
+      +     '<span class="mui" aria-hidden="true">' + (thu ? '▶' : '▼') + '</span><span class="ten-chu">' + thoat(g.ten_cong_ty) + '</span>'
+      +     '<span class="lam-gi">' + (thu ? 'Mở ra' : 'Thu lại') + '</span></button>'
+      +   '<div class="dem">' + g.so + ' người đã vào làm'
+      +     (g.dem_qua ? ' · có ' + g.dem_qua + ' người ca đêm hôm qua' : ' hôm nay') + '</div>'
+      +   '<div class="than-x' + (thu ? ' an' : '') + '">'
+      +   (coChon ? veKhungChon(g, i, kq) : '')
+      +   '<div class="doi-x">'
+      +     '<button type="button" data-ten="Sao chép bảng Excel" data-i="' + i + '" data-loai="bang"'
+      +       (g.cot.length ? '' : ' disabled') + '>Sao chép bảng Excel</button>'
+      +   '</div>'
+      +   '<div class="mach-x">Bấm <b>tiêu đề cột</b> để chọn cả cột · <b>kéo</b> qua các ô để chọn một vùng, rồi bấm Sao chép (hoặc Ctrl+C).</div>'
+      +   '<div class="cuon-x" id="x_cuon_' + i + '">' + bangXuat(g, i) + '</div>'
+      +   '</div>'
+      + '</div>';
+  });
+  $('x_noi').innerHTML = h;
+
+  function datThuX(b, thu) {
+    b.setAttribute('aria-expanded', thu ? 'false' : 'true');
+    b.querySelector('.mui').textContent = thu ? '▶' : '▼';
+    b.querySelector('.lam-gi').textContent = thu ? 'Mở ra' : 'Thu lại';
+    b.parentNode.querySelector('.than-x').classList.toggle('an', thu);
+  }
+  Array.prototype.forEach.call($('x_noi').querySelectorAll('button[data-thux]'), function (b) {
+    b.addEventListener('click', function () {
+      var ma = b.getAttribute('data-thux');
+      if (thuX[ma]) delete thuX[ma]; else thuX[ma] = true;
+      luuThu(KHOA_THU_X, thuX);
+      datThuX(b, !!thuX[ma]);
+    });
+  });
+  Array.prototype.forEach.call($('x_noi').querySelectorAll('button[data-thux-het]'), function (nut) {
+    nut.addEventListener('click', function () {
+      var thu = nut.getAttribute('data-thux-het') === 'dong';
+      Array.prototype.forEach.call($('x_noi').querySelectorAll('button[data-thux]'), function (b) {
+        if (thu) thuX[b.getAttribute('data-thux')] = true; else delete thuX[b.getAttribute('data-thux')];
+        datThuX(b, thu);
+      });
+      luuThu(KHOA_THU_X, thuX);
+    });
+  });
+
+  Array.prototype.forEach.call($('x_noi').querySelectorAll('.doi-x button'), function (b) {
+    b.addEventListener('click', function () {
+      var i = Number(b.getAttribute('data-i'));
+      var g = kq.nhom[i];
+      if (!g.cot.length) return;
+      // Chỉ còn bản BẢNG EXCEL — chép dữ liệu, không kèm dòng tiêu đề (biểu mẫu nhà máy đã có sẵn).
+      // Bản TIN NHẮN Zalo đã bỏ (3.29): bảng báo quân số lo phần báo cáo; danh sách này chỉ để
+      // phụ trách lấy Excel gửi nhà máy.
+      chepBang(dungHTMLBang(g.cot, g.hang, false), dungTSV(g.cot, g.hang, false), b);
+    });
+  });
+
+  if (coChon) {
+    Array.prototype.forEach.call($('x_noi').querySelectorAll('.khoi-x'), function (khoi) {
+      var i = Number(khoi.getAttribute('data-i'));
+      var g = kq.nhom[i];
+      khoi.addEventListener('change', function (e) {
+        if (e.target.getAttribute('data-k')) doiChon(i, kq);
+      });
+      Array.prototype.forEach.call(khoi.querySelectorAll('.ca-nhom'), function (b) {
+        b.addEventListener('click', function () {
+          var o = khoi.querySelectorAll('.nhom-x')[Number(b.getAttribute('data-n'))].querySelectorAll('input');
+          var du = Array.prototype.every.call(o, function (x) { return x.checked; });
+          Array.prototype.forEach.call(o, function (x) { x.checked = !du; });
+          doiChon(i, kq);
+        });
+      });
+      khoi.querySelector('.ve-md').addEventListener('click', function () {
+        try { localStorage.removeItem('xuat_truong_' + g.ma_ct); } catch (e) {}
+        var md = docChon(g.ma_ct, kq);
+        Array.prototype.forEach.call(khoi.querySelectorAll('input[data-k]'), function (x) {
+          x.checked = md.indexOf(x.getAttribute('data-k')) >= 0;
+        });
+        doiChon(i, kq, true);
+      });
+    });
+  }
+
+  ganChonVung();
+}
+
+/**
+ * 3.48 — CHỌN THÔNG TIN THEO HẠNG MỤC. Lựa chọn nhớ RIÊNG từng nhà máy, trên máy đang dùng
+ * (localStorage `xuat_truong_<ma_ct>`, chỉ là danh sách khoá cột — không có dữ liệu người).
+ * Thứ tự cột luôn theo `kq.truong` (thứ tự hạng mục của máy chủ), không theo thứ tự bấm.
+ */
+function docChon(ma, kq) {
+  var biet = kq.truong.map(function (t) { return t.khoa; });
+  var nho = null;
+  try { nho = JSON.parse(localStorage.getItem('xuat_truong_' + ma) || 'null'); } catch (e) { nho = null; }
+  var ds = Array.isArray(nho) ? nho.filter(function (k) { return biet.indexOf(k) >= 0; }) : [];
+  // Nhớ mà rỗng do người dùng bỏ hết thì vẫn tôn trọng; còn không đọc được / toàn khoá lạ → mặc định
+  if (!Array.isArray(nho) || (nho.length && !ds.length)) ds = kq.mac_dinh || [];
+  return biet.filter(function (k) { return ds.indexOf(k) >= 0; });
+}
+
+function luuChon(ma, ds) {
+  try { localStorage.setItem('xuat_truong_' + ma, JSON.stringify(ds)); } catch (e) {}
+}
+
+/** Dựng cột / hàng đang xem từ hàng đủ thông tin (`du`) — các hàm chép và chọn vùng dùng lại nguyên như cũ. */
+function apDungChon(g, kq) {
+  var so = [];
+  kq.truong.forEach(function (t, ci) { if (g._chon.indexOf(t.khoa) >= 0) so.push(ci); });
+  g.cot = so.map(function (ci) { return kq.truong[ci].nhan; });
+  g.hang = g.du.map(function (r) { return so.map(function (ci) { return r[ci]; }); });
+}
+
+function veKhungChon(g, i, kq) {
+  var coNho = false;
+  try { coNho = localStorage.getItem('xuat_truong_' + g.ma_ct) != null; } catch (e) {}
+  var nhom = [];
+  kq.truong.forEach(function (t) {
+    if (!nhom.length || nhom[nhom.length - 1].ten !== t.hang_muc) nhom.push({ ten: t.hang_muc, ds: [] });
+    nhom[nhom.length - 1].ds.push(t);
+  });
+  return '<details class="chon-x"' + (coNho ? '' : ' open') + '>'
+    + '<summary>✏️ Chọn thông tin cần lấy <span class="so-x">· đang lấy ' + g._chon.length + ' thông tin</span></summary>'
+    + nhom.map(function (n, ni) {
+        var du = n.ds.every(function (t) { return g._chon.indexOf(t.khoa) >= 0; });
+        return '<div class="nhom-x"><div class="nhom-dau"><b>' + thoat(n.ten) + '</b>'
+          + '<button type="button" class="ca-nhom" data-n="' + ni + '">' + (du ? 'Bỏ cả nhóm' : 'Chọn cả nhóm') + '</button></div>'
+          + '<div class="o-x">' + n.ds.map(function (t) {
+              var co = g._chon.indexOf(t.khoa) >= 0;
+              return '<label' + (co ? ' class="co"' : '') + '><input type="checkbox" data-k="' + t.khoa + '"'
+                + (co ? ' checked' : '') + '> ' + thoat(t.nhan) + '</label>';
+            }).join('') + '</div></div>';
+      }).join('')
+    + '<button type="button" class="ve-md">↺ Về mặc định</button>'
+    + '</details>';
+}
+
+function bangXuat(g, i) {
+  if (!g.cot.length) return '<div class="trong-x">👉 Tích ít nhất một thông tin ở trên.</div>';
+  // 3.59: máy chủ xếp người ca đêm hôm qua xuống cuối (cờ dem_qua_cuoi) → kẻ một dòng ngăn trước họ. Dòng ngăn chỉ là chữ
+  // trên màn: không có data-r nên không chọn / chép được; bảng Excel dựng từ g.hang nên không có dòng này.
+  var ngan = (g.dem_qua_cuoi && g.dem_qua > 0) ? g.hang.length - g.dem_qua : -1;
+  return '<table id="x_bang_' + i + '"><thead><tr>'
+    + g.cot.map(function (c, ci) {
+        return '<th data-c="' + ci + '" title="Bấm để chọn cả cột">' + thoat(c) + '</th>';
+      }).join('')
+    + '</tr></thead><tbody>'
+    + g.hang.map(function (r, ri) {
+        return (ri === ngan ? '<tr class="ngan-dq"><td colspan="' + g.cot.length + '">🌙 Ca đêm hôm qua'
+                  + (g._ngay_qua ? ' (' + thoat(String(g._ngay_qua).slice(0, 5)) + ')' : '') + ' · ' + g.dem_qua + ' người</td></tr>' : '')
+          + '<tr>' + r.map(function (v, ci) {
+          return '<td data-r="' + ri + '" data-c="' + ci + '">' + thoat(v) + '</td>';
+        }).join('') + '</tr>';
+      }).join('')
+    + '</tbody></table>';
+}
+
+/**
+ * Một ô tích vừa đổi → đọc lại các ô của nhà máy i, lưu, vẽ lại bảng của RIÊNG nhà máy đó.
+ * Không gọi máy chủ. Không gắn lại sự kiện chọn vùng (đã gắn một lần trên #x_noi).
+ * `macDinh` = vừa bấm "Về mặc định" → không lưu, để lần sau vẫn theo ô xuat_cot.
+ */
+function doiChon(i, kq, macDinh) {
+  var g = kq.nhom[i];
+  var khoi = $('x_noi').querySelector('.khoi-x[data-i="' + i + '"]');
+  var co = [];
+  Array.prototype.forEach.call(khoi.querySelectorAll('input[data-k]'), function (x) {
+    if (x.checked) co.push(x.getAttribute('data-k'));
+    x.parentNode.className = x.checked ? 'co' : '';
+  });
+  g._chon = kq.truong.map(function (t) { return t.khoa; }).filter(function (k) { return co.indexOf(k) >= 0; });
+  if (!macDinh) luuChon(g.ma_ct, g._chon);
+  apDungChon(g, kq);
+  boChon();
+  $('x_cuon_' + i).innerHTML = bangXuat(g, i);
+  khoi.querySelector('.doi-x button').disabled = !g.cot.length;
+  khoi.querySelector('.so-x').textContent = '· đang lấy ' + g._chon.length + ' thông tin';
+  Array.prototype.forEach.call(khoi.querySelectorAll('.nhom-x'), function (n, ni) {
+    var o = n.querySelectorAll('input');
+    var du = Array.prototype.every.call(o, function (x) { return x.checked; });
+    n.querySelector('.ca-nhom').textContent = du ? 'Bỏ cả nhóm' : 'Chọn cả nhóm';
+  });
+}
+
+/** Gắn các sự kiện chọn vùng cho mọi bảng trong màn. */
+function ganChonVung() {
+  var noi = $('x_noi');
+
+  function oCua(el) {
+    var td = el && el.closest ? el.closest('td[data-r]') : null;
+    if (!td) return null;
+    var khoi = td.closest('.khoi-x');
+    return { i: Number(khoi.getAttribute('data-i')),
+             r: Number(td.getAttribute('data-r')), c: Number(td.getAttribute('data-c')) };
+  }
+
+  noi.addEventListener('mousedown', function (e) {
+    var th = e.target.closest ? e.target.closest('th[data-c]') : null;
+    if (th) {
+      // Bấm tiêu đề = chọn CẢ CỘT (chỉ phần dữ liệu, không lấy dòng tiêu đề)
+      var khoi = th.closest('.khoi-x');
+      var i = Number(khoi.getAttribute('data-i'));
+      var c = Number(th.getAttribute('data-c'));
+      vungChon = { i: i, r1: 0, c1: c, r2: DU_LIEU_XUAT.nhom[i].hang.length - 1, c2: c };
+      veChon();
+      e.preventDefault();
+      return;
+    }
+    var o = oCua(e.target);
+    if (!o) return;
+    dangKeo = true;
+    oChon(o.i, o.r, o.c);
+    veChon();
+    e.preventDefault();          // không để trình duyệt bôi đen chữ chồng lên
+  });
+
+  noi.addEventListener('mouseover', function (e) {
+    if (!dangKeo) return;
+    var o = oCua(e.target);
+    if (!o) return;
+    noiChon(o.i, o.r, o.c);
+    veChon();
+  });
+
+  document.addEventListener('mouseup', function () { dangKeo = false; });
+
+  // Trên điện thoại: chạm rồi rê. elementFromPoint cho biết đang rê qua ô nào.
+  noi.addEventListener('touchstart', function (e) {
+    var t = e.touches[0];
+    var o = oCua(document.elementFromPoint(t.clientX, t.clientY));
+    if (!o) return;
+    dangKeo = true;
+    oChon(o.i, o.r, o.c);
+    veChon();
+  }, { passive: true });
+
+  noi.addEventListener('touchmove', function (e) {
+    if (!dangKeo) return;
+    var t = e.touches[0];
+    var o = oCua(document.elementFromPoint(t.clientX, t.clientY));
+    if (!o) return;
+    noiChon(o.i, o.r, o.c);
+    veChon();
+    e.preventDefault();          // đang chọn vùng thì đừng cuộn trang theo
+  }, { passive: false });
+
+  noi.addEventListener('touchend', function () { dangKeo = false; });
+}
+
+// ============================================================
+// LÝ DO KHÔNG VÀO LÀM — do máy chủ gửi xuống, khai trong tab CAUHINH
+// ============================================================
+/*
+ * Cố ý không viết cứng ở đây: viết cứng thì mỗi lần muốn thêm một lý do lại phải sửa mã,
+ * tải file lên GitHub, chờ cập nhật — trong khi sửa một ô trong Sheet là xong.
+ * Danh sách dưới chỉ là cái đỡ tạm, phòng khi máy chủ chưa kịp trả về.
+ */
+var LY_DO = [
+  ['truot_phong_van', 'Trượt phỏng vấn'],
+  ['khong_dap_ung', 'Không đáp ứng công việc'],
+  ['tu_bo_ve', 'Tự bỏ về'],
+  ['khong_co_ke_hoach', 'Công ty không có kế hoạch'],
+  ['khac', 'Lý do khác']
+];
+var TEN_LY_DO = {};
+/** Chữ của lý do thuộc bộ trước 3.40 — phiếu đã lưu vẫn mang các mã này (giống TEN_LY_DO_CU ở máy chủ). */
+var TEN_LY_DO_CU = { khong_du_suc_khoe: 'Không đủ sức khoẻ', cong_ty_khong_nhan: 'Công ty không nhận' };
+/**
+ * Tên hiện ra của một lý do. Lý do CŨ đã bị xoá khỏi cấu hình thì vẫn còn nằm trong các
+ * bản ghi đã lưu — không có tên nữa, nhưng đừng bày mã thô "tu_bo_ve" ra cho người đọc:
+ * thay gạch dưới bằng khoảng trắng là đọc được ngay.
+ * 3.40: "Lý do khác" lưu dạng "khac: <chữ người đón gõ>".
+ */
+function tenLyDo(ma) {
+  if (!ma) return '';
+  var khac = String(ma).match(/^khac\s*:\s*(.+)$/);
+  if (khac) return (TEN_LY_DO.khac || 'Lý do khác') + ': ' + khac[1];
+  return TEN_LY_DO[ma] || TEN_LY_DO_CU[ma] || String(ma).replace(/_/g, ' ');
+}
+function napLyDo(ds) {
+  if (ds && ds.length) LY_DO = ds.map(function (c) { return [c.ma, c.ten]; });
+  TEN_LY_DO = {};
+  LY_DO.forEach(function (c) { TEN_LY_DO[c[0]] = c[1]; });
+}
+napLyDo(null);
+
+// ============================================================
+// DANH SÁCH THEO NGÀY
+// ============================================================
+var ngayXem = '', dsNgay = [], chonTT = {};
+
+/* ---------- Kết quả gọi (bản 3.20) ----------
+ * Bốn nút thay hai nút cũ. Bấm nút KHÔNG gửi gì — chỉ đánh dấu ở máy, đổi màu. Phải bấm
+ * GỬI ở thanh dưới thì cả lượt mới đi bằng MỘT cú gọi.
+ *
+ * VÌ SAO KHÔNG GỬI NGAY: đã đo, mỗi cú gọi tới máy chủ tốn 1,8 giây kể cả khi máy chủ
+ * không đọc dòng nào (lúc nguội thì 71 giây). Gửi lẻ 20 người là ngồi chờ 20 lần.
+ */
+var chonGoi = {};                    // { ma_ld: { ket_qua, so_lan_them } }
+var chonDon = {};                    // { ma_ld: true } — tích "đã đón" chờ gửi (bản 3.20)
+// 3.43 (Dương 27/10): ✏️ Sửa không ghi ngay nữa — gom lại, gửi chung thanh Gửi.
+// { ma_ld: { ca_lam, nguoi_nhap, ma_ct, mo_ta } } — mo_ta là chữ phần đổi để hiện trên thẻ, không gửi lên máy chủ.
+var chonSua = {};
+var ngayHienThiHienTai = '';         // ngay dang xem, dang chu de ve lai khoi goi may chu
+var KHOA_NHO = 'tuyendung_chua_gui_v1';
+var NHAN_KQ = { se_di: 'sẽ đi', khong_di: 'không đi', khong_nghe: 'không nghe',
+                so_sai: 'số sai', nghe: 'sẽ đi' };
+// 3.43: lưới 2×2 — hàng trên Sẽ đi · Không nghe máy, hàng dưới Không đi (huỷ phiếu) · Số sai. "Không đi" CHÉO GÓC với
+// "Không nghe" (Dương chốt 27/10: không hỏi lại, ghi rõ huỷ phiếu + tách xa) — trước hai nút này đứng sát nhau.
+var NUT_KQ = [['se_di', '✓ Sẽ đi', 'kq-v'], ['khong_nghe', '📵 Không nghe máy', 'kq-c'],
+              ['khong_di', '✕ Không đi (huỷ phiếu)', 'kq-d'], ['so_sai', 'Số sai', 'kq-c']];
+function nhanKQ(m) { return NHAN_KQ[m] || m || ''; }
+
+/* Đánh dấu chưa gửi được giữ lại trong máy: người đón hay bị gọi đi giữa chừng, đóng
+ * trang rồi mở lại mà mất cả công tích ba chục người thì lần sau họ không dùng nữa. */
+function nhoLai() {
+  try {
+    var v = JSON.parse(localStorage.getItem(KHOA_NHO) || '{}');
+    if (v && v.ngay === ngayXem) {
+      chonTT = v.tt || {}; chonGoi = v.goi || {}; chonDon = v.don || {}; chonSua = v.sua || {};
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+function ghiNho() {
+  try {
+    localStorage.setItem(KHOA_NHO,
+      JSON.stringify({ ngay: ngayXem, tt: chonTT, goi: chonGoi, don: chonDon, sua: chonSua }));
+  } catch (e) {}
+}
+function xoaNho() { try { localStorage.removeItem(KHOA_NHO); } catch (e) {} }
+
+/* ---------- Nhớ chính DANH SÁCH lần trước (bản 3.20) ----------
+ * Đã đo: cú gọi lấy danh sách mất 1,8 giây lúc máy chủ nóng, 71 giây lúc nguội — và phần
+ * lớn khoản đó là Apps Script khởi động, mã mình không chạm tới được. Trong lúc chờ, thay
+ * vì để người đón nhìn chữ "Đang tải…" đứng im rồi bấm lại (làm mọi thứ chậm thêm), hiện
+ * luôn danh sách LẦN TRƯỚC kèm nhãn nói rõ đây là bản cũ và đang lấy bản mới.
+ *
+ * DỮ LIỆU CÁ NHÂN: bản nhớ có tên và số điện thoại lao động. Nó nằm trong máy người đón —
+ * cùng chỗ và cùng mức với những gì màn hình vừa hiện. Nhưng ĐĂNG XUẤT thì phải xoá sạch,
+ * vì lúc đó người dùng đang nói "máy này không còn là của tôi nữa".
+ */
+var KHOA_DS = 'tuyendung_ds_v1';
+
+/** `luc` (3.36): số lấy từ gói trang chủ thì giữ ĐÚNG mốc của gói — ghi giờ cất vào là tự làm số cũ thành mới. */
+function nhoDanhSach(ngay, kq, luc) {
+  try {
+    localStorage.setItem(KHOA_DS, JSON.stringify({
+      ngay: ngay, luc: luc || new Date().getTime(), kq: kq
+    }));
+  } catch (e) {}                       // đầy bộ nhớ thì thôi, không đáng để chặn việc
+}
+
+function layDanhSachCu(ngay) {
+  try {
+    var v = JSON.parse(localStorage.getItem(KHOA_DS) || 'null');
+    if (v && v.ngay === ngay && v.kq) return v;
+  } catch (e) {}
+  return null;
+}
+
+function xoaDanhSachNho() { try { localStorage.removeItem(KHOA_DS); } catch (e) {} }
+
+/* ---------- THU GỌN NHÀ MÁY (bản 3.56) ----------
+ * Dương 03/11/2026: người được giao vài nhà máy (đón cùng người đón chính / phụ) có danh sách rất dài. Chạm tên nhà máy để
+ * thu lại / mở ra; nhớ trong máy cho tới khi người dùng đổi — chỉ là bảng mã nhà máy, không có dữ liệu người. Lần đầu mở hết.
+ * Nhà máy thu lại vẫn còn dòng tên + số người + số chưa gửi, và ô tìm vẫn tìm cả trong đó: không để ai biến mất lặng lẽ.
+ */
+var KHOA_THU = 'ds_thu_ct', KHOA_THU_X = 'xuat_thu_ct';
+function docThu(khoa) {
+  try {
+    var v = JSON.parse(localStorage.getItem(khoa) || '{}');
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  } catch (e) { return {}; }
+}
+function luuThu(khoa, v) { try { localStorage.setItem(khoa, JSON.stringify(v)); } catch (e) {} }
+var thuCT = docThu(KHOA_THU);
+
+/** Dòng tên một nhà máy — cũng là nút thu / mở. Số chưa gửi điền sau ở capNhatDauCT (đổi theo mỗi lần chạm). */
+function dauCT(g) {
+  var thu = !!thuCT[g.ma_ct], chua = 0;
+  g.ds.forEach(function (r) { if (!r.da_don) chua++; });
+  return '<button type="button" class="ten-ct' + (thu ? ' thu' : '') + '" data-thu="' + thoat(g.ma_ct) + '" aria-expanded="' +
+    (thu ? 'false' : 'true') + '"><span class="mui" aria-hidden="true">' + (thu ? '▶' : '▼') + '</span>' +
+    '<span class="ten-chu">' + thoat(g.ten_cong_ty) + ' <span>· ' + thoat(hoaDau(g.loai)) + ' · ' + g.ds.length +
+    ' người · chưa đón ' + chua + '<b class="cg"></b></span></span><span class="lam-gi">' + (thu ? 'Mở ra' : 'Thu lại') + '</span></button>';
+}
+/** Số người còn đánh dấu chưa gửi của từng nhà máy, ngay trên dòng tên — nhà máy đang thu vẫn nhắc Gửi. */
+function capNhatDauCT() {
+  dsNgay.forEach(function (g) {
+    var b = $('noi').querySelector('button[data-thu="' + g.ma_ct + '"]');
+    var o = b && b.querySelector('.cg');
+    if (!o) return;
+    var n = 0;
+    g.ds.forEach(function (r) {
+      var m = r.ma_ld, c = chonGoi[m];
+      if (chonTT[m] || chonDon[m] || chonSua[m] || (c && (c.ket_qua || c.so_lan_them))) n++;
+    });
+    o.textContent = n ? ' · ✏️ ' + n + ' chưa gửi' : '';
+  });
+}
+/** Dòng "Chạm tên nhà máy…" + Mở hết / Thu hết: chỉ khi có từ 2 nhà máy (nhà máy không còn ai không tính). */
+function veThanhThu() {
+  var n = 0, mo = 0;
+  dsNgay.forEach(function (g) { if (!g.ds.length) return; n++; if (!thuCT[g.ma_ct]) mo++; });
+  $('thanh_thu').classList.toggle('an', n < 2);
+  $('thu_dem').textContent = 'đang mở ' + mo + '/' + n + ' nhà máy';
+}
+/** Đặt trạng thái thu / mở cho một dòng tên đã vẽ — khỏi dựng lại cả danh sách. */
+function datDauCT(b, thu) {
+  b.classList.toggle('thu', thu);
+  b.setAttribute('aria-expanded', thu ? 'false' : 'true');
+  b.querySelector('.mui').textContent = thu ? '▶' : '▼';
+  b.querySelector('.lam-gi').textContent = thu ? 'Mở ra' : 'Thu lại';
+}
+function doiThu(ma) {
+  if (thuCT[ma]) delete thuCT[ma]; else thuCT[ma] = true;
+  luuThu(KHOA_THU, thuCT);
+  var b = $('noi').querySelector('button[data-thu="' + ma + '"]');
+  if (b) datDauCT(b, !!thuCT[ma]);
+  apDungLoc(); veThanhThu();
+}
+function thuHet(thu) {
+  dsNgay.forEach(function (g) { if (thu) thuCT[g.ma_ct] = true; else delete thuCT[g.ma_ct]; });
+  luuThu(KHOA_THU, thuCT);
+  Array.prototype.forEach.call($('noi').querySelectorAll('button[data-thu]'), function (b) { datDauCT(b, thu); });
+  apDungLoc(); veThanhThu();
+}
+$('thu_mo').addEventListener('click', function () { thuHet(false); });
+$('thu_dong').addEventListener('click', function () { thuHet(true); });
+
+/* ---------- Gói đầu của trang chủ (bản 3.36) ----------
+ * Trang chủ lấy sẵn danh sách hôm nay + ngày mai trong MỘT lượt (goi-dau.js). Còn tươi (≤ 2 phút, đúng vé) thì
+ * dùng luôn, khỏi gọi máy chủ; cũ hơn thì chỉ để BÀY TRƯỚC như bản nhớ. Thiếu goi-dau.js → như chưa có gói. */
+function goiTuoi(ngay) {
+  if (typeof layMucGoi_ !== 'function') return null;
+  var m = layMucGoi_(layPhien(), 'danh_sach', ngay);
+  return (m && conTuoi_(m.luc) && m.tai_khoan) ? m : null;
+}
+/** Số cũ của một ngày để bày trước: bản nhớ của trang hoặc gói của trang chủ, cái nào mới hơn. */
+function soCu(ngay) {
+  var nho = layDanhSachCu(ngay);
+  var g = typeof layMucGoi_ === 'function' ? layMucGoi_(layPhien(), 'danh_sach', ngay) : null;
+  if (g) g = { ngay: ngay, luc: g.luc, kq: g.kq };
+  return (g && (!nho || g.luc > nho.luc)) ? g : nho;
+}
+
+/* ---------- Đồng hồ chờ ----------
+ * Người đón đứng ở cổng nhà máy không biết mình đang chờ 2 giây hay 70 giây. Đếm giây
+ * lên cho họ thấy máy vẫn đang chạy, và qua 8 giây thì nói thẳng vì sao lâu.
+ */
+var dongHo = null;
+
+function batDongHo(coBanCu) {
+  var t0 = new Date().getTime();
+  var o = $('dai_cho');
+  o.classList.remove('an');
+  function ve() {
+    var giay = Math.floor((new Date().getTime() - t0) / 1000);
+    var t = (coBanCu ? 'Đang lấy bản mới… ' : 'Đang tải danh sách… ') + '<b>' + giay + ' giây</b>';
+    if (giay >= 8) {
+      t += '<br>Máy chủ Google đang khởi động — lần đầu trong ngày có thể mất 30–70 giây. ' +
+           'Cứ chờ, bấm lại chỉ làm chậm thêm.';
+    }
+    o.innerHTML = t;
+  }
+  ve();
+  dongHo = setInterval(ve, 1000);
+}
+
+function tatDongHo() {
+  if (dongHo) { clearInterval(dongHo); dongHo = null; }
+  $('dai_cho').classList.add('an');
+}
+
+function soChuaGui() {
+  // 3.56: đếm NGƯỜI, không đếm mục — một người Đã đến + Vào làm là 1 người, không phải 2.
+  var co = {};
+  [chonTT, chonDon, chonSua].forEach(function (m) { Object.keys(m).forEach(function (k) { co[k] = true; }); });
+  Object.keys(chonGoi).forEach(function (m) { if (chonGoi[m].ket_qua || chonGoi[m].so_lan_them) co[m] = true; });
+  return Object.keys(co).length;
+}
+
+window.addEventListener('beforeunload', function (e) {
+  if (soChuaGui() === 0) return;
+  e.preventDefault(); e.returnValue = '';
+});
+
+function ngayCong(n) {
+  var d = new Date(); d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+/** 3.43 (Dương chốt 27/10): trang mở vào HÔM NAY trước 12 giờ trưa (đang đi đón), NGÀY MAI từ 12 giờ (gọi trước cho
+ *  hôm sau). Trước đây luôn mở Ngày mai — sáng đi đón phải bấm thêm "Hôm nay". Giờ theo máy, như các nút ngày. */
+function ngayMacDinh() { return ngayCong(new Date().getHours() < 12 ? 0 : 1); }
+
+var lucSoDS = 0;       // 3.36: mốc của số đang trên màn hình — quay lại trang quá 2 phút thì lấy lại
+var dangTaiDS = false;
+
+function moNgay(ngay) {
+  ngayXem = ngay;
+  // Đánh dấu chưa gửi của CHÍNH ngày này thì nhận lại; ngày khác thì bỏ — không bao giờ
+  // mang đánh dấu của hôm qua sang hôm nay rồi gửi nhầm.
+  chonTT = {}; chonGoi = {}; chonDon = {}; chonSua = {};
+  nhoLai();
+  $('ng_nay').classList.toggle('dang', ngay === ngayCong(0));
+  $('ng_mai').classList.toggle('dang', ngay === ngayCong(1));
+  $('ng_dem_qua').classList.toggle('dang', laDemQua(ngay));
+  $('dai_moi').classList.add('an');
+  // 3.36: gói của trang chủ còn tươi cho đúng ngày này → vẽ luôn, không gọi máy chủ.
+  var tuGoi = goiTuoi(ngay);
+  // Có bản lần trước của ĐÚNG ngày này thì bày ra ngay, đừng để màn hình trống.
+  var cu = tuGoi ? null : soCu(ngay);
+  if (cu) {
+    dsNgay = locNgay(cu.kq.nhom, ngay);
+    ve(cu.kq);
+    $('noi').classList.add('cu-mo');
+    $('tom').textContent = (cu.kq.ngay_hien_thi || '') + ' — bản lúc ' + gioCua(cu.luc) +
+                           ', đang lấy bản mới…';
+  } else if (!tuGoi) {
+    $('tom').textContent = 'Đang tải…';
+    $('noi').innerHTML = '';
+  }
+  $('thanh').classList.add('an');
+  $('ng_nay').disabled = $('ng_mai').disabled = $('ng_dem_qua').disabled = true;   // chặn bấm chồng, nó chỉ làm chậm thêm
+  if (!tuGoi) batDongHo(!!cu);
+  dangTaiDS = true;
+
+  // Mở trang lần đầu thì bảng ngày mai đã được bắn sẵn cùng cú kiểm vé (khoiDong) — dùng đúng một lần.
+  var p = tuGoi ? Promise.resolve(tuGoi.kq)
+        : (bangLayTruoc && bangLayTruoc.ngay === ngay) ? bangLayTruoc.p
+        : goiAPI({ token: TOKEN_API, hanh_dong: 'danh_sach_don', ngay: ngay });
+  bangLayTruoc = null;
+  p
+    .then(function (kq) {
+      if (!kq) return;
+      if (!kq.ok) { $('tom').textContent = kq.loi || 'Không lấy được danh sách.'; return; }
+      dsNgay = locNgay(kq.nhom, ngay);
+      ve(kq);
+      lucSoDS =tuGoi ? tuGoi.luc : new Date().getTime();
+      nhoDanhSach(ngay, kq, lucSoDS);
+      if (tuGoi) $('tom').textContent += ' · cập nhật lúc ' + gioCua(tuGoi.luc);   // chốt 1: số từ gói luôn ghi giờ
+      demChon();          // đánh dấu chưa gửi nhớ từ lần trước phải hiện lên thanh dưới ngay
+      // 3.81: bấm Gửi rồi thoát → mở lại: bỏ dấu máy chủ đã có, rồi tự hỏi lại lượt chưa rõ kết quả (không gửi trùng)
+      doiChieuDanhDau();
+      setTimeout(kiemLuotTreo, 0);   // sau khi khối dọn dẹp bên dưới chạy xong (dangTaiDS = false)
+    })
+    .catch(function () {
+      // Mất mạng mà đang có bản cũ trên màn hình thì nói rõ, đừng xoá mất cái người ta đang xem.
+      $('tom').textContent = cu
+        ? 'Không nối được máy chủ — đang xem bản lúc ' + gioCua(cu.luc)
+        : 'Không nối được máy chủ.';
+    })
+    .then(function () {
+      dangTaiDS = false;
+      tatDongHo();
+      $('noi').classList.remove('cu-mo');
+      $('ng_nay').disabled = $('ng_mai').disabled = $('ng_dem_qua').disabled = false;
+    });
+}
+
+/* 3.36 — CA ĐÊM HÔM QUA (Dương yêu cầu 24/10/2026): ca đêm tính theo ngày BẮT ĐẦU ca, nên người ca đêm tối qua (sáng
+ * nay mới tan, mới đón xong) nằm ở danh sách HÔM QUA. Nút thứ ba mở hôm qua và CHỈ bày ca đêm. Máy chủ vẫn cho xem từ
+ * hôm qua và gửi theo mã phiếu — không đổi máy chủ. Gói trang chủ không có hôm qua nên bấm nút này là một lượt. */
+function laDemQua(ngay) { return ngay === ngayCong(-1); }
+function locNgay(nhom, ngay) {
+  if (!laDemQua(ngay)) return nhom || [];
+  return (nhom || []).map(function (g) {
+    var c = {};
+    for (var k in g) c[k] = g[k];
+    c.ds = (g.ds || []).filter(function (r) { return r.ca_lam === 'dem'; });
+    return c;
+  }).filter(function (g) { return g.ds.length; });
+}
+/** Chữ đầu dòng tóm tắt theo ngày đang xem (3.43: nói rõ Hôm nay / Ngày mai, không chỉ con số ngày). */
+function nhanNgay() {
+  return laDemQua(ngayXem) ? '🌙 Ca đêm hôm qua · ' : ngayXem === ngayCong(0) ? 'Hôm nay '
+       : ngayXem === ngayCong(1) ? 'Ngày mai ' : '';
+}
+/** Dòng tóm tắt hai dòng (3.43): "Hôm nay 27/10/2026 · 4 người · đã đón 3" + "☀️ Ca ngày 3 · 🌙 Ca đêm 0" khi có ca.
+ *  Bỏ "chưa đón lên đầu, A→Z" — người đọc không cần biết cách xếp. */
+function chuTom(nhan, ngayHienThi, tong, daDon, caN, caD) {
+  return nhan + (ngayHienThi || '') + ' · ' + tong + ' người · đã đón ' + daDon +
+         ((caN || caD) ? '\n☀️ Ca ngày ' + caN + ' · 🌙 Ca đêm ' + caD : '');
+}
+
+/* 3.36 — LÀM MỚI NGẦM: quay lại trang (từ Zalo, từ trang chủ, mở lại ứng dụng) mà số trên màn hình đã quá 2 phút
+ * thì lấy lại MỘT lượt. Đang có đánh dấu chưa gửi thì KHÔNG vẽ lại dưới tay người đang làm (hàng sẽ dời chỗ) —
+ * chỉ hiện dải "Làm mới". Không có hẹn giờ nào: trần 40 lượt/phút là trần chung cả hệ. */
+function khiQuayLai() {
+  if ($('man_ds').classList.contains('an') || dangXemTruoc || dangTaiDS || !lucSoDS) return;
+  if (layLuotTreo()) { kiemLuotTreo(); return; }   // 3.81: bấm Gửi rồi thoát ra — quay lại là tự hỏi kết quả lượt đó
+  var tuoi = typeof conTuoi_ === 'function' ? conTuoi_(lucSoDS) : (new Date().getTime() - lucSoDS < 120000);
+  if (tuoi) return;
+  if (soChuaGui() > 0) { $('dai_moi').classList.remove('an'); return; }
+  moNgay(ngayXem);
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') khiQuayLai(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) khiQuayLai(); });
+$('nut_lam_moi_ds').addEventListener('click', function () { moNgay(ngayXem); });
+
+/** Mốc thời gian (mili giây) → 'HH:mm'. */
+function gioCua(ms) {
+  var d = new Date(ms);
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+$('ng_nay').addEventListener('click', function () { moNgay(ngayCong(0)); });
+$('ng_mai').addEventListener('click', function () { moNgay(ngayCong(1)); });
+$('ng_dem_qua').addEventListener('click', function () { moNgay(ngayCong(-1)); });
+
+function ve(kq) {
+  var tong = 0, daDon = 0;
+  dsNgay.forEach(function (g) {
+    tong += g.ds.length;
+    g.ds.forEach(function (r) { if (r.da_don) daDon++; });
+  });
+  ngayHienThiHienTai = kq.ngay_hien_thi || '';
+  if (kq.goi_y_tuyen) goiYTuyen = kq.goi_y_tuyen;   // 3.40 — gợi ý ô "Người tuyển" ở hộp ✏️ Sửa
+  // Đếm theo ca ngay trên đầu: người đón liếc một cái là biết hôm nay xe ngày mấy người,
+  // xe đêm mấy người — trước đây phải tự đếm tay giữa danh sách sáu chục dòng.
+  var caN = 0, caD = 0;
+  dsNgay.forEach(function (g) {
+    g.ds.forEach(function (r) {
+      if (r.ca_lam === 'ngay') caN++; else if (r.ca_lam === 'dem') caD++;
+    });
+  });
+  $('tom').textContent = chuTom(nhanNgay(), kq.ngay_hien_thi, tong, daDon, caN, caD) +
+    (kq.tu_nho_tam ? ' · lấy từ bộ nhớ tạm' : '');
+  if (!tong) {
+    $('noi').innerHTML = '<div class="trong">' + (laDemQua(ngayXem) ? 'Đêm qua không có ai đi ca đêm.' : 'Ngày này chưa có ai trong danh sách.') + '</div>';
+    veThanhThu();
+    return;
+  }
+  var h = '';
+  dsNgay.forEach(function (g) {
+    h += dauCT(g);
+    xepUuTien(g.ds).forEach(function (r) { h += veHang(r); });
+  });
+  $('noi').innerHTML = h;
+  apDungLoc();
+  veThanhThu();
+}
+
+/**
+ * Bản 3.31 — Dương chốt 16/10/2026: việc CÒN PHẢI LÀM nằm trên, việc XONG xuống cuối (tối màu).
+ * Trong mỗi nhà máy: chưa gọi lần nào → đã gọi nhưng chưa đón → đã đón. Cùng nhóm giữ A→Z của máy chủ.
+ * Chỉ xếp lúc VẼ: bấm đánh dấu chưa gửi không làm hàng nhảy chỗ dưới ngón tay; gửi xong mới dời.
+ */
+function hangUuTien(r) {
+  if (r.da_don) return 2;
+  return (Number(r.so_lan_goi || 0) > 0 || r.ket_qua_goi) ? 1 : 0;
+}
+function xepUuTien(ds) {
+  return ds.map(function (r, i) { return { r: r, i: i }; })
+    .sort(function (a, b) { return (hangUuTien(a.r) - hangUuTien(b.r)) || (a.i - b.i); })
+    .map(function (x) { return x.r; });
+}
+
+function veHang(r) {
+  var cu = r.tinh_trang_lam, the = '';
+  var cg = chonGoi[r.ma_ld], cs = chonSua[r.ma_ld];
+  var moNut = !!cg || Number(r.so_lan_goi || 0) > 0 || !!r.ket_qua_goi;
+  if (cu === 'da_vao_lam') the = '<span class="the-nn v">đã báo: vào làm</span>';
+  else if (cu === 'khong_vao_lam') the = '<span class="the-nn x">đã báo: không vào làm — ' +
+        thoat(tenLyDo(r.ly_do_khong_lam)) + '</span>';
+
+  var vet = [];
+  if (r.so_lan_goi) vet.push('gọi ' + r.so_lan_goi + ' lần');
+  if (r.ket_qua_goi) vet.push(nhanKQ(r.ket_qua_goi));
+
+  // Đánh dấu chưa gửi cũng phải nhìn thấy ngay, không đợi gửi xong mới đổi màu.
+  var lop = 'hang' + (cu === 'da_vao_lam' ? ' xong' : (cu === 'khong_vao_lam' ? ' hong' : ''));
+  if (cg && cg.ket_qua === 'khong_di') lop += ' bo';
+  if (chonDon[r.ma_ld]) lop += ' se-don';
+  if (cs) lop += ' co-sua';
+  if (r.da_don) lop += ' da-don';
+  if (r.ca_mau) lop += ' ' + r.ca_mau;
+  var h = '<div class="' + lop + '" data-ma="' + thoat(r.ma_ld) + '"' +
+          // Gõ "dem" trong ô tìm là lọc ra cả ca đêm — tiện lúc cần gọi riêng một ca.
+          ' data-tim="' + thoat((r.ho_ten || '') + ' ' + (r.sdt || '') + ' ' +
+                                (r.nguoi_dk || '') + ' ' + (r.ca_lam || '')) + '">' +
+    '<div class="d1"><b>' + thoat(r.ho_ten || '(chưa có tên)') + '</b>' +
+      // Chữ ca đứng ngay cạnh tên — người đón đọc một dòng là biết, không phải dò màu.
+      (r.ca_ten ? '<span class="the-ca ' + thoat(r.ca_lam) + '">' + thoat(r.ca_ten) + '</span>' : '') +
+      (r.sdt ? '<a class="goi" href="tel:' + thoat(r.sdt) + '" data-goi="' + thoat(r.ma_ld) + '">📞 Gọi</a>' : '') +
+    '</div>' +
+    // 3.43: trạng thái đón là nhãn có chữ + biểu tượng đứng đầu dòng (trước "CHƯA ĐÓN" / "đã đón" lẫn trong dòng xám)
+    // 3.45: đã đón ở ngày khác ngày đang xem (đón rồi dời ngày) → ghi ngày đón, để người đón hôm nay hiểu vì sao "đã đón"
+    '<div class="d2"><span class="tt-don ' + (r.da_don ? 'roi">✓ Đã đón' +
+      (r.ngay_don && r.ngay_don !== ngayXem ? ' ' + r.ngay_don.substring(8, 10) + '/' + r.ngay_don.substring(5, 7) : '')
+      : 'chua">⏳ Chưa đón') + '</span> · ' +
+      thoat(r.sdt || 'chưa có SĐT') + (vet.length ? ' · ' + thoat(vet.join(' · ')) : '') + '</div>' +
+    // NGƯỜI ĐĂNG KÝ — để người đi đón báo sớm cho người tuyển dụng khi có việc phát sinh,
+    // khỏi phải đi hỏi vòng xem ai đã đưa người này vào. Có số thì chạm là gọi được luôn.
+    (r.nguoi_dk
+      ? '<div class="d2 dk">Người tuyển: <b>' + thoat(r.nguoi_dk) + '</b>' +
+        (r.sdt_nguoi_dk
+          ? ' · <a href="tel:' + thoat(r.sdt_nguoi_dk) + '">' + thoat(r.sdt_nguoi_dk) + '</a>'
+          : '') + '</div>'
+      : '') +
+    the +
+    // 3.43: sửa chờ gửi — nói rõ phần đổi, gửi chung thanh Gửi
+    (cs ? '<div class="cho-sua">✏️ Chờ gửi: ' + thoat(cs.mo_ta) + '</div>' : '') +
+    // Ẩn mặc định — danh sách 60-70 người mà hàng nào cũng bày bốn nút thì không cuộn nổi.
+    // Mở ra khi: vừa bấm Gọi, hoặc đã từng gọi, hoặc đang có đánh dấu chưa gửi.
+    '<div class="nghe' + (moNut ? '' : ' an') + '"><span>Gọi xong rồi, chọn kết quả:</span>' +
+      NUT_KQ.map(function (k) {
+        var dang = cg && cg.ket_qua === k[0];
+        return '<button type="button" class="' + (dang ? k[2] : '') + '" data-kq="' + k[0] +
+               '" data-ma="' + thoat(r.ma_ld) + '">' + k[1] + '</button>';
+      }).join('') + '</div>';
+
+  // Chưa đón thì chưa nói chuyện vào làm được — không bày nút ra cho rối.
+  // 3.40: nút ✏️ Sửa (ca · người tuyển · công ty) đứng cuối hàng nút của MỌI thẻ.
+  var nutSua = '<button type="button" class="nut-sua" data-sua="' + thoat(r.ma_ld) + '">✏️ Sửa</button>';
+  if (r.da_don) {
+    h += '<div class="d3">' +
+      '<button type="button" data-tt="da_vao_lam" data-ma="' + thoat(r.ma_ld) + '">✓ Vào làm</button>' +
+      '<button type="button" data-tt="khong_vao_lam" data-ma="' + thoat(r.ma_ld) + '">✕ Không vào làm</button>' + nutSua + '</div>';
+  } else {
+    // BẢN 3.20: đánh dấu đã đón ngay tại đây, khỏi phải mở trang khác quét thẻ.
+    // Nơi đón mặc định là nơi họ đã đăng ký — ai đến nơi KHÁC thì đó đúng là ca cần
+    // quét thẻ ở trang đón, nơi có đủ đường xử lý đón-lại.
+    // 3.56 (Dương chốt 03/11): người tự đến — "Đã đến" (đến rồi, đợi vào làm) · "Đón + Vào làm" (đến và vào làm luôn).
+    // Chạm Đã đến thì hiện luôn hai nút tình trạng, như bấm Gọi hiện bốn nút kết quả — đón + vào làm đi chung MỘT lần Gửi.
+    var den = !!chonDon[r.ma_ld], ct = chonTT[r.ma_ld], ma = thoat(r.ma_ld);
+    var vao = !!(ct && ct.tinh_trang === 'da_vao_lam'), khong = !!(ct && ct.tinh_trang === 'khong_vao_lam');
+    h += '<div class="d3">' +
+      '<button type="button" class="' + (den ? 'chon-don' : '') + '" data-don="' + ma + '">' + (den ? '✓ Đã đến' : 'Đã đến') + '</button>' +
+      '<button type="button" class="' + (den && vao ? 'chon-v' : '') + '" data-donlam="' + ma + '">✓ Đón + Vào làm</button>' +
+      nutSua + '</div>';
+    if (den || ct) {
+      h += '<div class="den-tt">Đã đến rồi — chọn tình trạng (chưa rõ thì để đó):</div><div class="d3">' +
+        '<button type="button" class="' + (vao ? 'chon-v' : '') + '" data-tt="da_vao_lam" data-ma="' + ma + '">✓ Vào làm</button>' +
+        '<button type="button" class="' + (khong ? 'chon-x' : '') + '" data-tt="khong_vao_lam" data-ma="' + ma + '">✕ Không vào làm</button></div>';
+    }
+  }
+  return h + '</div>';
+}
+
+// ---------- Bấm trong danh sách ----------
+$('noi').addEventListener('click', function (e) {
+  var t = e.target;
+  var nutGoi = t.closest ? t.closest('a[data-goi]') : null;
+  if (nutGoi) {
+    // Thẻ <a> tự mở máy gọi. Mình chỉ CỘNG DỒN số lần gọi ở máy — không gọi mạng ở đây,
+    // vì mỗi cú gọi tốn 1,8 giây và người đón đang bấm gọi liên tục.
+    var ma = nutGoi.getAttribute('data-goi');
+    var c = chonGoi[ma] || (chonGoi[ma] = { ket_qua: '', so_lan_them: 0 });
+    c.so_lan_them++;
+    // 3.35 — Dương chốt 20/10/2026: đã gọi thì mặc định "Sẽ đi" (gửi là báo nhóm). Đã chọn kết quả
+    // khác rồi gọi lại thì giữ nguyên. Bấm lại "Sẽ đi" đang sáng = tắt, chỉ ghi số lần gọi.
+    if (!c.ket_qua) c.ket_qua = 'se_di';
+    var o = nutGoi.closest('.hang').querySelector('.nghe');
+    if (o) o.classList.remove('an');   // gọi xong quay lại là có sẵn bốn nút để ghi kết quả
+    ghiNho(); veLaiGoi(ma); demChon();
+    return;
+  }
+  var nutKQ = t.closest ? t.closest('button[data-kq]') : null;
+  if (nutKQ) {
+    var maK = nutKQ.getAttribute('data-ma'), kq = nutKQ.getAttribute('data-kq');
+    var ck = chonGoi[maK];
+    if (ck && ck.ket_qua === kq) {                 // bấm lại chính nút đang chọn = bỏ chọn
+      if (ck.so_lan_them) ck.ket_qua = ''; else delete chonGoi[maK];
+    } else {
+      if (!ck) ck = chonGoi[maK] = { ket_qua: '', so_lan_them: 0 };
+      ck.ket_qua = kq;
+    }
+    ghiNho(); veLaiGoi(maK); demChon();
+    return;
+  }
+
+  var nutSua = t.closest ? t.closest('button[data-sua]') : null;
+  if (nutSua) { moSua(nutSua.getAttribute('data-sua')); return; }
+
+  // 3.56 — chạm tên nhà máy: thu lại / mở ra.
+  var nutThu = t.closest ? t.closest('button[data-thu]') : null;
+  if (nutThu) { doiThu(nutThu.getAttribute('data-thu')); return; }
+
+  var nutDonLam = t.closest ? t.closest('button[data-donlam]') : null;
+  if (nutDonLam) {
+    var maDL = nutDonLam.getAttribute('data-donlam');
+    chamDonLam(maDL); ghiNho(); veLaiHang(maDL); demChon();
+    return;
+  }
+
+  var nutDon = t.closest ? t.closest('button[data-don]') : null;
+  if (nutDon) {
+    var maD = nutDon.getAttribute('data-don');
+    chamDaDen(maD); ghiNho(); veLaiHang(maD); demChon();
+    return;
+  }
+
+  var nutTT = t.closest ? t.closest('button[data-tt]') : null;
+  if (!nutTT) return;
+  var ma = nutTT.getAttribute('data-ma'), tt = nutTT.getAttribute('data-tt');
+  if (chonTT[ma] && chonTT[ma].tinh_trang === tt) { delete chonTT[ma]; ghiNho(); veLai(ma); return; }
+  if (tt === 'da_vao_lam') { chonTT[ma] = { tinh_trang: tt, ly_do: '' }; ghiNho(); veLai(ma); return; }
+  hoiLyDo(function (ly) {
+    if (!ly) return;
+    chonTT[ma] = { tinh_trang: 'khong_vao_lam', ly_do: ly };
+    ghiNho(); veLai(ma);
+  }, (timHang(ma) || { r: {} }).r.ho_ten);
+});
+
+/** 3.56 — chạm "Đã đến": bật / tắt. Tắt thì bỏ luôn tình trạng đã chọn — chưa đến thì chưa có vào làm. */
+function chamDaDen(ma) {
+  if (chonDon[ma]) { delete chonDon[ma]; delete chonTT[ma]; } else chonDon[ma] = true;
+}
+/** 3.56 — "Đón + Vào làm" = Đã đến + Vào làm trong một chạm. Đang bật cả hai thì chạm lại là bỏ cả hai. */
+function chamDonLam(ma) {
+  if (chonDon[ma] && chonTT[ma] && chonTT[ma].tinh_trang === 'da_vao_lam') { delete chonDon[ma]; delete chonTT[ma]; return; }
+  chonDon[ma] = true;
+  chonTT[ma] = { tinh_trang: 'da_vao_lam', ly_do: '' };
+}
+/** 3.56 — vẽ lại TRỌN một thẻ (chạm Đã đến làm hiện / ẩn cả dòng nút tình trạng), rồi veLai đắp lý do đã chọn. */
+function veLaiHang(ma) {
+  var o = $('noi').querySelector('.hang[data-ma="' + ma + '"]'), x = timHang(ma);
+  if (!o || !x) return;
+  var tam = document.createElement('div');
+  tam.innerHTML = veHang(x.r);
+  o.parentNode.replaceChild(tam.firstChild, o);
+  veLai(ma);
+}
+
+/** Vẽ lại một hàng tại chỗ — nhanh hơn dựng lại cả danh sách, và không mất chỗ đang cuộn. */
+function veLai(ma) {
+  var o = $('noi').querySelector('.hang[data-ma="' + ma + '"]');
+  if (!o) return;
+  var c = chonTT[ma];
+  var nut = o.querySelectorAll('.d3 button[data-tt]');
+  for (var i = 0; i < nut.length; i++) {
+    var tt = nut[i].getAttribute('data-tt');
+    nut[i].className = (c && c.tinh_trang === tt) ? (tt === 'da_vao_lam' ? 'chon-v' : 'chon-x') : '';
+  }
+  var d2 = o.querySelector('.d2');
+  if (d2) {
+    var goc = d2.getAttribute('data-goc') || d2.innerHTML;
+    d2.setAttribute('data-goc', goc);
+    d2.innerHTML = goc + (c && c.tinh_trang === 'khong_vao_lam'
+      ? ' · <b style="color:var(--do)">' + thoat(tenLyDo(c.ly_do)) + '</b>' : '');
+  }
+  demChon();
+}
+/** Vẽ lại riêng khối bốn nút của một hàng — khỏi dựng lại cả danh sách. */
+function veLaiGoi(ma) {
+  var o = $('noi').querySelector('.hang[data-ma="' + ma + '"]');
+  if (!o) return;
+  var c = chonGoi[ma];
+  var nut = o.querySelectorAll('.nghe button');
+  for (var i = 0; i < nut.length; i++) {
+    var k = nut[i].getAttribute('data-kq');
+    var cls = '';
+    if (c && c.ket_qua === k) {
+      for (var j = 0; j < NUT_KQ.length; j++) if (NUT_KQ[j][0] === k) cls = NUT_KQ[j][2];
+    }
+    nut[i].className = cls;
+  }
+  o.classList.toggle('bo', !!(c && c.ket_qua === 'khong_di'));
+}
+
+function demChon() {
+  var n = soChuaGui();
+  $('dem').textContent = n;
+  var treo = layLuotTreo();
+  $('thanh').classList.toggle('an', n === 0 && !treo);
+  capNhatDauCT();
+  // Có lựa chọn mới thì nút GỬI sáng lại, và dòng "đã gửi lúc..." biến đi.
+  if (n > 0 && !treo) {
+    $('gui_le').disabled = $('gui_gop').disabled = false;
+    $('da_gui_ghi').classList.add('an');
+  } else if (treo && !dangGuiLuot) {
+    $('gui_le').disabled = $('gui_gop').disabled = false;   // 3.81: bấm Gửi = hỏi lại lượt treo
+  }
+}
+
+function hoiLyDo(xong, ten) {
+  var lop = document.createElement('div');
+  lop.className = 'lop';
+  // 3.40: "Lý do khác" mở ô cho người đón tự ghi — gửi lên dạng "khac: <chữ>", máy chủ từ chối 'khac' trơn.
+  // 3.43: tiêu đề có TÊN người — danh sách dài, bấm xong không chắc đang báo cho ai.
+  lop.innerHTML = '<div class="hop"><b>' + thoat(ten ? ten + ' — vì sao không vào làm?' : 'Vì sao không vào làm?') + '</b>' +
+    LY_DO.map(function (c) { return '<button type="button" data-ly="' + thoat(c[0]) + '">' + thoat(c[1]) + '</button>'; }).join('') +
+    '<div class="ly-khac an"><label for="ly_khac">Ghi lý do:</label>' +
+      '<input type="text" id="ly_khac" maxlength="200" autocomplete="off">' +
+      '<div class="ly-khac-loi an">Ghi rõ lý do vào ô rồi bấm "Lưu lý do".</div>' +
+      '<button type="button" class="ly-luu" data-luu="1">💾 Lưu lý do</button></div>' +
+    '<button type="button" data-ly="" style="margin-top:14px;color:#3c4753">Thôi, không chọn</button></div>';
+  var khoi = lop.querySelector('.ly-khac'), o = lop.querySelector('#ly_khac');
+  lop.addEventListener('click', function (e) {
+    if (e.target === lop) { document.body.removeChild(lop); xong(''); return; }
+    if (e.target.closest && e.target.closest('button[data-luu]')) {
+      var chu = o.value.replace(/\s+/g, ' ').trim();
+      if (!chu) { lop.querySelector('.ly-khac-loi').classList.remove('an'); o.focus(); return; }
+      document.body.removeChild(lop);
+      xong('khac: ' + chu);
+      return;
+    }
+    var b = e.target.closest ? e.target.closest('button[data-ly]') : null;
+    if (!b) return;
+    if (b.getAttribute('data-ly') === 'khac') { khoi.classList.remove('an'); o.focus(); return; }
+    document.body.removeChild(lop);
+    xong(b.getAttribute('data-ly'));
+  });
+  document.body.appendChild(lop);
+}
+
+// ============================================================
+// ✏️ SỬA PHIẾU (bản 3.40) — đổi ca / người tuyển / công ty ngay trên danh sách
+// ============================================================
+/*
+ * Dương báo 26/10/2026: đăng ký ca ngày, đã đón, sẽ đi ca đêm — không có chỗ đổi; ghi nhầm người tuyển / công ty thì
+ * không ai sửa được. Công ty + ca lấy từ danh_sach_cong_ty (bản nhớ dùng chung với trang đăng ký); thiếu thì vẫn sửa
+ * được ca, người tuyển.
+ * 3.43 (Dương 27/10: "sửa 1 loạt rồi gửi sau, tránh … mỗi lần lại phải đợi"): bấm "✓ Xong, để gửi sau" KHÔNG gọi máy
+ * chủ — sửa nằm trong chonSua, gửi chung thanh Gửi (mục `loai: 'sua'` của gui_thay_doi, máy chủ 3.43). Gửi xong mà có
+ * sửa được thì tải lại danh sách để thấy đúng thứ máy chủ đã ghi — không tự đoán ca / công ty mới trên trang.
+ */
+var dsCongTy = [], dsCa = [['ngay', 'Ca ngày'], ['dem', 'Ca đêm']], goiYTuyen = [];
+var BIEU_CA = { ngay: '☀️ ', dem: '🌙 ' };
+function napCongTySua() {
+  if (typeof napDsCongTy_ !== 'function') return;
+  napDsCongTy_(function (kq) {
+    dsCongTy = kq.danh_sach || [];
+    if (kq.danh_sach_ca && kq.danh_sach_ca.length) dsCa = kq.danh_sach_ca.map(function (c) { return [c.ma, c.ten]; });
+  }, function () {});
+}
+function tenCaSua(ma) {
+  for (var i = 0; i < dsCa.length; i++) if (dsCa[i][0] === ma) return dsCa[i][1];
+  return ma || '';
+}
+function tenCongTySua(ma) {
+  for (var i = 0; i < dsCongTy.length; i++) {
+    if (String(dsCongTy[i].ma_ct).toLowerCase() === String(ma || '').toLowerCase()) return dsCongTy[i].ten_cong_ty;
+  }
+  return ma || '';
+}
+/* 3.45: chữ ngày cho hộp Sửa + kết quả gửi. Ngày theo đồng hồ điện thoại, như các nút Hôm nay / Ngày mai. */
+var THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], THU_DU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'];
+function ngayCuaISO(iso) { var p = String(iso || '').split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+/** '2026-10-29' → "T5 29/10" (du: "thứ Năm 29/10"). */
+function thuNgay(iso, du) {
+  var d = ngayCuaISO(iso);
+  return (du ? THU_DU : THU)[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+function nhanNgaySua(iso) {
+  return (iso === ngayCong(0) ? 'Hôm nay · ' : iso === ngayCong(1) ? 'Ngày mai · ' : '') + thuNgay(iso);
+}
+/** Người dời sang ngày iso thì thấy ở nút nào, từ hôm nào — trang chỉ có nút Hôm nay / Ngày mai. */
+function choThayNgay(iso) {
+  if (iso === ngayCong(0)) return 'thấy ở nút "Hôm nay"';
+  if (iso === ngayCong(1)) return 'thấy ngay ở nút "Ngày mai"';
+  var d = ngayCuaISO(iso);
+  d.setDate(d.getDate() - 1);
+  return 'thấy ở nút "Ngày mai" từ ngày ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+function timHang(ma) {
+  for (var i = 0; i < dsNgay.length; i++) {
+    for (var j = 0; j < dsNgay[i].ds.length; j++) if (dsNgay[i].ds[j].ma_ld === ma) return { r: dsNgay[i].ds[j], g: dsNgay[i] };
+  }
+  return null;
+}
+
+function moSua(ma) {
+  var x = timHang(ma);
+  if (!x) return;
+  var r = x.r, g = x.g, laTV = g.loai === 'thời vụ', loaiMa = laTV ? 'thoi_vu' : 'chinh_thuc';
+  var cho = chonSua[ma] || null;                              // sửa đang chờ gửi → mở lại thì điền sẵn phần đó
+  var cung = function (a, b) { return String(a || '').toLowerCase() === String(b || '').toLowerCase(); };
+  var ct = dsCongTy.filter(function (c) { return c.loai === loaiMa; });
+  if (!ct.some(function (c) { return cung(c.ma_ct, g.ma_ct); })) ct = [{ ma_ct: g.ma_ct, ten_cong_ty: g.ten_cong_ty }].concat(ct);
+  var chon = { ca: cho ? cho.ca_lam : (r.ca_lam || ''), ngay: (cho && cho.ngay) || ngayXem }, ctChon = cho ? cho.ma_ct : g.ma_ct;
+  // 3.45: ngày đi làm / phỏng vấn — đã đi làm thì không dời (máy chủ cũng chặn)
+  var phanNgay = '<div class="nh-sua">' + (laTV ? 'Ngày đi làm' : 'Ngày phỏng vấn') + '</div>';
+  if (r.tinh_trang_lam === 'da_vao_lam') {
+    phanNgay += '<div class="phu-sua">Đã báo Vào làm — đã đi làm thì không đổi ngày. Báo nhầm thì bấm ✕ Không vào làm, gửi, rồi mới đổi ngày.</div>';
+  } else {
+    var nutNgay = [];
+    for (var n = 0; n <= 7; n++) {
+      var iso = ngayCong(n), dangN = iso === chon.ngay;
+      nutNgay.push('<button type="button" data-ngay="' + iso + '" class="' + (dangN ? 'dang' : '') + '" aria-pressed="' + dangN + '">' +
+                   thoat(nhanNgaySua(iso)) + '</button>');
+    }
+    phanNgay += '<div class="ngay-sua">' + nutNgay.join('') + '</div>' +
+      (chon.ngay < ngayCong(0) ? '<div class="phu-sua">Đang hẹn: ' + thuNgay(chon.ngay) + ' (hôm qua)</div>' : '') +
+      '<div class="phu-sua">Hẹn đến công ty hôm khác thì chạm ngày mới. Đã đón rồi vẫn giữ "đã đón".</div>' +
+      (r.tinh_trang_lam === 'khong_vao_lam' ? '<div class="phu-sua">Đổi ngày thì bỏ báo Không vào làm — tới ngày mới báo lại.</div>' : '');
+  }
+  var lop = document.createElement('div');
+  lop.className = 'lop';
+  lop.innerHTML = '<div class="hop hop-sua"><b>✏️ Sửa phiếu — ' + thoat(r.ho_ten || '(chưa có tên)') + '</b>' +
+    '<div class="goi-y-sua">👉 Chọn lại chỗ bị sai rồi bấm "✓ Xong, để gửi sau".</div>' +
+    (laTV ? '<div class="nh-sua">Ca làm</div><div class="ca-sua">' + dsCa.map(function (c) {
+      var dang = c[0] === chon.ca;
+      return '<button type="button" data-ca="' + thoat(c[0]) + '" class="' + (dang ? 'dang' : '') + '" aria-pressed="' + dang + '">' +
+             (BIEU_CA[c[0]] || '') + thoat(c[1]) + '</button>';
+    }).join('') + '</div>' : '') +
+    phanNgay +
+    '<label class="nh-sua" for="sua_nguoi">Người tuyển</label>' +
+    '<input id="sua_nguoi" list="sua_goi_y" maxlength="60" autocomplete="off" value="' +
+      thoat(cho ? cho.nguoi_nhap : (r.nguoi_dk || '')) + '">' +
+    '<datalist id="sua_goi_y">' + goiYTuyen.map(function (t) { return '<option value="' + thoat(t) + '">'; }).join('') + '</datalist>' +
+    '<div class="phu-sua">Gõ đúng tên người đã tìm ra lao động này.</div>' +
+    // 3.43: công ty bằng lưới nút có ô tìm (như trang Đón) — ô select ẩn vẫn là NƠI GIỮ GIÁ TRỊ
+    '<label class="nh-sua" for="sua_tim_ct">Công ty</label>' +
+    '<input id="sua_tim_ct" placeholder="Gõ vài chữ để tìm" autocomplete="off">' +
+    '<div class="goiy" id="sua_goiy"></div>' +
+    '<select id="sua_ct" class="an">' + ct.map(function (c) {
+      return '<option value="' + thoat(c.ma_ct) + '"' + (cung(c.ma_ct, ctChon) ? ' selected' : '') + '>' + thoat(c.ten_cong_ty) + '</option>';
+    }).join('') + '</select>' +
+    (dsCongTy.length ? '<div class="phu-sua">Chỉ hiện công ty cùng kiểu đi làm (' + thoat(hoaDau(g.loai)) + ').</div>'
+                     : '<div class="phu-sua">Chưa tải được danh sách công ty — muốn đổi công ty thì bấm "Thôi", chờ vài giây rồi mở lại.</div>') +
+    '<div class="cho">Bấm "Xong" là giữ tạm trong máy, CHƯA gửi. Sửa xong cả loạt thì bấm nút Gửi ở đáy danh sách.</div>' +
+    '<div class="loi-sua an" id="sua_loi"></div>' +
+    '<button type="button" class="ly-luu" id="sua_luu">✓ Xong, để gửi sau</button>' +
+    (cho ? '<button type="button" id="sua_bo">Bỏ sửa người này</button>' : '') +
+    '<button type="button" id="sua_thoi">Thôi</button></div>';
+  var hop = lop.querySelector('.hop'), sel = hop.querySelector('#sua_ct'), tim = hop.querySelector('#sua_tim_ct');
+  var dong = function () { if (lop.parentNode) document.body.removeChild(lop); };
+  function veLuoi() {
+    var q = boDau(tim.value.trim());
+    var hien = ct.filter(function (c) { return !q || boDau(c.ten_cong_ty).indexOf(q) >= 0 || boDau(c.ma_ct).indexOf(q) >= 0; });
+    hop.querySelector('#sua_goiy').innerHTML = hien.map(function (c) {
+      return '<button type="button" class="' + (cung(c.ma_ct, sel.value) ? 'chon' : '') + '" data-ma="' + thoat(c.ma_ct) + '">' +
+             thoat(c.ten_cong_ty) + '</button>';
+    }).join('') || '<div class="trong-goiy">Không có công ty nào khớp — gõ ít chữ hơn.</div>';
+  }
+  veLuoi();
+  tim.addEventListener('input', veLuoi);
+  lop.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t === lop || t.id === 'sua_thoi') { dong(); return; }
+    if (t.id === 'sua_bo') {
+      delete chonSua[r.ma_ld];
+      ghiNho(); dong(); veLaiTatCa(); demChon();
+      return;
+    }
+    var nm = t.closest ? t.closest('button[data-ma]') : null;
+    if (nm) { sel.value = nm.getAttribute('data-ma'); veLuoi(); return; }
+    var b = t.closest ? t.closest('button[data-ca]') : null;
+    if (b) {
+      chon.ca = b.getAttribute('data-ca');
+      var ds = hop.querySelectorAll('button[data-ca]');
+      for (var i = 0; i < ds.length; i++) {
+        var dang = ds[i] === b;
+        ds[i].className = dang ? 'dang' : '';
+        ds[i].setAttribute('aria-pressed', dang);
+      }
+      return;
+    }
+    var bn = t.closest ? t.closest('button[data-ngay]') : null;
+    if (bn) {
+      chon.ngay = bn.getAttribute('data-ngay');
+      var dn = hop.querySelectorAll('button[data-ngay]');
+      for (var j = 0; j < dn.length; j++) {
+        var dangJ = dn[j] === bn;
+        dn[j].className = dangJ ? 'dang' : '';
+        dn[j].setAttribute('aria-pressed', dangJ);
+      }
+      return;
+    }
+    if (t.id === 'sua_luu') luuSua(hop, r, g, laTV, chon, dong);
+  });
+  document.body.appendChild(lop);
+}
+
+/** "✓ Xong, để gửi sau" (3.43): soát tại chỗ rồi giữ vào chonSua — KHÔNG gọi máy chủ, đóng hộp ngay. */
+function luuSua(hop, r, g, laTV, chon, dong) {
+  var loi = function (s) { var o = hop.querySelector('#sua_loi'); o.textContent = s; o.classList.remove('an'); };
+  var nguoi = hop.querySelector('#sua_nguoi').value.replace(/\s+/g, ' ').trim();
+  var maCt = hop.querySelector('#sua_ct').value;
+  if (!nguoi) { loi('Ô "Người tuyển" đang trống — gõ tên người đã tìm ra lao động này.'); return; }
+  var doiCa = laTV && chon.ca !== (r.ca_lam || ''), doiNguoi = nguoi !== (r.nguoi_dk || ''),
+      doiCT = String(maCt).toLowerCase() !== String(g.ma_ct || '').toLowerCase(),
+      doiNgay = !!chon.ngay && chon.ngay !== ngayXem;                  // 3.45: so với ngày đang xem — đúng ngày người ta thấy
+  if (!doiCa && !doiNguoi && !doiCT && !doiNgay) { loi('Chưa đổi gì so với phiếu. Không cần sửa thì bấm "Thôi".'); return; }
+  var moTa = [];
+  if (doiCa) moTa.push(tenCaSua(chon.ca));
+  if (doiNgay) moTa.push('ngày ' + thuNgay(chon.ngay));
+  if (doiCT) moTa.push(tenCongTySua(maCt));
+  if (doiNguoi) moTa.push('người tuyển ' + nguoi);
+  var muc = { ca_lam: laTV ? chon.ca : '', nguoi_nhap: nguoi, ma_ct: maCt };
+  if (doiNgay) muc.ngay = chon.ngay;          // chỉ khi đổi — mục không đổi ngày gửi đi y như 3.43
+  muc.mo_ta = moTa.join(' · ');
+  chonSua[r.ma_ld] = muc;
+  ghiNho(); dong(); veLaiTatCa(); demChon();
+}
+
+// ---------- Vết gọi điện ----------
+/*
+ * NÓI THẮNG: trang web chỉ biết người đón đã BẤM nút gọi, KHÔNG biết cuộc gọi có kết nối
+ * hay không — điện thoại không cho trang web biết điều đó. Vì vậy mới có bốn nút kết quả để
+ * người đón tự ghi lại sự thật sau khi gọi xong.
+ *
+ * BẢN 3.20 BỎ HÀM GỬI LẺ Ở ĐÂY: mỗi cú gọi tới máy chủ tốn 1,8 giây (đã đo, kể cả khi
+ * máy chủ không đọc dòng nào; lúc nguội là 71 giây). Bấm gọi và bấm kết quả nay chỉ đánh
+ * dấu ở máy (chonGoi), cả lượt đi một thể qua thanh GỬI — xem hàm gui().
+ * Cổng cũ 'danh_dau_goi' vẫn còn bên máy chủ cho trang cũ đang mở trên máy ai đó.
+ */
+
+// ---------- Lọc nhanh ----------
+/*
+ * Danh sách 60-70 người thì cuộn tìm một cái tên là chuyện mất kiên nhẫn, nhất là lúc
+ * đứng ở cổng nhà máy. Bỏ dấu hai bên trước khi so, để gõ "uyen" vẫn ra "Uyên" —
+ * không ai gõ dấu lúc vội.
+ */
+function boDau(s) {
+  s = String(s || '').toLowerCase();
+  return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd') : s;
+}
+/**
+ * Khớp theo ĐẦU TỪ, không phải khớp bất kỳ đâu trong chuỗi.
+ * Đo thật trên 65 người: khớp giữa chuỗi thì gõ "uyen" ra 7 người, vì "Nguyễn" cũng chứa
+ * "uyen" — đúng thứ mình tìm lại nằm lẫn giữa đám nhiễu. Khớp đầu từ thì ra đúng 1,
+ * mà gõ "ngo uyen" vẫn ra. Riêng cụm có chữ SỐ thì cho khớp giữa chuỗi, vì người ta hay
+ * nhớ 3-4 số cuối.
+ */
+function hopLoc(t, cum) {
+  var tu = t.split(' ');
+  for (var c = 0; c < cum.length; c++) {
+    var q = cum[c], trung = false;
+    for (var i = 0; i < tu.length && !trung; i++) if (tu[i].indexOf(q) === 0) trung = true;
+    if (!trung && /[0-9]/.test(q) && t.indexOf(q) >= 0) trung = true;
+    if (!trung) return false;
+  }
+  return true;
+}
+/* Tách ra thành hàm vì sau khi gửi xong, danh sách được vẽ lại ngay tại máy (không gọi
+ * máy chủ) — lúc đó phải áp lại đúng bộ lọc người đón đang gõ dở, không thì họ gõ tìm
+ * một người rồi bấm gửi là cả danh sách bung ra. */
+function apDungLoc() {
+  var cum = boDau($('tim').value.trim()).split(/\s+/).filter(function (x) { return x; });
+  // 3.56: nhà máy đang thu thì ẩn thẻ, GIỮ dòng tên — trừ lúc đang tìm: tìm ra người ở mọi nhà máy, thu hay mở.
+  // Đang tìm mà khối công ty nào không còn ai thì ẩn luôn tiêu đề, khỏi trơ ra giữa danh sách.
+  var con = $('noi').children, dau = null, co = false, thu = false;
+  function chotDau() { if (dau) dau.style.display = (!cum.length || co) ? '' : 'none'; }
+  for (var i = 0; i < con.length; i++) {
+    var e = con[i];
+    if (e.classList.contains('ten-ct')) { chotDau(); dau = e; co = false; thu = !!thuCT[e.getAttribute('data-thu')]; continue; }
+    if (!e.classList.contains('hang')) continue;
+    var hop = !cum.length || hopLoc(boDau(e.getAttribute('data-tim') || ''), cum);
+    if (hop) co = true;
+    e.style.display = (hop && (cum.length || !thu)) ? '' : 'none';
+  }
+  chotDau();
+}
+$('tim').addEventListener('input', apDungLoc);
+
+// ---------- Gửi tình trạng ----------
+/*
+ * Hai kiểu gửi, vì hai tình huống thật khác nhau:
+ *   GỬI LẦN LƯỢT : mỗi người một tin. Hợp lúc báo lẻ tẻ trong lúc còn ở nhà máy.
+ *   GỬI GỘP      : một tin cho cả loạt. Hợp lúc cuối buổi chốt danh sách, nhóm Zalo
+ *                  đỡ bị dội hai chục tin liền.
+ * Tình trạng chọn xong nằm trong máy tới khi bấm gửi, nên chọn nhầm sửa lại được,
+ * và mất mạng giữa chừng cũng không mất công chọn.
+ */
+/** "LD-1026-01: lý do" (cách máy chủ ghi) → "• Người A — lý do"; không thấy tên trong danh sách thì giữ mã. */
+function tenTheoMa(dong) {
+  var m = String(dong || '').match(/^([^:]+):\s*([\s\S]*)$/);
+  if (!m) return '• ' + dong;
+  var x = timHang(m[1].trim());
+  return '• ' + ((x && x.r.ho_ten) || m[1].trim()) + ' — ' + m[2];
+}
+/**
+ * Nội dung hộp kết quả gửi (3.43, thay alert): người bị bỏ qua / không ghi được có TÊN + lý do, mỗi người một dòng.
+ * guiNgay (3.45): lượt này có mục đổi ngày — để nói rõ khi máy chủ chưa hiểu đổi ngày.
+ */
+function noiDungKetQua(kq, guiNgay) {
+  var bo = kq.bo_qua || [], hong = kq.hong || [], noi = [];
+  if (bo.length) noi.push('Bỏ qua ' + bo.length + ' người:\n' + bo.map(tenTheoMa).join('\n'));
+  if (hong.length) {
+    noi.push('Có ' + hong.length + ' người không ghi được — còn giữ trong máy, sửa rồi bấm Gửi lại:\n' + hong.map(tenTheoMa).join('\n'));
+  }
+  // Máy chủ cũ (≤ 3.42) không biết mục sửa → trả "loại thay đổi lạ". Nói thẳng, đừng để người ta bấm lại mãi.
+  var cu343 = hong.some(function (h) { return /loại thay đổi lạ "sua"/.test(h); });
+  if (cu343) {
+    noi.push('Máy chủ chưa cập nhật bản 3.43 — các lần sửa vẫn giữ trong máy. Báo quản trị cập nhật máy chủ rồi bấm Gửi lại.');
+  }
+  // 3.45: máy chủ 3.43 / 3.44 bỏ qua ô ngày mà vẫn báo "sửa xong" (không có cờ sua_ngay) — nói thẳng; capNhatSauGui giữ lại.
+  if (guiNgay && kq.sua_ngay !== true && !cu343) {
+    noi.push('Máy chủ chưa cập nhật bản 3.45 — đổi ngày CHƯA ghi (phần sửa khác đã ghi), vẫn giữ trong máy. ' +
+             'Báo quản trị cập nhật máy chủ rồi bấm Gửi lại.');
+  }
+  // Dời ngày → tải lại xong người đó không còn ở ngày này: nói họ sang ngày nào, thấy ở nút nào.
+  if (kq.doi_ngay && kq.doi_ngay.length) {
+    noi.push('Đã dời ngày — không còn ở danh sách ngày này:\n' + kq.doi_ngay.map(function (x) {
+      return '• ' + ((timHang(x.ma_ld) || { r: {} }).r.ho_ten || x.ma_ld) + ' → ' + thuNgay(x.ngay, true) + ' — ' + choThayNgay(x.ngay);
+    }).join('\n'));
+  }
+  // Sửa sang công ty mình không phụ trách → tải lại xong người đó không còn trong danh sách: nói trước, đừng để biến mất.
+  if (kq.roi_ds && kq.roi_ds.length) {
+    noi.push('Đã sang công ty bạn không phụ trách — rời khỏi danh sách của bạn:\n' + kq.roi_ds.map(function (m) {
+      return '• ' + ((timHang(m) || { r: {} }).r.ho_ten || m);
+    }).join('\n'));
+  }
+  if (kq.canh_bao && kq.canh_bao.length) noi.push('Lưu ý:\n' + kq.canh_bao.map(tenTheoMa).join('\n'));
+  // 3.81: báo lại y như đã báo → máy chủ không ghi lại, không gửi tin lần hai. Nói rõ ai, báo lúc nào, ai báo.
+  var daBao = kq.da_bao_truoc || [];
+  if (daBao.length) {
+    noi.push('Đã báo từ trước — không gửi lại tin cho ' + daBao.length + ' người:\n' + daBao.map(function (o) {
+      return '• ' + (o.ho_ten || o.ma_ld) + ': ' + (o.tinh_trang === 'da_vao_lam' ? 'vào làm' : 'không vào làm') +
+             (o.luc ? ', báo lúc ' + o.luc : '') + (o.nguoi ? ' (' + o.nguoi + ')' : '');
+    }).join('\n'));
+  }
+  return { tieu: 'Đã ghi ' + kq.da_ghi + ' người, gửi ' + kq.so_tin + ' tin vào nhóm Zalo', noi: noi.join('\n\n') };
+}
+
+/** Các mục chờ gửi đang có trong máy, đúng dạng gửi lên máy chủ (gọi · vào làm · đón · sửa). Chữ mô tả không gửi. */
+function dungDsGui() {
+  var ds = Object.keys(chonTT).map(function (m) {
+    return { ma_ld: m, loai: 'lam', tinh_trang: chonTT[m].tinh_trang, ly_do: chonTT[m].ly_do };
+  });
+  Object.keys(chonGoi).forEach(function (m) {
+    var c = chonGoi[m];
+    if (!c.ket_qua && !c.so_lan_them) return;
+    ds.push({ ma_ld: m, loai: 'goi', ket_qua: c.ket_qua, so_lan_them: c.so_lan_them });
+  });
+  Object.keys(chonDon).forEach(function (m) { ds.push({ ma_ld: m, loai: 'don' }); });
+  // 3.43: sửa chờ gửi đi chung lượt này (máy chủ ghi SAU vào làm / gọi / đón).
+  Object.keys(chonSua).forEach(function (m) {
+    var s = chonSua[m];
+    var muc = { ma_ld: m, loai: 'sua', ca_lam: s.ca_lam, nguoi_nhap: s.nguoi_nhap, ma_ct: s.ma_ct };
+    if (s.ngay) muc.ngay = s.ngay;          // 3.45
+    ds.push(muc);
+  });
+  return ds;
+}
+
+function gui(gop) {
+  // 3.32: đang bày bản nhớ, máy chủ chưa xác nhận vé → chưa gửi. Đánh dấu vẫn nằm trong máy (ghiNho).
+  if (dangXemTruoc) {
+    hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
+             noi: 'Đang xác nhận đăng nhập với máy chủ — gửi được ngay khi xong. Đánh dấu của bạn vẫn được giữ.' });
+    return;
+  }
+  if (dangGuiLuot) return;                 // đang có một lượt trên đường đi — bấm thêm không làm nhanh hơn
+  // 3.81: còn lượt TRƯỚC chưa rõ kết quả → hỏi lại đúng lượt đó trước (cùng mã, máy chủ không làm hai lần),
+  // xong mới gửi phần còn lại. Không gộp hai lượt làm một: lượt cũ có thể đã ghi rồi.
+  if (layLuotTreo()) {
+    kiemLuotTreo().then(function (xong) { if (xong && !layLuotTreo() && soChuaGui() > 0) gui(gop); });
+    return;
+  }
+  var ds = dungDsGui();
+  if (!ds.length) return;
+  if (ds.length > 100) {
+    hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
+             noi: 'Mỗi lượt gửi tối đa 100 người. Hiện đang chọn ' + ds.length + ' — bỏ chọn bớt rồi gửi làm hai lượt.' });
+    return;
+  }
+  guiLuot({ ma: taoMaLuot(), ds: ds, gop: gop === true, ngay: ngayXem, luc: new Date().getTime() }, false);
+}
+
+/* ---------- 3.81 — LƯỢT GỬI CHƯA RÕ KẾT QUẢ ----------
+ * Lỗi thật 08/12/2026: người đón bấm Gửi rồi thoát ra làm việc khác. Máy chủ ĐÃ ghi vào làm và gửi tin 08:09, nhưng trang
+ * không nhận được trả lời nên giữ nguyên dấu "chưa gửi"; mở lại thấy vẫn chờ → 10:24 báo lại, nhóm Zalo nhận tin trùng.
+ * Cách chữa: mỗi lượt có MÃ, cất trong máy (KHOA_DANG_GUI) cho tới khi có trả lời. Mở lại / quay lại trang mà lượt còn đó
+ * → tự gửi lại ĐÚNG lượt đó với ĐÚNG mã: máy chủ đã làm thì trả kết quả cũ (lap_lai), chưa làm thì làm bây giờ.
+ * Người dùng không phải nhớ đã gửi hay chưa, không phải đánh dấu lại.
+ */
+var KHOA_DANG_GUI = 'tuyendung_dang_gui_v1';
+var HAN_LUOT_TREO_MS = 5 * 60 * 60 * 1000;   // máy chủ giữ kết quả 6 giờ; quá 5 giờ thì thôi hỏi, đối chiếu danh sách lo
+var dangGuiLuot = false;
+var CHU_GUI_LE = 'Gửi từng người (mỗi người 1 tin)', CHU_GUI_GOP = 'Gửi chung 1 tin cho cả nhóm';
+
+function taoMaLuot() {
+  return 'gtd-' + new Date().getTime().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+function layLuotTreo() {
+  try {
+    var v = JSON.parse(localStorage.getItem(KHOA_DANG_GUI) || 'null');
+    return (v && typeof v.ma === 'string' && Array.isArray(v.ds) && v.ds.length) ? v : null;
+  } catch (e) { return null; }
+}
+function catLuotTreo(v) { try { localStorage.setItem(KHOA_DANG_GUI, JSON.stringify(v)); } catch (e) {} }
+function xoaLuotTreo() { try { localStorage.removeItem(KHOA_DANG_GUI); } catch (e) {} }
+
+/** Dòng nhỏ trên thanh Gửi — luôn hiện cả thanh để người dùng thấy. */
+function baoThanh(chu) {
+  var g = $('da_gui_ghi');
+  g.textContent = chu;
+  g.classList.remove('an');
+  $('thanh').classList.remove('an');
+}
+
+/**
+ * Gửi MỘT lượt (mới, hoặc lượt treo hỏi lại). Trả Promise<true khi máy chủ đã trả lời xong lượt này>.
+ * laKiemLai: lượt treo tự hỏi lại lúc mở trang — mạng hỏng thì chỉ báo một dòng, không bật hộp mỗi lần mở trang.
+ */
+function guiLuot(luot, laKiemLai) {
+  var guiNgay = luot.ds.some(function (x) { return !!x.ngay; });
+  catLuotTreo(luot);
+  dangGuiLuot = true;
+  var n1 = $('gui_le'), n2 = $('gui_gop');
+  n1.disabled = n2.disabled = true;
+  (luot.gop ? n2 : n1).textContent = laKiemLai ? 'Đang hỏi lại…' : 'Đang gửi…';
+  baoThanh(laKiemLai ? '⏳ Đang hỏi máy chủ lượt gửi lúc ' + gioCua(luot.luc) + '…'
+                     : '⏳ Đang gửi… Thoát ra cũng không sao — mở lại trang, máy tự kiểm, không gửi trùng.');
+  function traNut() {
+    dangGuiLuot = false;
+    n1.textContent = CHU_GUI_LE; n2.textContent = CHU_GUI_GOP;
+    n1.disabled = n2.disabled = false;
+  }
+  return goiAPI({ token: TOKEN_API, hanh_dong: 'gui_thay_doi', ds: luot.ds, gop: luot.gop, ma_yeu_cau: luot.ma },
+                { giu_ket_noi: true })
+    .then(function (kq) {
+      traNut();
+      if (!kq) return false;                 // vé hết — goiAPI đã đưa về màn đăng nhập, lượt vẫn cất để hỏi lại
+      if (!kq.ok) {
+        if (kq.ma === 'DANG_XU_LY' || kq.ma === 'BAN') {
+          baoThanh('⏳ Máy chủ đang làm lượt gửi lúc ' + gioCua(luot.luc) + ' — bấm Gửi sau ít giây để hỏi lại (không gửi trùng).');
+          if (!laKiemLai) hopHoi({ tieu: 'Máy chủ đang làm', dong: 'Đã hiểu', noi: (kq.loi || 'Hệ thống đang bận.') });
+          return false;
+        }
+        xoaLuotTreo();                       // máy chủ từ chối = chưa ghi gì → lần bấm sau là lượt mới
+        hopHoi({ tieu: 'Chưa gửi được', dong: 'Đã hiểu',
+                 noi: (kq.loi || 'Máy chủ không nhận.') + '\nĐánh dấu vẫn giữ trong máy — bấm Gửi lại sau ít phút.' });
+        demChon();
+        return false;
+      }
+      xoaLuotTreo();
+      var nd = noiDungKetQua(kq, guiNgay);
+      if (kq.lap_lai) {
+        nd = { tieu: '✅ Lượt gửi lúc ' + gioCua(luot.luc) + ' đã tới máy chủ',
+               noi: 'Máy chủ đã ghi từ lúc đó — không gửi lại tin vào nhóm Zalo. Bạn không cần báo lại.' +
+                    (nd.noi ? '\n\n' + nd.noi : '') };
+      }
+      hopHoi({ tieu: nd.tieu, noi: nd.noi, dong: 'Đã hiểu' });
+      // 3.36 chốt 2: gói của trang chủ giữ số TRƯỚC lượt gửi này → bỏ, để mở lại không thấy như chưa gửi.
+      if (typeof boMucGoi_ === 'function') boMucGoi_('danh_sach');
+      capNhatSauGui(kq, luot.ds);
+      return true;
+    })
+    .catch(function () {
+      traNut();
+      if (laKiemLai) {
+        baoThanh('⚠️ Lượt gửi lúc ' + gioCua(luot.luc) + ' chưa hỏi được máy chủ (mạng yếu). Bấm Gửi để hỏi lại — không gửi trùng.');
+        return false;
+      }
+      baoThanh('⚠️ Chưa nhận được trả lời của lượt gửi lúc ' + gioCua(luot.luc) + '. Bấm Gửi để hỏi lại — không gửi trùng.');
+      hopHoi({ tieu: 'Chưa chắc đã gửi được', dong: 'Đã hiểu',
+               noi: 'Không nhận được trả lời của máy chủ (mạng yếu, hoặc trang vừa bị đóng). Có thể máy chủ ĐÃ ghi rồi.\n' +
+                    'Đừng đánh dấu lại. Mở lại trang hoặc bấm Gửi — máy tự hỏi lại đúng lượt này, không gửi trùng tin.' });
+      return false;
+    });
+}
+
+/** Còn lượt treo thì hỏi lại. Trả Promise<true khi không còn lượt treo>. Quá hạn thì bỏ — đối chiếu danh sách lo phần đó. */
+function kiemLuotTreo() {
+  var t = layLuotTreo();
+  if (!t) return Promise.resolve(true);
+  if (dangGuiLuot || dangXemTruoc) return Promise.resolve(false);
+  var luc = Number(t.luc) || 0, bayGio = new Date().getTime();
+  if (!luc || luc > bayGio || bayGio - luc > HAN_LUOT_TREO_MS) { xoaLuotTreo(); return Promise.resolve(true); }
+  return guiLuot(t, true);
+}
+
+/**
+ * 3.81 — ĐỐI CHIẾU: vừa có danh sách MỚI của máy chủ → dấu chờ gửi nào máy chủ đã có đúng như thế (đã vào làm / không vào
+ * làm cùng lý do · đã đón) thì bỏ, nói ra tên. Lưới thứ hai cho lượt treo đã quá hạn hoặc gửi từ máy khác.
+ * Kết quả gọi không đối chiếu được (gọi thêm lần nữa là việc thật) — phần đó do lượt treo lo. Trả số người đã bỏ dấu.
+ */
+function doiChieuDanhDau() {
+  var bo = [];
+  dsNgay.forEach(function (g) {
+    g.ds.forEach(function (r) {
+      var m = r.ma_ld, tt = chonTT[m], da = false;
+      if (tt && r.tinh_trang_lam === tt.tinh_trang &&
+          (tt.tinh_trang !== 'khong_vao_lam' || (r.ly_do_khong_lam || '') === (tt.ly_do || ''))) { delete chonTT[m]; da = true; }
+      if (chonDon[m] && r.da_don) { delete chonDon[m]; da = true; }
+      if (da) bo.push(r.ho_ten || m);
+    });
+  });
+  if (!bo.length) return 0;
+  ghiNho();
+  if (soChuaGui() === 0) xoaNho();
+  veLaiTatCa();
+  demChon();
+  baoThanh('✅ ' + bo.length + ' người đã được báo xong từ trước — đã bỏ dấu chờ gửi: ' + bo.join(', ') + '.');
+  return bo.length;
+}
+/**
+ * Sau khi gửi xong: xoá đánh dấu của những mã đã ghi được, cập nhật ngay trên màn hình,
+ * rồi KHOÁ nút GỬI cho tới khi người đón chọn một tình trạng mới.
+ *
+ * Mã nào KHÔNG ghi được thì GIỮ NGUYÊN đánh dấu — để họ thấy và thử lại, chứ không
+ * biến mất lặng lẽ rồi cả hai bên cùng tưởng là xong.
+ *
+ * 3.81: `dsGui` = đúng các mục ĐÃ GỬI trong lượt này. Chỉ bỏ dấu khi dấu đang có vẫn y như mục đã gửi — người dùng đổi ý
+ * trong lúc chờ (vd Vào làm → Không vào làm) thì dấu mới còn nguyên để gửi tiếp. Màn hình và bản danh sách cất trong máy
+ * cùng được sửa theo, để mở lại trang không bày ra bản TRƯỚC lúc gửi.
+ */
+function capNhatSauGui(kq, dsGui) {
+  // ma_ld_xong: gọi / đón / vào làm đã ghi. sua_xong (3.43): sửa đã ghi — tách riêng vì một người có thể vào làm được
+  // mà sửa hỏng; phần hỏng phải còn nguyên để người ta thấy và gửi lại.
+  var dsXong = kq.ma_ld_xong || [], suaXong = kq.sua_xong || [];
+  var xong = {};
+  dsXong.forEach(function (m) { xong[m] = true; });
+  // 3.56: máy chủ trả xong_loai {goi, don, lam} — xoá ĐÚNG phần đã ghi: đón được mà vào làm hỏng thì dấu vào làm còn
+  // để gửi lại. Máy chủ cũ không có → như trước (người trong ma_ld_xong bỏ mọi dấu).
+  var xl = kq.xong_loai;
+  function da(loai, m) { return xl ? (xl[loai] || []).indexOf(m) >= 0 : !!xong[m]; }
+  var daGui = { goi: {}, lam: {}, don: {}, sua: {} };
+  (dsGui || dungDsGui()).forEach(function (x) { if (x && daGui[x.loai]) daGui[x.loai][x.ma_ld] = x; });
+
+  // Người báo KHÔNG ĐI thì phiếu đã huỷ — họ không còn trong danh sách đón nữa.
+  var boDi = {};
+  Object.keys(daGui.goi).forEach(function (m) {
+    if (da('goi', m) && daGui.goi[m].ket_qua === 'khong_di') boDi[m] = true;
+  });
+  function apHang(r) {
+    var g = daGui.goi[r.ma_ld];
+    if (g && da('goi', r.ma_ld)) {
+      if (g.ket_qua) r.ket_qua_goi = g.ket_qua;
+      // lượt hỏi lại (lap_lai): danh sách vừa tải đã có số lần gọi mới — không cộng lần hai
+      if (!kq.lap_lai) r.so_lan_goi = Number(r.so_lan_goi || 0) + Number(g.so_lan_them || 0);
+      if (g.ket_qua && !r.so_lan_goi) r.so_lan_goi = 1;
+    }
+    var tt = daGui.lam[r.ma_ld];
+    if (tt && da('lam', r.ma_ld)) { r.tinh_trang_lam = tt.tinh_trang; r.ly_do_khong_lam = tt.ly_do; }
+    if (daGui.don[r.ma_ld] && da('don', r.ma_ld)) r.da_don = true;
+  }
+  function apNhom(nhom) {
+    (nhom || []).forEach(function (g) {
+      (g.ds || []).forEach(apHang);
+      if (Object.keys(boDi).length) g.ds = (g.ds || []).filter(function (r) { return !boDi[r.ma_ld]; });
+    });
+  }
+  apNhom(dsNgay);
+  // Bản danh sách cất trong máy (bày trước lúc mở lại trang) cũng phải mang kết quả này.
+  var nho = layDanhSachCu(ngayXem);
+  if (nho && nho.kq) { apNhom(nho.kq.nhom); nhoDanhSach(ngayXem, nho.kq, nho.luc); }
+
+  var giong = function (a, b, cot) { return cot.every(function (k) { return String(a[k] || '') === String(b[k] || ''); }); };
+  Object.keys(daGui.goi).forEach(function (m) {
+    var c = chonGoi[m], g = daGui.goi[m];
+    if (!c || !da('goi', m)) return;
+    if (giong(c, g, ['ket_qua']) && Number(c.so_lan_them || 0) === Number(g.so_lan_them || 0)) { delete chonGoi[m]; return; }
+    // Gọi thêm / đổi kết quả trong lúc chờ: trừ phần đã gửi, giữ phần mới
+    c.so_lan_them = Math.max(0, Number(c.so_lan_them || 0) - Number(g.so_lan_them || 0));
+    if (c.ket_qua === g.ket_qua) c.ket_qua = '';
+    if (!c.ket_qua && !c.so_lan_them) delete chonGoi[m];
+  });
+  Object.keys(daGui.lam).forEach(function (m) {
+    if (chonTT[m] && da('lam', m) && giong(chonTT[m], daGui.lam[m], ['tinh_trang', 'ly_do'])) delete chonTT[m];
+  });
+  Object.keys(daGui.don).forEach(function (m) { if (chonDon[m] && da('don', m)) delete chonDon[m]; });
+  // 3.45: máy chủ cũ (không có cờ sua_ngay) báo "sửa xong" mà bỏ qua ngày → giữ mục có ngày, gửi lại sau khi máy chủ lên
+  // (phần đã ghi gửi lại là "không đổi"). Không giữ là ngày biến mất lặng lẽ.
+  suaXong.forEach(function (m) {
+    if (!chonSua[m]) return;
+    if (chonSua[m].ngay && kq.sua_ngay !== true) return;
+    if (daGui.sua[m] && !giong(chonSua[m], daGui.sua[m], ['ca_lam', 'nguoi_nhap', 'ma_ct', 'ngay'])) return;
+    delete chonSua[m];
+  });
+  ghiNho();
+  if (soChuaGui() === 0) xoaNho();
+
+  // Có phiếu sửa được (công ty / ca đổi) → tải lại để thấy đúng thứ máy chủ đã ghi: người đổi công ty có thể sang nhóm
+  // khác hoặc rời danh sách (không phụ trách công ty mới) — trang không tự đoán. Không có sửa thì vẽ lại tại chỗ như cũ
+  // (khỏi một cú gọi 1,8–70 giây cho việc đã biết kết quả).
+  if (kq.co_sua) {
+    if (typeof boMucGoi_ === 'function') boMucGoi_('danh_sach');   // gói trang chủ giữ số TRƯỚC lần sửa (bài kiểm 3.40)
+    moNgay(ngayXem);
+  } else veLaiTatCa();
+  demChon();
+
+  // CHỈ khoá nút khi đã gửi hết. Còn ai chưa gửi được (hỏng, mất mạng giữa chừng) thì
+  // phải để họ bấm lại — khoá vô điều kiện là nhốt luôn phần việc còn dở.
+  var con = soChuaGui();
+  $('gui_le').disabled = $('gui_gop').disabled = (con === 0);
+
+  var soMoi = kq.da_ghi != null ? kq.da_ghi : dsXong.length;
+  baoThanh((kq.lap_lai ? '✅ Lượt gửi trước đã tới máy chủ (' + soMoi + ' người) — lúc ' : 'Đã gửi ' + soMoi + ' người lúc ') +
+    gioBayGio() +
+    (con === 0 ? ' — chọn tình trạng mới thì nút Gửi sáng lại.'
+               : ' — còn ' + con + ' người chưa gửi được, bấm GỬI để thử lại.'));
+}
+
+function gioBayGio() {
+  var d = new Date();
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+
+/** Dựng lại phần danh sách từ dsNgay đang có — không gọi máy chủ. */
+function veLaiTatCa() {
+  var tong = 0, daDon = 0;
+  dsNgay.forEach(function (g) {
+    tong += g.ds.length;
+    g.ds.forEach(function (r) { if (r.da_don) daDon++; });
+  });
+  var cN = 0, cD = 0;
+  dsNgay.forEach(function (g) {
+    g.ds.forEach(function (r) {
+      if (r.ca_lam === 'ngay') cN++; else if (r.ca_lam === 'dem') cD++;
+    });
+  });
+  $('tom').textContent = chuTom(nhanNgay(), ngayHienThiHienTai, tong, daDon, cN, cD);
+  var h = '';
+  dsNgay.forEach(function (g) {
+    if (!g.ds.length) return;
+    h += dauCT(g);
+    xepUuTien(g.ds).forEach(function (r) { h += veHang(r); });
+  });
+  $('noi').innerHTML = h || '<div class="trong">' + (laDemQua(ngayXem) ? 'Đêm qua không có ai đi ca đêm.' : 'Ngày này chưa có ai trong danh sách.') + '</div>';
+  apDungLoc();
+  veThanhThu();
+}
+
+$('gui_le').addEventListener('click', function () { gui(false); });
+$('gui_gop').addEventListener('click', function () { gui(true); });
+
+// ============================================================
+// ỨNG DỤNG TRÊN MÀN HÌNH CHÍNH (bản 3.32)
+// ============================================================
+// Cài rồi thì mở bằng biểu tượng riêng, ngoài Zalo, nhớ đăng nhập như Chrome; khung trang nằm sẵn trong
+// máy (sw-danhsach.js) nên sóng nghẽn vẫn mở ra ngay. Đăng ký hỏng (trình duyệt cũ, trong Zalo, thiếu tệp)
+// thì trang vẫn chạy y như trước — đây là phần THÊM, không phần nào của trang phụ thuộc vào nó.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw-danhsach.js').catch(function () {});
+}
+// Chrome Android báo "cài được" thì mới hiện nút; iPhone cài bằng tay: Chia sẻ → Thêm vào MH chính.
+var loiMoiCai = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  loiMoiCai = e;
+  $('nut_cai').classList.remove('an');
+});
+$('nut_cai').addEventListener('click', function () {
+  if (!loiMoiCai) return;
+  loiMoiCai.prompt();
+  loiMoiCai.userChoice.then(function () { loiMoiCai = null; $('nut_cai').classList.add('an'); });
+});
+</script>
+</body>
+</html>
