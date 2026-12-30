@@ -1,0 +1,34 @@
+/* Đổi vỏ lớp nút cũ ở trang tuyển dụng cho hợp bộ dùng chung.
+   Chỉ đổi màu, cỡ, bo góc. Không đụng nút sửa, nút đỏ, chọn-v, chọn-x,
+   nút đang đang/chọn, và thanh vp-thanh. */
+
+.nut:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]),
+.nut-to:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]),
+button.vp-nut-chinh:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]) {
+  background: var(--c-chinh);
+  color: #fff;
+  min-height: 48px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+
+.nut.phu:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]),
+.nut.vien:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]),
+.nut-nho:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]) {
+  background: #fff;
+  border: 1px solid var(--c-vien);
+  color: var(--c-chinh);
+}
+
+.goi:not([class~="sua"]):not([class~="nut-do"]):not([class~="dang"]):not([class~="chon"]):not([class~="chon-v"]):not([class~="chon-x"]):not([class~="vp-thanh"]) {
+  background: var(--c-goi);
+  color: #fff;
+}
+
+/* Nút đang khoá: xám, chữ vẫn đọc được */
+.nut:disabled, .nut-to:disabled, .nut-nho:disabled, .goi:disabled, button.vp-nut-chinh:disabled {
+  background: var(--c-vien) !important;
+  border-color: var(--c-vien) !important;
+  color: var(--c-chu) !important;
+  opacity: 1;
+}

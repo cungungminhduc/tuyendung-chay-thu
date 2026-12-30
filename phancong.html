@@ -54,104 +54,119 @@
 -->
 <style>
   :root{
-    --nen:#f4f6f8; --the:#ffffff; --vien:#e6e9ed; --chu:#1f2933; --mo:#7b8794;
-    --xanh:#1f9d55; --xanh-nhat:#f2f9f4; --do:#c0392b; --do-nhat:#fdecea;
-    --vang-nhat:#fff8e6; --vang-vien:#f0dda0; --xam-nut:#eef1f4;
+    --vien:#cbd5e0; --mo:#4a5568; --xam-nut:#eef1f4; --vang-nhat:#fff4e0; --vang-vien:#f0dda0;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--nen);color:var(--chu);
-    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  .boc{max-width:560px;margin:0 auto;padding-bottom:26px}
+  body{margin:0;background:var(--c-nen);color:var(--c-chu);
+    font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+  .boc{max-width:760px;margin:0 auto;padding:0 0 28px}
   .an{display:none !important}
+  button,input,select{font-family:inherit}
 
-  .dinh{text-align:center;padding:20px 16px 8px}
-  .dinh b{font-size:17.5px}
-  .dinh .phu{font-size:13px;color:var(--mo);margin-top:3px}
+  .ve-chu{display:inline-flex;align-items:center;gap:7px;min-height:48px;margin:12px 16px 0;padding:8px 14px 8px 10px;border:1px solid var(--c-vien);
+    border-radius:10px;background:var(--c-the);color:var(--c-chinh);font-size:16px;font-weight:700;text-decoration:none}
+  .ve-chu-ic{font-size:22px;line-height:1}
 
-  .nut{display:block;width:calc(100% - 28px);margin:14px;padding:15px;border:0;border-radius:12px;
-    background:var(--xanh);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-  .nut.phu{background:var(--xam-nut);color:#3c4753}
-  .nut:disabled{opacity:.55}
+  .dinh{padding:14px 16px 4px}
+  .dinh h1{margin:0;font-size:22px;line-height:1.3}
+  .dinh .phu{font-size:16px;color:var(--c-phu);margin-top:4px}
+  .dau-man{padding:12px 16px 4px}
+  .dau-man .ve-chu{margin:0 0 10px}
+  .dau-man h1{margin:0;font-size:22px;line-height:1.3}
+  .dau-man .phu{font-size:16px;color:var(--c-phu);margin-top:4px}
+  .canh-tren{background:var(--c-loi);color:#fff;padding:12px 16px;font-size:16px;font-weight:700;text-align:center}
+  .nut-rong{display:flex;width:calc(100% - 32px);margin:14px 16px}
+  .nut-rong.phu{background:var(--c-the);border-color:var(--c-vien);color:var(--c-chinh)}
+
+  .nut{display:block;width:calc(100% - 32px);margin:14px 16px;padding:14px 16px;min-height:52px;border:1px solid var(--c-chinh);
+    border-radius:10px;background:var(--c-chinh);color:#fff;font-size:16px;font-weight:700;cursor:pointer;text-align:center}
+  .nut.phu{background:var(--c-the);border-color:var(--c-vien);color:var(--c-chinh);min-height:48px}
+  .nut:disabled{opacity:.65;cursor:not-allowed}
 
   .o{padding:0 16px}
-  .o input{width:100%;padding:13px 12px;font-size:16px;border:1px solid #d9dde2;
-    border-radius:10px;margin-top:6px;background:#fff}
-  /* Nút Hiện/Ẩn mật khẩu nằm trong ô — gõ trên điện thoại hay sai một chữ mà không biết sai đâu */
+  .o input{width:100%;padding:12px;font-size:16px;border:1px solid var(--c-vien);border-radius:10px;margin-top:4px;background:var(--c-the);color:var(--c-chu)}
   .mk-o{position:relative}
-  .mk-o input{padding-right:70px}
+  .mk-o{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+  .mk-o input{flex:1;min-width:0;padding-right:80px}
   .mk-o input::-ms-reveal{display:none}
-  .mk-hien{position:absolute;right:2px;top:6px;bottom:0;padding:0 14px;border:0;background:none;
-        font:inherit;font-size:14.5px;font-weight:600;color:#2d6cdf;cursor:pointer}
-  .nhan{font-size:13.5px;color:var(--mo);margin-top:14px}
-  .loi{margin:12px 16px 0;padding:10px 12px;border-radius:9px;background:var(--do-nhat);
-    color:#8a1c13;font-size:13.5px}
-  .mach{padding:4px 16px 18px;font-size:12.5px;color:var(--mo);line-height:1.55}
+  .mk-hien{position:absolute;right:2px;top:2px;bottom:2px;min-width:64px;padding:0 12px;border:0;border-radius:8px;background:transparent;
+    font:inherit;font-size:16px;font-weight:600;color:var(--c-chinh);cursor:pointer}
+  .mk-o .c-loi-o{flex:1 0 100%}
+  .nhan{font-size:16px;font-weight:600;color:var(--c-chu);margin-top:14px;display:block}
+  .loi{margin:12px 16px 0;padding:10px 12px;border-radius:10px;background:var(--c-loi-nen);
+    color:var(--c-loi);font-size:16px;line-height:1.5}
+  .loi a{color:var(--c-loi);font-weight:700}
+  .mach{padding:4px 16px 18px;font-size:16px;color:var(--c-phu);line-height:1.55}
+  .mach a{color:var(--c-chinh);font-weight:600}
 
-  .doi-ngay{display:flex;gap:8px;padding:0 14px}
-  .doi-ngay button{flex:1;padding:11px;border:1px solid var(--vien);background:#fff;border-radius:10px;
-    font-size:14.5px;font-weight:600;color:#3c4753;cursor:pointer}
-  .doi-ngay button.dang{background:var(--chu);border-color:var(--chu);color:#fff}
-  .tim{display:block;width:calc(100% - 28px);margin:10px 14px 0;padding:11px 12px;font-size:15px;
-    border:1px solid #d9dde2;border-radius:10px;background:#fff}
+  .doi-ngay{display:flex;gap:8px;padding:0 16px}
+  .doi-ngay button{flex:1;min-height:48px;padding:10px 8px;border:1px solid var(--c-vien);background:var(--c-the);border-radius:10px;
+    font-size:16px;font-weight:600;color:var(--c-chu);cursor:pointer}
+  .doi-ngay button.dang{background:var(--c-chinh-nhat);border-color:var(--c-chinh);color:var(--c-chinh-dam)}
+  .doi-ngay button.dang::before{content:'✓ '}
+  .tim{display:block;width:calc(100% - 32px);margin:10px 16px 0;min-height:48px;padding:11px 12px;font-size:16px;
+    border:1px solid var(--c-vien);border-radius:10px;background:var(--c-the);color:var(--c-chu)}
 
-  .the-ct{display:flex;align-items:center;gap:10px;margin:9px 14px 0;padding:13px 13px;
-    border-radius:12px;background:var(--the);border:1px solid var(--vien);cursor:pointer;width:calc(100% - 28px);
-    text-align:left;font-family:inherit;font-size:16px;color:var(--chu)}
+  #ct_noi{padding:0 16px}
+  .the-ct{display:flex;align-items:center;gap:12px;margin:8px 0 0;padding:12px 14px;min-height:64px;
+    border-radius:14px;background:var(--c-the);border:1px solid var(--c-vien);cursor:pointer;width:100%;
+    text-align:left;font-family:inherit;font-size:16px;color:var(--c-chu)}
+  .the-ct.chua{border-color:#e5c27a;background:#fffaf0}
   .the-ct .ten{flex:1;min-width:0}
-  .the-ct .ten b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .the-ct .ten span{display:block;font-size:12.5px;color:var(--mo);margin-top:2px}
-  .the-ct .so{flex:none;min-width:30px;height:30px;padding:0 9px;border-radius:15px;background:var(--xam-nut);
-    color:#3c4753;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .the-ct .so.co{background:var(--xanh);color:#fff}
-  .the-ct .mui{flex:none;color:#c3cad2;font-size:20px;line-height:1}
+  .the-ct .ten b{display:block;font-size:18px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .the-ct .ten span{display:block;font-size:16px;color:var(--c-phu);margin-top:2px}
+  .the-ct .ten span.canh-chu{color:var(--c-canh);font-weight:700}
+  .the-ct .so{flex:none;min-width:36px;height:36px;padding:0 8px;border-radius:18px;background:var(--c-nen);
+    color:var(--c-phu);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .the-ct .so.co{background:var(--c-xong);color:#fff}
+  .the-ct .mui{flex:none;color:var(--c-phu);font-size:22px;line-height:1}
 
-  .ng{display:flex;align-items:center;gap:11px;margin:8px 14px 0;padding:12px 13px;border-radius:12px;
-    background:var(--the);border:1px solid var(--vien);cursor:pointer;width:calc(100% - 28px);
-    text-align:left;font-family:inherit;color:var(--chu)}
-  .ng.chon{background:var(--xanh-nhat);border-color:#bfe0c9}
-  .ng.khoa{background:var(--vang-nhat);border-color:var(--vang-vien);cursor:default}
-  .ng .tick{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #cfd6dd;background:#fff;
-    display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;font-weight:700}
-  .ng.chon .tick{background:var(--xanh);border-color:var(--xanh)}
-  /* 3.30: người đón CA ĐÊM — nền tím nhạt, ô tích hình trăng. Luôn kèm chữ "Ca đêm", màu không là tín hiệu duy nhất. */
-  .ng.chon.dem{background:#f1effb;border-color:#cdc6ee}
-  .ng.chon.dem .tick{background:#5b4bb7;border-color:#5b4bb7;font-size:13px}
-  .ng.khoa .tick{background:#e5c97a;border-color:#e5c97a;font-size:13px}
+  .ng{display:flex;align-items:center;gap:12px;margin:8px 16px 0;padding:12px 13px;border-radius:14px;
+    background:var(--c-the);border:1px solid var(--c-vien);cursor:pointer;width:calc(100% - 32px);
+    text-align:left;font-family:inherit;color:var(--c-chu);min-height:58px}
+  .ng.chon{background:var(--c-chinh-nhat);border-color:var(--c-chinh)}
+  .ng.khoa{background:var(--c-canh-nen);border-color:#f0dda0;cursor:default}
+  .ng .tick{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--c-vien);background:var(--c-the);
+    display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:700}
+  .ng.chon .tick{background:var(--c-chinh);border-color:var(--c-chinh)}
+  .ng.chon.dem{background:#f1effb;border-color:#8b7bd8}
+  .ng.chon.dem .tick{background:#5b4bb7;border-color:#5b4bb7;font-size:16px}
+  .ng.khoa .tick{background:#e5c97a;border-color:#e5c97a;font-size:16px}
   .ng .ten{flex:1;min-width:0}
-  .ng .ten b{display:block;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ng .ten span{display:block;font-size:12.5px;color:var(--mo);margin-top:2px}
-  /* Phải viết đủ ".ng .ten b .canh" chứ không phải ".canh": luật ".ng .ten span" ở trên
-     có độ ưu tiên cao hơn nên sẽ biến nhãn thành display:block, kéo giãn hết chiều ngang
-     và đẩy xuống dòng riêng. */
-  .ng .ten b .canh{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:20px;
-    background:var(--do-nhat);color:#8a1c13;margin-left:5px;font-weight:600;vertical-align:1px}
+  .ng .ten b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ng .ten span{display:block;font-size:16px;color:var(--c-phu);margin-top:2px}
+  .ng .ten b .canh{display:inline-block;font-size:16px;padding:1px 7px;border-radius:20px;
+    background:var(--c-loi-nen);color:var(--c-loi);margin-left:5px;font-weight:600;vertical-align:1px}
 
-  .trong{margin:16px 14px;padding:16px;background:var(--the);border:1px solid var(--vien);
-    border-radius:12px;color:var(--mo);font-size:14px;text-align:center}
-  .nhac{margin:12px 14px 0;padding:11px 13px;border-radius:10px;background:var(--vang-nhat);
-    border:1px solid var(--vang-vien);color:#6b4e00;font-size:13px;line-height:1.55}
+  .trong{margin:16px 16px;padding:20px 16px;background:var(--c-the);border:1px solid var(--c-vien);
+    border-radius:14px;color:var(--c-phu);font-size:16px;text-align:center}
+  .nhac{margin:12px 16px 0;padding:12px 14px;border-radius:10px;background:var(--c-canh-nen);
+    border:1px solid #f0dda0;color:var(--c-canh);font-size:16px;line-height:1.5}
+  .nhac button{min-height:48px;margin:8px 0 0;padding:8px 14px;border:1px solid var(--c-vien);border-radius:10px;background:var(--c-the);
+    font:inherit;font-weight:600;color:var(--c-chinh);cursor:pointer}
+  .c-cach-lam{margin:12px 16px 0}
+  .cach-noi{font-size:16px;line-height:1.55;color:var(--c-chu)}
 
-  .thanh{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--vien);padding:10px 14px;
-    box-shadow:0 -3px 12px rgba(0,0,0,.06)}
-  .thanh .tt{font-size:13.5px;color:#3c4753}
-  .thanh button{width:100%;margin-top:8px;padding:13px;border:0;border-radius:10px;font-size:15px;
-    font-weight:700;cursor:pointer;background:var(--xanh);color:#fff}
-  .thanh button.phu{background:var(--xam-nut);color:#3c4753}
+  .thanh{position:sticky;bottom:0;z-index:5;background:var(--c-the);border-top:1px solid var(--c-vien);padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -3px 12px rgba(31,41,51,.08)}
+  .thanh .tt{font-size:16px;color:var(--c-chu);line-height:1.4}
+  .thanh button{width:100%;margin-top:8px;min-height:52px;padding:13px;border:1px solid var(--c-chinh);border-radius:10px;
+    font-size:16px;font-weight:700;cursor:pointer;background:var(--c-chinh);color:#fff}
+  .thanh button.phu{background:var(--c-the);border-color:var(--c-vien);color:var(--c-chinh);min-height:48px}
+  .thanh button:disabled{background:var(--c-vien);border-color:var(--c-vien);color:var(--c-chu);opacity:1}
 
-  .xong{margin:14px;padding:15px;border-radius:12px;background:var(--xanh-nhat);
-    border:1px solid #bfe0c9;font-size:14.5px;line-height:1.6}
-  .xong.xau{background:var(--do-nhat);border-color:#f0b3ae}
-  .xem-tin{margin:0 14px;padding:12px 13px;border-radius:10px;background:#fff;border:1px solid var(--vien);
-    font:12.5px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#3c4753}
-  /* 3.36: link về trang chủ · bảng cũ đang chờ bản mới thì mờ đi · dải "có thể đã có số mới" */
-  /* Dương 24/10/2026: nút quay lại phải nhìn ra ngay — biểu tượng to + chữ "Về Trang chủ" */
-  .ve-chu{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0 14px;padding:7px 14px 7px 10px;border:1px solid #c9d8f2;
-    border-radius:22px;background:#eef4fd;color:#1d5fbf;font-size:15px;font-weight:700;text-decoration:none}
-  .ve-chu-ic{font-size:22px;line-height:1}
+  .xong{margin:12px 16px 0;padding:14px 16px;border-radius:14px;background:var(--c-xong-nen);
+    border:1px solid #bfe0c9;font-size:16px;line-height:1.6;color:var(--c-chu)}
+  .xong b{color:var(--c-xong)}
+  .xong.xau{background:var(--c-loi-nen);border-color:#f0b3ae}
+  .xong.xau b{color:var(--c-loi)}
+  .xem-tin{margin:0 16px;padding:12px 13px;border-radius:10px;background:var(--c-the);border:1px solid var(--c-vien);
+    font:16px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:var(--c-chu)}
+  .ve-chu-ic{font-size:18px;line-height:1}
   .cu-mo{opacity:.55}
-  .nhac button{margin-left:6px;padding:4px 10px;border:1px solid #e0c98a;border-radius:7px;background:#fff;
-    font:inherit;font-weight:600;color:#6b4e00;cursor:pointer}
 </style>
+<link rel="stylesheet" href="chung.css">
+<link rel="stylesheet" href="chung-cu.css">
 <!-- 3.32: mở trong Zalo thì nhắc mở bằng Chrome (thiếu tệp thì trang vẫn chạy như cũ) -->
 <link rel="stylesheet" href="vanphong.css">
 <script src="ngoai-zalo.js"></script>
@@ -163,55 +178,54 @@
 <!-- ===== ĐĂNG NHẬP ===== -->
 <div id="man_dn">
   <div class="dinh">
-    <b>PHÂN CÔNG ĐÓN</b>
-    <div class="phu">Chốt ai phụ trách nhà máy nào — dùng mãi tới khi sửa lại</div>
+    <h1>Phân công đón</h1>
+    <div class="phu">Ai phụ trách nhà máy nào — lưu một lần, dùng tới khi sửa lại</div>
   </div>
   <div class="o">
-    <div class="nhan">Số căn cước của bạn (12 số)</div>
-    <input id="dn_cccd" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
-    <div class="nhan">Mật khẩu</div>
+    <label class="c-nhan" for="dn_cccd">Số căn cước của bạn (12 số)</label>
+    <input id="dn_cccd" class="c-o" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 số trên thẻ căn cước">
+    <label class="c-nhan" for="dn_mk">Mật khẩu</label>
     <div class="mk-o">
-      <input id="dn_mk" type="password" autocomplete="current-password" placeholder="Mật khẩu được cấp">
+      <input id="dn_mk" type="password" class="c-o" autocomplete="current-password" placeholder="Mật khẩu được cấp">
       <button type="button" class="mk-hien" id="nut_hien_mk" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
     </div>
   </div>
-  <div class="loi an" id="dn_loi"></div>
-  <button type="button" class="nut" id="nut_dn">Đăng nhập</button>
+  <div class="loi an" id="dn_loi" role="alert"></div>
+  <button type="button" class="c-nut nut-rong" id="nut_dn">Đăng nhập</button>
   <div class="mach">
-    Trang này chỉ dành cho <b>trưởng nhóm</b> và <b>quản trị</b>. Dùng đúng số căn cước và
+    Trang này dành cho <b>trưởng nhóm</b> và <b>quản trị</b>. Dùng đúng số căn cước và
     mật khẩu như trang danh sách gọi — không phải mật khẩu riêng.<br><br>
     Trưởng nhóm chỉ phân công được <b>công ty và nhân viên trong nhóm mình</b>.<br><br>
-    Xem danh sách để gọi thì mở <a href="danhsach.html">tại đây</a>.
-    Quét thẻ để đón thì mở <a href="doncong.html">tại đây</a>.
+    <a href="danhsach.html">Mở danh sách gọi</a> · <a href="doncong.html">Mở trang quét thẻ đón</a>
   </div>
 </div>
 
 <!-- ===== DANH SÁCH CÔNG TY ===== -->
 <div id="man_ct" class="an">
-  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
-  <div class="dinh">
-    <b>PHÂN CÔNG ĐÓN</b>
+  <div class="dau-man">
+    <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
+    <h1>Phân công đón</h1>
     <div class="phu" id="ct_tom">—</div>
   </div>
   <div class="nhac an" id="dai_moi">Bảng trên màn hình đã hơn 2 phút, có thể đã có thay đổi.
-    Chỗ bạn đang chọn dở vẫn giữ nguyên tới khi bấm Làm mới.<button type="button" id="nut_lam_moi_pc">Làm mới</button></div>
+    Chỗ bạn đang chọn dở vẫn giữ nguyên tới khi bấm Làm mới.<br><button type="button" id="nut_lam_moi_pc">🔄 Làm mới</button></div>
   <div class="doi-ngay">
     <button type="button" id="ng_mai">Ngày mai</button>
     <button type="button" id="ng_nay">Hôm nay</button>
   </div>
   <input id="ct_tim" class="tim an" placeholder="Gõ tên nhà máy để lọc nhanh — không cần dấu" autocomplete="off">
-  <div id="ct_noi"></div>
+  <div id="ct_noi" class="ds-ct"></div>
+  <button type="button" class="c-nut phu nut-rong" id="nut_thoat">Đăng xuất</button>
   <div class="thanh an" id="ct_thanh">
     <div class="tt" id="ct_tt">—</div>
-    <button type="button" id="nut_chot">✅ Chốt phân công</button>
+    <button type="button" id="nut_chot">Lưu phân công</button>
   </div>
-  <button type="button" class="nut phu" id="nut_thoat">Đăng xuất</button>
 </div>
 
 <!-- ===== TÍCH NGƯỜI CHO MỘT CÔNG TY ===== -->
 <div id="man_ng" class="an">
   <div class="dinh">
-    <b id="ng_ten">—</b>
+    <h1 id="ng_ten">—</h1>
     <div class="phu" id="ng_tom">—</div>
   </div>
   <input id="ng_tim" class="tim" placeholder="Gõ tên để lọc nhanh — không cần dấu" autocomplete="off">
@@ -227,11 +241,11 @@
 <!-- ===== KẾT QUẢ ===== -->
 <div id="man_xong" class="an">
   <div class="dinh">
-    <b>ĐÃ CHỐT</b>
+    <h1>Đã lưu phân công</h1>
     <div class="phu" id="xong_phu">—</div>
   </div>
   <div id="xong_noi"></div>
-  <button type="button" class="nut phu" id="nut_lai">Quay lại bảng phân công</button>
+  <button type="button" class="c-nut nut-rong" id="nut_lai">Quay lại bảng phân công</button>
 </div>
 
 </div>
@@ -240,6 +254,7 @@
 <script src="goi-may-chu.js"></script>
 <!-- 3.36: gói đầu của trang chủ + bản nhớ. Thiếu tệp thì trang chạy y như 3.35 (tự lấy bảng). -->
 <script src="goi-dau.js"></script>
+<script src="chung.js"></script>
 <!-- 3.64.1: thanh menu trên cùng như trang chủ (thanh-menu.js tự chèn; thiếu tệp thì trang như cũ) -->
 <!-- 3.66.1: địa chỉ hộp thông báo, để chuông 🔔 ở góc phải có số (thiếu tệp thì chuông ẩn, trang như cũ) -->
 <script src="trungtam-cau-hinh.js"></script>
@@ -251,16 +266,15 @@
 if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
   window.URL_API = window.URL_API || '';
   window.TOKEN_API = window.TOKEN_API || '';
-  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;' +
-    'font-weight:bold;text-align:center">Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js ' +
-    '(chưa tải lên, mạng chập, hoặc chưa điền URL_API).<br>Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+  document.body.insertAdjacentHTML('afterbegin', '<div class="canh-tren">' +
+    'Trang chưa nối được hệ thống. Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
 }
 // Bản 3.27: goi-may-chu.js lo hết giờ + thử lại + phân loại lỗi. Thiếu tệp thì trang VẪN chạy bằng
 // cách gọi cũ (goiAPI tự lùi), nhưng phải nói ra — không thì lại "mất mạng" mà không ai biết vì sao.
 if (typeof goiMayChu_ !== 'function') {
-  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#e65100;color:#fff;padding:10px;' +
-    'text-align:center">Thiếu tệp goi-may-chu.js — trang vẫn dùng được nhưng dễ báo lỗi mạng khi máy chủ chậm. ' +
-    'Báo quản trị.</div>');
+  // tệp goi-may-chu.js
+  document.body.insertAdjacentHTML('afterbegin', '<div class="canh-tren">' +
+    'Trang thiếu một phần nối — vẫn dùng được nhưng dễ báo lỗi mạng. Báo quản trị.</div>');
 }
 // ==========================================================================================
 
@@ -287,7 +301,7 @@ function goiAPI(body) {
       if (kq && kq.ma === 'HET_PHIEN') {
         dangXemTruoc = false;
         if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: gói trang chủ + bản nhớ bảng
-        datPhien(''); veManDangNhap('Phiên đăng nhập đã hết. Xin đăng nhập lại.');
+        datPhien(''); veManDangNhap('Lần đăng nhập đã hết. Xin đăng nhập lại.');
       }
       return kq;
     });
@@ -296,6 +310,11 @@ function goiAPI(body) {
 function thoat(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function loiDeHieu_(s) {
+  s = String(s == null ? '' : s);
+  if (/ten_tuyen|NGUOI_DON/.test(s)) return 'Tài khoản chưa được mở phần này: quản trị chưa khai tên tuyển của bạn. Nhờ quản trị điền tên bạn giúp.';
+  return s.replace(/\btab\b/gi, 'mục').replace(/\bcột\b/gi, 'ô').replace(/Sheet/g, 'hệ thống');
 }
 function hien(el) {
   ['man_dn', 'man_ct', 'man_ng', 'man_xong'].forEach(function (i) { $(i).classList.add('an'); });
@@ -334,6 +353,9 @@ function veManDangNhap(loi) {
   if (loi) { $('dn_loi').textContent = loi; $('dn_loi').classList.remove('an'); }
   else { $('dn_loi').classList.add('an'); }
   $('dn_mk').value = '';
+  if (typeof Chung !== 'undefined' && Chung.loi) {
+    Chung.loi($('dn_cccd'), ''); Chung.loi($('dn_mk'), '');
+  }
   hienMatKhau(false);   // máy hay dùng chung — quay lại màn đăng nhập thì ẩn mật khẩu
   hien('man_dn');
 }
@@ -343,16 +365,12 @@ function vaoTrong(kq) {
   // nằm ở MÁY CHỦ: pc_bang và pc_luu đều tự kiểm vai trò, sửa mã trang này không lách được.
   if (!kq.phan_cong_duoc) {
     datPhien('');
-    // Nói thẳng ô vai_tro đang ghi gì. Trước đây chỉ báo "bạn là nhân viên đón", trong khi
-    // người ta VỪA điền chức vụ xong — nghe như hệ thống hỏng, không ai biết đi sửa ở đâu.
     veManDangNhap(kq.vai_tro_go_nham
-      ? 'Ô "vai_tro" của bạn trong bảng tính đang ghi "' + kq.vai_tro_go_nham + '", '
-        + 'hệ thống không hiểu là chức vụ nào nên vẫn xếp bạn là nhân viên đón. '
-        + 'Ô đó chỉ nhận đúng hai giá trị: truong_nhom hoặc quan_tri. Báo quản trị sửa lại.'
+      ? 'Chức vụ của bạn đang ghi "' + kq.vai_tro_go_nham + '" nên hệ thống không nhận ra bạn là '
+        + 'trưởng nhóm hay quản trị. Báo quản trị sửa lại chức vụ cho bạn.'
       : 'Tài khoản này là ' + (kq.ten_chuc_vu || 'nhân viên đón')
         + ' nên không mở được trang phân công — chỉ trưởng nhóm và quản trị mới vào được. '
-        + 'Nếu bạn cần được phân công, báo quản trị điền "truong_nhom" vào ô vai_tro của bạn. '
-        + 'Còn nếu bạn chỉ cần xem danh sách để gọi thì mở trang danh sách.');
+        + 'Nếu bạn cần được phân công, báo quản trị. Còn nếu bạn chỉ cần xem danh sách để gọi thì mở trang danh sách.');
     return;
   }
   taiKhoan = { ten_nguoi: kq.ten_nguoi || '', chuc_vu: kq.chuc_vu || '',
@@ -365,8 +383,16 @@ function vaoTrong(kq) {
 $('nut_dn').addEventListener('click', function () {
   var cccd = ($('dn_cccd').value || '').replace(/\D/g, '');
   var mk = $('dn_mk').value || '';
-  if (cccd.length !== 12) { baoLoi('Số căn cước phải đủ 12 chữ số.'); return; }
-  if (!mk) { baoLoi('Chưa nhập mật khẩu.'); return; }
+  var sai = false;
+  if (cccd.length !== 12) {
+    if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_cccd'), 'Số căn cước phải đủ 12 chữ số' + (cccd.length ? ' (đang có ' + cccd.length + ').' : '.'));
+    sai = true;
+  } else if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_cccd'), '');
+  if (!mk) {
+    if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_mk'), 'Chưa nhập mật khẩu.');
+    sai = true;
+  } else if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_mk'), '');
+  if (sai) return;
   var n = this; n.disabled = true; n.textContent = 'Đang kiểm tra…';
   $('dn_loi').classList.add('an');
   bangLayTruoc = null;   // bảng lấy sẵn lúc mở trang (nếu còn) thuộc vé cũ
@@ -379,10 +405,12 @@ $('nut_dn').addEventListener('click', function () {
       }
       baoLoi((kq && kq.loi) || 'Không đăng nhập được.');
     })
-    .catch(function () { baoLoi('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.'); })
+    .catch(function () { baoLoi('Không kết nối được hệ thống. Kiểm tra mạng rồi thử lại.'); })
     .then(function () { n.disabled = false; n.textContent = 'Đăng nhập'; });
 });
-function baoLoi(t) { $('dn_loi').textContent = t; $('dn_loi').classList.remove('an'); }
+function baoLoi(t) { $('dn_loi').textContent = loiDeHieu_(t); $('dn_loi').classList.remove('an'); }
+$('dn_cccd').addEventListener('input', function () { if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi(this, ''); });
+$('dn_mk').addEventListener('input', function () { if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi(this, ''); });
 $('dn_mk').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('nut_dn').click(); });
 
 // Nút Hiện/Ẩn mật khẩu (21/10/2026)
@@ -396,10 +424,17 @@ function hienMatKhau(bat) {
 $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
 
 $('nut_thoat').addEventListener('click', function () {
-  if (!confirm('Đăng xuất khỏi máy này?')) return;
-  if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36
-  datPhien('');
-  veManDangNhap('');
+  Chung.hoi({
+    tieu: 'Đăng xuất khỏi máy này?',
+    noi: 'Các trang khác trên máy này cũng sẽ phải đăng nhập lại.',
+    lam: 'Đăng xuất',
+    thoi: 'Thôi'
+  }).then(function (dongY) {
+    if (!dongY) return;
+    if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36
+    datPhien('');
+    veManDangNhap('');
+  });
 });
 
 // Mở trang: còn vé thì vào thẳng, không bắt gõ lại mật khẩu mỗi chiều.
@@ -429,7 +464,7 @@ function khoiDong() {
       if (kq && kq.ok) { dangXemTruoc = false; vaoTrong(kq); return; }
       bangLayTruoc = null;
       if (kq && kq.ma === 'HET_PHIEN') return;   // goiAPI đã xoá vé và về màn đăng nhập
-      baoLoiVao((kq && kq.loi) || 'Máy chủ chưa trả lời được.');
+      baoLoiVao((kq && kq.loi) || 'Hệ thống chưa trả lời được.');
     }, function (e) { bangLayTruoc = null; baoLoiVao(e.message); })
     .then(function () { nut.disabled = false; nut.textContent = 'Đăng nhập'; });
 }
@@ -438,8 +473,8 @@ function khoiDong() {
 function baoLoiVao(cau) {
   var o = dangXemTruoc ? $('ct_tom') : $('dn_loi');
   o.innerHTML = (dangXemTruoc ? 'Chưa xác nhận được đăng nhập: ' : '') + thoat(cau) +
-    (dangXemTruoc ? ' Đang xem bảng lúc ' + thoat(gioXemTruoc()) + ', chưa chốt được — '
-                  : ' Phiên đăng nhập vẫn còn — ') + '<a href="#" id="thu_lai_vao">Thử lại</a>';
+    (dangXemTruoc ? ' Đang xem bảng lúc ' + thoat(gioXemTruoc()) + ', chưa lưu được — '
+                  : ' Lần đăng nhập vẫn còn — ') + '<a href="#" id="thu_lai_vao">Thử lại</a>';
   o.classList.remove('an');
   $('thu_lai_vao').addEventListener('click', function (e) { e.preventDefault(); khoiDong(); });
   if (!dangXemTruoc) hien('man_dn');
@@ -496,6 +531,7 @@ var anHan = 1, ctDangMo = null, laQuanTri = false, nhomToi = [];
 
 var lucSoPC = 0;       // 3.36: mốc của bảng đang trên màn hình — quay lại trang quá 2 phút thì lấy lại
 var dangTaiPC = false;
+var chuaKhaiNhom = null;   // máy chủ cho biết lần lưu trước có gửi tin vào nhóm hay không
 
 function moNgay(ngay) {
   ngayXem = ngay;
@@ -535,8 +571,8 @@ function moNgay(ngay) {
       $('nut_chot').disabled = false;
     })
     .catch(function () {
-      $('ct_tom').textContent = cu ? 'Không nối được máy chủ — đang xem bảng lúc ' + gioLuc_(cu.luc) + ', chưa chốt được.'
-                                   : 'Không nối được máy chủ.';
+      $('ct_tom').textContent = cu ? 'Không kết nối được hệ thống — đang xem bảng lúc ' + gioLuc_(cu.luc) + ', chưa lưu được.'
+                                   : 'Không kết nối được hệ thống.';
     })
     .then(function () { dangTaiPC = false; });
 }
@@ -549,6 +585,7 @@ function apBang(kq, ngay) {
   anHan = Number(kq.an_han_ngay || 1);
   laQuanTri = !!kq.la_quan_tri;
   nhomToi = kq.ds_nhom || [];
+  if (typeof kq.chua_khai_nhom !== 'undefined') chuaKhaiNhom = !!kq.chua_khai_nhom;
   tenTheoKhoa = {};
   danhBa.forEach(function (o) { tenTheoKhoa[o.khoa] = o; });
   banDau = {}; chon = {}; banDauDem = {}; chonDem = {};
@@ -580,8 +617,16 @@ function khiQuayLai() {
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') khiQuayLai(); });
 window.addEventListener('pageshow', function (e) { if (e.persisted) khiQuayLai(); });
 $('nut_lam_moi_pc').addEventListener('click', function () {
-  if (coThayDoiChuaChot() && !confirm('Làm mới sẽ bỏ những chỗ bạn vừa chọn mà chưa chốt. Làm mới?')) return;
-  moNgay(ngayXem);
+  var d = tinhDoi(), so = d.them.length + d.bot.length + d.doi_ca;
+  if (!so) { moNgay(ngayXem); return; }
+  Chung.hoi({
+    tieu: 'Bỏ ' + so + ' chỗ vừa chọn?',
+    noi: 'Bảng phân công sẽ được lấy lại từ đầu.',
+    lam: 'Bỏ và lấy bảng mới',
+    thoi: 'Thôi'
+  }).then(function (dongY) {
+    if (dongY) moNgay(ngayXem);
+  });
 });
 
 $('ng_mai').addEventListener('click', function () { if (ngayXem !== ngayCong(1)) moNgay(ngayCong(1)); });
@@ -595,7 +640,7 @@ function veCongTy() {
   if (!congTy.length) {
     $('ct_tim').classList.add('an');
     $('ct_noi').innerHTML = '<div class="trong">Bạn chưa được phân phạm vi công ty nào, '
-      + 'nên chưa có gì để chốt. Báo người phụ trách khai thêm cho bạn.</div>';
+      + 'nên chưa có gì để lưu. Báo người phụ trách khai thêm cho bạn.</div>';
     return;
   }
   // Ô lọc chỉ hiện khi danh sách đủ dài để phải cuộn. Vài nhà máy mà bày thêm một ô nhập
@@ -603,18 +648,29 @@ function veCongTy() {
   $('ct_tim').classList.toggle('an', congTy.length <= 6);
 
   var cum = congTy.length > 6 ? ($('ct_tim').value || '') : '';
-  var h = '', hienRa = 0;
-  congTy.forEach(function (c) {
+  var dsVe = congTy.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) {
     // Lọc theo TÊN nhà máy, MÃ nhà máy, và cả MÃ NHÓM — quản trị nhìn nhiều nhóm cùng lúc
     // thì gõ "bg1" ra đúng cụm của nhóm đó là nhanh nhất.
-    if (!khop(c.ten_cong_ty + ' ' + c.ma_ct + ' ' + (c.nhom || ''), cum)) return;
+    return khop(x.c.ten_cong_ty + ' ' + x.c.ma_ct + ' ' + (x.c.nhom || ''), cum);
+  });
+  // Nhà máy chưa có người đón lên trên để không bị bỏ quên; trong cùng nhóm vẫn A→Z như máy chủ trả.
+  dsVe.sort(function (a, b) {
+    var chuaA = soChon(a.c.ma_ct) + soCoDinh(a.c.ma_ct) === 0 ? 0 : 1;
+    var chuaB = soChon(b.c.ma_ct) + soCoDinh(b.c.ma_ct) === 0 ? 0 : 1;
+    return chuaA - chuaB || a.i - b.i;
+  });
+  var h = '', hienRa = 0;
+  dsVe.forEach(function (x) {
+    var c = x.c;
     hienRa++;
-    var n = soChon(c.ma_ct), cd = soCoDinh(c.ma_ct);
-    var phu = (n ? n + ' người được phân' + (soDem(c.ma_ct) ? ' (' + soDem(c.ma_ct) + ' ca đêm)' : '') : 'chưa phân ai')
-      + (cd ? ' · ' + cd + ' người cố định' : '');
-    h += '<button type="button" class="the-ct" data-ct="' + thoat(c.ma_ct) + '">'
-      +   '<span class="so' + (n ? ' co' : '') + '">' + n + '</span>'
+    var n = soChon(c.ma_ct), cd = soCoDinh(c.ma_ct), chua = n === 0 && cd === 0, nTong = n + cd;
+    var phu = (n ? n + ' người được phân' + (soDem(c.ma_ct) ? ' (' + soDem(c.ma_ct) + ' ca đêm)' : '') : '')
+      + (cd ? (n ? ' · ' : '') + cd + ' người cố định' : '')
+      + (chua ? 'chưa phân ai' : '');
+    h += '<button type="button" class="the-ct' + (chua ? ' chua' : '') + '" data-ct="' + thoat(c.ma_ct) + '">'
+      +   '<span class="so' + (nTong ? ' co' : '') + '">' + nTong + '</span>'
       +   '<span class="ten"><b>' + thoat(c.ten_cong_ty) + '</b>'
+      +     (chua ? '<span class="canh-chu">⚠ Chưa có người đón</span>' : '')
       +     '<span>' + (c.loai === 'chinh_thuc' ? 'chính thức' : 'thời vụ')
       +       (laQuanTri && c.nhom ? ' · nhóm ' + thoat(c.nhom.toUpperCase()) : '')
       +       ' · ' + phu + '</span></span>'
@@ -624,17 +680,12 @@ function veCongTy() {
   if (!hienRa) {
     h = '<div class="trong">Không có nhà máy nào khớp "' + thoat(cum) + '".</div>';
   }
-  h += '<div class="nhac">'
-    + (laQuanTri ? 'Bạn là <b>quản trị</b> nên thấy mọi nhóm.'
-                 : 'Bạn chỉ phân công được <b>công ty và nhân viên trong nhóm của mình</b>. '
-                   + 'Thiếu ai hoặc thiếu công ty nào thì báo quản trị xếp nhóm cho họ.') + '<br>'
-    + (congTy.length > 1 ? 'Danh sách nhà máy xếp <b>A→Z theo tên</b>.<br>' : '')
-    + 'Người <b>cố định</b> (nền vàng) do quản trị khai trong bảng tính, '
-    + 'trang này không gỡ được — cứ để yên.<br>'
-    + 'Bảng này là <b>thường trực</b>: chốt một lần rồi dùng mãi. '
-    + 'Chỉ mở trang này khi <b>có thay đổi</b>.<br>'
-    + 'Bỏ tích một người thì quyền của họ <b>không mất ngay</b>: còn dùng được tới hết '
-    + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ', đủ để họ báo nốt việc đang làm dở.</div>';
+  h += '<details class="c-cach-lam"><summary>Cách làm?</summary><div class="cach-noi">'
+    + (laQuanTri ? 'Bạn là <b>quản trị</b> nên thấy mọi nhóm.' : 'Bạn chỉ phân công được <b>công ty và nhân viên trong nhóm của mình</b>.')
+    + ' Chạm tên nhà máy để chọn người đón. Người <b>cố định</b> (nền vàng) do quản trị khai sẵn, trang này không gỡ được.'
+    + ' Bảng này dùng mãi tới khi bạn sửa lại.'
+    + ' Bỏ chọn một người thì họ còn xem danh sách tới hết ' + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + '.'
+    + '</div></details>';
   $('ct_noi').innerHTML = h;
   Array.prototype.forEach.call($('ct_noi').querySelectorAll('.the-ct'), function (b) {
     b.addEventListener('click', function () { moCongTy(b.getAttribute('data-ct')); });
@@ -663,9 +714,9 @@ function capNhatThanh() {
   congTy.forEach(function (c) { tong += soChon(c.ma_ct); });
   $('ct_thanh').classList.remove('an');
   if (!d.them.length && !d.bot.length && !d.doi_ca) {
-    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> lượt phân công · chưa sửa gì so với bảng đang có';
+    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> người được phân công · chưa sửa gì so với bảng đang có';
   } else {
-    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> lượt phân công · '
+    $('ct_tt').innerHTML = 'Tổng <b>' + tong + '</b> người được phân công · '
       + (d.them.length ? '<b>+' + d.them.length + '</b> thêm ' : '')
       + (d.bot.length ? '<b>−' + d.bot.length + '</b> bỏ ' : '')
       + (d.doi_ca ? '<b>' + d.doi_ca + '</b> đổi ca' : '');
@@ -722,7 +773,7 @@ function veNguoi() {
   });
   if (!hienRa) {
     h = '<div class="trong">' + (cum ? 'Không có ai khớp "' + thoat(cum) + '".'
-      : 'Chưa khai ai vào danh bạ người đón. Báo người phụ trách thêm vào bảng tính.') + '</div>';
+      : 'Chưa khai ai vào danh bạ người đón. Báo người phụ trách thêm vào.') + '</div>';
   }
   $('ng_noi').innerHTML = h;
   Array.prototype.forEach.call($('ng_noi').querySelectorAll('.ng:not([disabled])'), function (b) {
@@ -746,38 +797,73 @@ $('ct_tim').addEventListener('input', veCongTy);
 $('nut_ve').addEventListener('click', function () { hien('man_ct'); veCongTy(); });
 
 // ------------------------------------------------------------
-// Chốt
+// Lưu phân công
 // ------------------------------------------------------------
-$('nut_chot').addEventListener('click', function () {
-  var d = tinhDoi();
-  if (d.bot.length) {
-    var ds = d.bot.slice(0, 6).map(function (x) {
-      return '· ' + ((tenTheoKhoa[x.khoa] || {}).ten_nguoi || 'người này') + ' — ' + x.ten_cong_ty;
-    }).join('\n');
-    if (d.bot.length > 6) ds += '\n· … và ' + (d.bot.length - 6) + ' người nữa';
-    if (!confirm('Những người sau sẽ THÔI phụ trách:\n\n' + ds
-      + '\n\nHọ vẫn xem được danh sách tới hết '
-      + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ' rồi mới mất quyền.'
-      + '\n\nNhững người còn lại giữ quyền vô thời hạn tới khi bạn sửa lại.\n\nĐồng ý chốt?')) return;
+var dangLuuPC = false;
+function nhanNutLuu() {
+  return chuaKhaiNhom === true ? '💾 Lưu phân công' : '📤 Lưu và báo nhóm';
+}
+function luuPhanCong(goi, ngay) {
+  if (dangLuuPC) return;
+  dangLuuPC = true;
+  var nut = $('nut_chot');
+  var traLai = (typeof Chung !== 'undefined' && Chung.dang) ? Chung.dang(nut, 'Đang lưu…') : null;
+  if (!traLai) {
+    nut.disabled = true; nut.textContent = 'Đang lưu…';
+    traLai = function () { nut.disabled = false; nut.textContent = 'Lưu phân công'; };
   }
-
-  var goi = congTy.map(function (c) {
-    // ds = mọi người được phân (cả ca đêm) — máy chủ cũ chỉ đọc ds nên vẫn cấp đúng quyền.
-    return { ma_ct: c.ma_ct, ds: Object.keys(chon[c.ma_ct] || {}), ds_dem: Object.keys(chonDem[c.ma_ct] || {}) };
-  });
-  var n = this; n.disabled = true; n.textContent = 'Đang chốt…';
-  goiAPI({ token: TOKEN_API, hanh_dong: 'pc_luu', ngay: ngayXem, phan_cong: goi })
+  var xong = function () { dangLuuPC = false; traLai(); };
+  goiAPI({ token: TOKEN_API, hanh_dong: 'pc_luu', ngay: ngay, phan_cong: goi })
     .then(function (kq) {
-      if (!kq) return;
-      if (!kq.ok) { alert(kq.loi || 'Không chốt được.'); return; }
+      xong();
+      if (!kq || kq.ma === 'HET_PHIEN') return;
+      if (!kq.ok) {
+        Chung.bienLai({ cau: 'Chưa lưu được phân công', dong: [loiDeHieu_(kq.loi) || 'Hệ thống không nhận.'], loi: true });
+        return;
+      }
+      chuaKhaiNhom = !!kq.chua_khai_nhom;
       // 3.36 chốt 2: gói trang chủ giữ bảng TRƯỚC lần chốt này → bỏ, mở lại không thấy như chưa chốt.
       if (typeof boMucGoi_ === 'function') boMucGoi_('phan_cong');
       // Bản nhớ bảng cũng là bảng trước khi chốt: bấm "Quay lại bảng" ngay sau đây không được bày lại nó.
       if (typeof xoaBanNho_ === 'function') xoaBanNho_(KHOA_NHO_PHAN_CONG);
       veKetQua(kq);
     })
-    .catch(function () { alert('Không nối được máy chủ. Bảng chưa được chốt, thử lại khi có mạng.'); })
-    .then(function () { n.disabled = false; n.textContent = '✅ Chốt phân công'; });
+    .catch(function () {
+      xong();
+      Chung.bienLai({
+        cau: 'Chưa lưu được phân công',
+        dong: ['Mạng yếu, chưa lưu được. Việc bạn chọn vẫn còn.'],
+        loi: true,
+        nut: [{ chu: '🔄 Thử lại', lam: function () { luuPhanCong(goi, ngay); } }]
+      });
+    });
+}
+
+$('nut_chot').addEventListener('click', function () {
+  var d = tinhDoi();
+  var goi = congTy.map(function (c) {
+    // ds = mọi người được phân (cả ca đêm) — máy chủ cũ chỉ đọc ds nên vẫn cấp đúng quyền.
+    return { ma_ct: c.ma_ct, ds: Object.keys(chon[c.ma_ct] || {}), ds_dem: Object.keys(chonDem[c.ma_ct] || {}) };
+  });
+  if (d.bot.length) {
+    var tenDs = d.bot.map(function (x) {
+      return ((tenTheoKhoa[x.khoa] || {}).ten_nguoi || 'người này') + ', ' + x.ten_cong_ty;
+    });
+    var muc = tenDs.slice(0, 5);
+    if (tenDs.length > 5) muc.push('… và ' + (tenDs.length - 5) + ' người nữa');
+    var laMai = ngayXem === ngayCong(1);
+    Chung.hoi({
+      tieu: 'Lưu phân công ' + (laMai ? 'ngày mai' : 'hôm nay') + '?',
+      ds: { cau: tenDs.length + ' người thôi phụ trách:', muc: muc },
+      canh: 'Họ còn xem được danh sách tới hết ' + (anHan === 1 ? 'ngày mai' : anHan + ' ngày nữa') + ', rồi mới mất quyền.',
+      lam: nhanNutLuu(),
+      thoi: 'Thôi'
+    }).then(function (dongY) {
+      if (dongY) luuPhanCong(goi, ngayXem);
+    });
+    return;
+  }
+  luuPhanCong(goi, ngayXem);
 });
 
 function veKetQua(kq) {
@@ -802,9 +888,9 @@ function veKetQua(kq) {
   }
   if (kq.nguoi_ngoai_nhom) {
     h += '<div class="xong xau"><b>Bỏ qua ' + kq.nguoi_ngoai_nhom
-      + ' lượt tích người ngoài nhóm của bạn.</b><br>'
+      + ' người ngoài nhóm của bạn.</b><br>'
       + 'Chỉ phân công được người cùng nhóm. Nếu đúng là người của bạn thì báo quản trị '
-      + 'xếp họ vào nhóm trong bảng tính.</div>';
+      + 'xếp họ vào nhóm.</div>';
   }
   if (kq.ngoai_pham && kq.ngoai_pham.length) {
     h += '<div class="xong xau"><b>Bỏ qua ' + kq.ngoai_pham.length + ' công ty ngoài phạm vi của bạn:</b><br>'

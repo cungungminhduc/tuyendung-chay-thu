@@ -29,8 +29,13 @@
                  ['nn', 'NN', 'Nghỉ ngang'], ['cv', 'CV', 'Chờ việc'], ['cg', 'CG', 'Cắt giảm'], ['tsa', 'TSA', 'Tổng suất ăn']];
   var CACH_SUA_O_NGAY = 'Chỉ ghi số giờ, hoặc một trong: ' + KY_HIEU.join(', ') + '.';
 
-  function timTrangCC(cacTrang, chan) {
+  function timTrangCC(cacTrang, chan, kiemTra) {
     var ten = Object.keys(cacTrang).filter(function (t) { return chuanChu(t).indexOf('cham cong') >= 0; });
+    // 2.21.0: file quản lý hay đặt tên trang theo công ty ("EXWIN") → không có trang tên "Chấm công" thì nhận trang có cả cột CCCD nhà máy lẫn Tổng giờ công
+    if (!ten.length && kiemTra) ten = Object.keys(cacTrang).filter(function (t) {
+      var co = function (chu) { for (var r = 1; r <= 12; r++) if (K.timCot(cacTrang[t] || [], [r], K.baoGom(chu))) return true; return false; };
+      return co('cccd nha may') && co('tong gio cong');
+    });
     if (ten.length > 1) {
       ten = ten.filter(function (t) {
         for (var r = 1; r <= 12; r++) if (K.timCot(cacTrang[t] || [], [r], K.baoGom('cccd nha may'))) return true;
@@ -50,21 +55,25 @@
     function bao(trang, oTen, cau) { canhBao.push({ trang: trang, o: oTen, loi: cau }); }
     var kq = { ok: false, loi: loi, canh_bao: canhBao, nguoi: [], thong_tin: {} };
 
-    var t = timTrangCC(cacTrang, chan);
+    var t = timTrangCC(cacTrang, chan, tuyChon.kiem_tra === true);
     if (!t) return kq;
     var cc = cacTrang[t] || [];
     var bc = K.boCucChamCong(cc, t, chan);
     if (loi.length) return kq;
     var dongTD = bc.dong_ngay - 1, ba = [dongTD - 1, dongTD, dongTD + 1];
     var dang = K.timCot(cc, [dongTD, dongTD + 1], K.dungChu('gio ca'), 1, bc.cot_ngay - 1) ? 'B' : 'A';
+    if (dang === 'A' && tuyChon.kiem_tra) for (var rd = bc.dau; rd <= cc.length; rd++) {   // không có cột "Giờ ca" mà mã ca chia khung giờ đêm → vẫn là dạng B
+      if (/^CD\d/i.test(String(o(cc, rd, bc.ca) || '').trim())) { dang = 'B'; break; }
+    }
     bc.vao = K.timCot(cc, [dongTD, dongTD + 1], K.baoGom('ngay vao'));
-    if (!bc.vao) chan(t, '', 'Không thấy cột "NGÀY VÀO".', 'Giữ nguyên chữ tiêu đề các cột trên trang chấm công.');
+    // 2.21.0: tuyChon.kiem_tra = bảng công chỉ để công nhân kiểm tra giờ → thiếu ngày vào, thiếu cột đếm nghỉ vẫn nhận (chỉ tính lương mới cần)
+    if (!bc.vao && !tuyChon.kiem_tra) chan(t, '', 'Không thấy cột "NGÀY VÀO".', 'Giữ nguyên chữ tiêu đề các cột trên trang chấm công.');
     var dem = COT_DEM.map(function (x) {
       var cot = K.timCot(cc, ba, function (s) { return s === chuanChu(x[1]) || s.indexOf(chuanChu(x[2])) >= 0; }, bc.tong + 1);
-      if (!cot) chan(t, '', 'Không thấy cột đếm "' + x[2] + '" (' + x[1] + ').', 'Bảng công phải có đủ 8 cột đếm ' +
+      if (!cot && !tuyChon.kiem_tra) chan(t, '', 'Không thấy cột đếm "' + x[2] + '" (' + x[1] + ').', 'Bảng công phải có đủ 8 cột đếm ' +
                      COT_DEM.map(function (y) { return y[1]; }).join(', ') + ' sau cột Tổng giờ công — thêm lại cột này, giữ đúng chữ tiêu đề.');
       return { khoa: x[0], viet: x[1], cot: cot };
-    });
+    }).filter(function (x) { return x.cot; });
     if (loi.length) return kq;
     kq.thong_tin.trang = t;
     kq.thong_tin.dang = dang;
@@ -118,8 +127,8 @@
         var tenNM = String(o(cc, r, bc.ten) || '').replace(/\s+/g, ' ').trim();
         var tenThuc = String(o(cc, r, bc.ten_thuc) || '').replace(/\s+/g, ' ').trim();
         if (!tenNM && !tenThuc) chan(t, tenO(r, bc.ten), 'Thiếu họ tên.', 'Điền họ và tên nhà máy (hoặc họ và tên thực).');
-        var vRaw = o(cc, r, bc.vao), vao = docNgay(vRaw);
-        if (!vao) {
+        var vRaw = bc.vao ? o(cc, r, bc.vao) : null, vao = docNgay(vRaw);
+        if (!vao && !tuyChon.kiem_tra) {
           chan(t, tenO(r, bc.vao), trong(vRaw) ? 'Thiếu ngày vào.' : 'Ngày vào "' + String(vRaw).trim() + '" không đọc được.',
                'Gõ ngày vào làm (vd 05/09/2026) — máy cần ngày này để biết người mới hay cũ, tính thâm niên.');
         }
@@ -146,7 +155,7 @@
         if (n === null) { gio.push(null); continue; }
         if (isNaN(n)) {
           var s = String(v).trim();
-          if (KY_HIEU.map(chuanChu).indexOf(chuanChu(s)) < 0) chan(t, tenO(r, c), 'Chữ "' + s + '" trong ô ngày không phải ký hiệu nghỉ.', CACH_SUA_O_NGAY);
+          if (KY_HIEU.map(chuanChu).indexOf(chuanChu(s)) < 0 && !(tuyChon.kiem_tra && /^[a-zđ]{1,4}$/.test(chuanChu(s)))) chan(t, tenO(r, c), 'Chữ "' + s + '" trong ô ngày không phải ký hiệu nghỉ.', CACH_SUA_O_NGAY);
           gio.push(s); coNgay = true;                       // giữ nguyên chữ để hiện đúng như file
           continue;
         }

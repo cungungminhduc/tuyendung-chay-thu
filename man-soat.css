@@ -1,0 +1,394 @@
+/* Màn soát file lương — dùng biến màu và lớp c-* của chung.css */
+#mTai.man-soat-dang #taiTieuDe,
+#mTai.man-soat-dang #taiChi,
+#mTai.man-soat-dang #taiNut,
+#mTai.man-soat-dang #taiBao,
+#mTai.man-soat-dang #xemTruoc,
+#mTai.man-soat-dang > .thanh-duoi {
+  display: none !important;
+}
+#mTai.man-soat-dang:not(.ms-xem-luoi) #klTai {
+  display: none !important;
+}
+body.ms-dang .khung > header,
+body.ms-dang #klTabs,
+#mTai.man-soat-dang > p.ai {
+  display: none !important;
+}
+body.ms-dang {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+.kl #mTai.man-soat-dang > .the {
+  display: block;
+  flex-wrap: nowrap;
+  align-items: initial;
+  gap: 0;
+  padding: 12px 16px;
+}
+.kl #mTai.man-soat-dang.co-luoi {
+  overflow: visible;
+}
+
+#manSoat {
+  margin: 0 0 12px;
+  color: var(--c-chu);
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.ms-dau {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+}
+.ms-tieu {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--c-chu);
+}
+.ms-buoc {
+  font-size: 16px;
+  color: var(--c-phu);
+  white-space: nowrap;
+}
+.ms-quaylai {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ms-tong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+}
+.ms-tong-so {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-chu);
+}
+.ms-file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.ms-ten-file {
+  font-size: 16px;
+  color: var(--c-phu);
+  overflow-wrap: anywhere;
+}
+.ms-loi-so {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--c-canh);
+  font-weight: 600;
+}
+
+.ms-tabs-hang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 8px;
+}
+.ms-tabs {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ms-sach-nhan {
+  flex: 0 1 auto;
+}
+
+.ms-than {
+  display: block;
+}
+
+.ms-the-loi {
+  margin: 0;
+}
+.ms-the-dau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ms-dem {
+  font-size: 16px;
+  color: var(--c-phu);
+  font-weight: 600;
+}
+.ms-ten-nguoi {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--c-chu);
+}
+.ms-cau {
+  margin: 0 0 8px;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--c-chu);
+}
+.ms-goiy {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--c-phu);
+}
+.ms-ds-nhac {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--c-phu);
+}
+.ms-o-hang {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.ms-o-nhan {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-chu);
+}
+.ms-o-nhap {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.ms-lay-so {
+  flex: 1 1 100%;
+}
+.ms-toi-hang {
+  margin: 0 0 8px;
+}
+.ms-chuyen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.ms-chuyen > .c-nut {
+  flex: 1 1 120px;
+}
+
+.ms-phai {
+  min-width: 0;
+}
+.ms-file-the {
+  margin: 0;
+}
+.ms-file-dau {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-phu);
+}
+.ms-khong-o {
+  margin: 0;
+  font-size: 16px;
+  color: var(--c-phu);
+}
+.ms-mini-hop {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--c-vien);
+  border-radius: 10px;
+}
+.ms-mini {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--c-the);
+  font-size: 16px;
+  color: var(--c-chu);
+}
+.ms-mini th,
+.ms-mini td {
+  padding: 8px;
+  border: 1px solid var(--c-vien);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms-mini th {
+  background: var(--c-nen);
+  font-weight: 700;
+}
+.ms-mini .ms-mini-so {
+  width: 44px;
+  text-align: right;
+  color: var(--c-phu);
+}
+.ms-mini td.ms-o-loi {
+  border: 2px solid var(--c-loi);
+  background: var(--c-loi-nen);
+  font-weight: 700;
+}
+
+.ms-sach {
+  margin: 0 0 8px;
+}
+.ms-sach-hang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 4px;
+}
+.ms-sach-hang .ms-sach {
+  margin: 0;
+}
+.ms-ban-dau {
+  margin: 0 0 8px;
+}
+.ms-bang-tbl th {
+  padding: 6px 8px;
+  font-size: 16px;
+}
+.ms-bang-tbl td {
+  padding: 0 8px;
+  font-size: 16px;
+  vertical-align: middle;
+}
+.ms-ten {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-chinh);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.ms-ds-the {
+  display: none;
+}
+
+.ms-de-biet {
+  margin-top: 12px;
+}
+.ms-db-cau {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--c-chu);
+}
+.ms-ds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ms-ds-1 {
+  padding: 10px 12px;
+  border: 1px solid var(--c-vien);
+  border-radius: 10px;
+  background: var(--c-nen);
+}
+.ms-ds-ten {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-chu);
+}
+.ms-ds-cau,
+.ms-ds-o {
+  margin: 0;
+  font-size: 16px;
+  color: var(--c-phu);
+}
+
+.ms-ghi-chu {
+  margin: 8px 0 0;
+  font-size: 16px;
+  color: var(--c-phu);
+}
+
+.ms-day .c-day-trong {
+  justify-content: flex-end;
+}
+.ms-day .c-nut {
+  flex: 0 1 auto;
+  min-width: 240px;
+}
+
+@media (min-width: 861px) {
+  .ms-than {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 860px) {
+  .ms-phai {
+    display: none;
+  }
+  .ms-bang,
+  .ms-ban-dau,
+  .ms-xem-luoi,
+  .ms-toi {
+    display: none;
+  }
+  .ms-tabs-hang .ms-tabs {
+    flex: 1 1 100%;
+  }
+  .ms-ds-the {
+    display: block;
+  }
+  .ms-the-ng {
+    margin: 0 0 12px;
+  }
+  .ms-ten-ng {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-chinh);
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .ms-ng-dong {
+    margin: 4px 0 0;
+    font-size: 16px;
+    color: var(--c-chu);
+  }
+  .ms-day .c-nut {
+    flex: 1;
+    min-width: 0;
+  }
+  .ms-buoc {
+    white-space: normal;
+  }
+}

@@ -26,9 +26,13 @@ var vpNM = { dang: false, kq: null, loi: '' };    // danh sách nhà máy (cú d
 var vpLH = { dang: false, kq: null, loi: '' };    // 3.70 — người phụ trách + SĐT từng nhà máy (cú lien_he_nha_may). CHỈ giữ trong trang
 var vpDaChenZalo = false;
 
-/** Địa chỉ → mục. Lạ, hoặc là việc mở trang riêng → trang chủ. */
+/** Màn gom trong khung: danh sách việc của một đầu mục VP_MENU (#bao-cao, #quan-tri). */
+function vpLaManGom_(m) { return m === 'bao_cao' || m === 'quan_tri'; }
+
+/** Địa chỉ → mục. Lạ, hoặc là việc mở trang riêng → trang chủ. Màn gom phải có ít nhất một việc được xem. */
 function vpDocDuong_() {
   var h = String(location.hash || '').replace(/^#/, '').replace(/-/g, '_');
+  if (vpLaManGom_(h)) return vpNhomCuaToi_(h) ? h : 'trang_chu';
   var f = vpTimViec_(h);
   return h === 'dang_nhap' || h === 'tai_khoan' || (f && !f.v.cu) ? h : 'trang_chu';
 }
@@ -56,7 +60,8 @@ function vpVe_() {
   if (vpMuc === 'dang_nhap' && coVe) { vpDi_('trang_chu', true); return; }
   if (vpMuc === 'tai_khoan' && !coVe) { vpDi_('dang_nhap', true); return; }
   var fCan = vpTimViec_(vpMuc);   // 3.65: mục trong khung cần đăng nhập (⚙ Tài khoản & quyền) mà chưa có vé → màn đăng nhập
-  if (fCan && fCan.v.can && !coVe) { vpDi_('dang_nhap', true); return; }
+  var laGom = vpLaManGom_(vpMuc);
+  if (((fCan && fCan.v.can) || laGom) && !coVe) { vpDi_('dang_nhap', true); return; }
   var cu = vpMuc === 'dang_nhap' || (vpMuc === 'trang_chu' && coVe);
   vpLop_(document.body, 'vp-trong-viec', vpMuc !== 'trang_chu');
   vpLop_(vpEl_('vp_cu'), 'an', !cu);
@@ -64,7 +69,7 @@ function vpVe_() {
   vpVeThanh_();
   // 3.74.1: mục CẦN đăng nhập (⚙ Tài khoản & quyền, sửa nhà máy / người…) cũng chặn trong Zalo — trước chỉ chặn màn đăng
   // nhập + trang chủ đã đăng nhập, nên đã đăng nhập rồi mở thẳng #tai-khoan trong Zalo thì lọt.
-  if (cu || (fCan && fCan.v.can)) vpChenNgoaiZalo_();
+  if (cu || (fCan && fCan.v.can) || laGom) vpChenNgoaiZalo_();
   if (cu) { if (coVe) vpVeThemCu_(); } else vpVeMuc_();
 }
 
@@ -80,7 +85,7 @@ function vpDoiMan_(man) {
     vpNG = { hop: null, xong: null, gui: false, loai: 'nv', bao: '' };   // 3.68 — mật khẩu vừa đặt không được nằm lại cho người sau
   }
   var fCan = vpTimViec_(vpMuc);
-  if (man === 'man_dn' && !vpCoVe_() && fCan && fCan.v.can) { vpDi_('dang_nhap', true); return; }
+  if (man === 'man_dn' && !vpCoVe_() && ((fCan && fCan.v.can) || vpLaManGom_(vpMuc))) { vpDi_('dang_nhap', true); return; }
   var loi = vpEl_('dn_loi');
   var coCauBao = !!(loi && !loi.classList.contains('an'));
   // Vé hết (mã cũ hiện man_dn KÈM câu báo) → sang màn đăng nhập cho người dùng đọc được câu báo. Đăng xuất: không câu báo →
@@ -97,26 +102,25 @@ function vpDoiMan_(man) {
 function vpVeThemCu_() {
   var o = vpEl_('vp_them');
   if (!o) return;
-  // 3.65: + nhóm ⚙ Quản trị cho quản trị (điện thoại không có thanh menu — đây là đường tới mục trong khung)
-  // 3.66: + nhóm 🔔 Thông báo (hộp thông báo là trang riêng → mở thẳng trang đó, kèm con số nếu hộp trả lời)
-  // 3.68: + việc trong khung của nhóm Vận hành (👥 Đội của tôi / 🤝 Cộng tác viên của tôi) — các ô Vận hành khác trang chủ cũ đã có sẵn
-  var html = vpMenuCuaToi_().map(function (x) {
+  // D4: việc còn lại gom vào "Thêm…" (trangchu.html); riêng nhóm Quản trị vẫn bày ngay trên trang vì điện thoại không có thanh trên.
+  var tat = typeof vpMenuCuaToi_ === 'function' ? vpMenuCuaToi_() : [];
+  var giu = { cong_ty: 1, nguoi_cua_toi: 1, quan_tri: 1, hop_tb: 1 };
+  var ds = tat.map(function (x) {
     if (x.d.id !== 'van_hanh') return x;
     var trong = x.viec.filter(function (v) { return !v.cu; });
-    return trong.length ? { d: { id: 'nguoi_cua_toi', bt: '👥', ten: 'Người của tôi', ghi: 'Thêm người, đặt lại mật khẩu khi ai đó quên, khoá người đã nghỉ.' },
-                            viec: trong } : x;
-  }).filter(function (x) { return x.d.id === 'cong_ty' || x.d.id === 'nguoi_cua_toi' || x.d.id === 'quan_tri' || x.d.id === 'hop_tb'; }).map(function (x) {
+    return trong.length ? { d: { id: 'nguoi_cua_toi', bt: '👥', ten: 'Người của tôi' }, viec: trong } : x;
+  }).filter(function (x) { return !!giu[x.d.id]; });
+  vpVeThemCu_.ds = ds;   // danhSachThem() trong trangchu.html đọc lại các mục này
+  var html = ds.filter(function (x) { return x.d.id === 'quan_tri'; }).map(function (x) {
     var d = x.d;
-    return '<div class="ke">' + d.bt + ' ' + vpThoat_(d.ten) + '</div><div class="ke-ghi">' + d.ghi + '</div><div class="luoi">' +
+    return '<section class="c-the vp-gom chu-nhom"><div class="chu-muc">' + d.bt + ' ' + vpThoat_(d.ten) + '</div>' +
       x.viec.map(function (v) {
-        var so = v.id === 'hop_thong_bao' ? vpChuDemTB_() : '';
-        return '<a class="o-viec mo-cong" href="' + (v.cu || '#' + v.id.replace(/_/g, '-')) + '"><span class="bt" aria-hidden="true">' + v.bt +
-          '</span><b>' + vpThoat_(v.ten) + '</b><span class="mt">' + vpThoat_(v.mt) + '</span>' +
-          (so ? '<span class="tt">' + vpThoat_(so) + '</span>' : '') + '</a>';
-      }).join('') + '</div>';
+        var href = v.cu || ('#' + v.id.replace(/_/g, '-'));
+        return '<a class="c-hang vp-gom-hang" href="' + vpThoat_(href) + '"><span class="vp-gom-chu"><b>' +
+          vpThoat_(v.ten) + '</b><span class="vp-gom-mt">' + vpThoat_(v.mt) + '</span></span></a>';
+      }).join('') + '</section>';
   }).join('');
   if (o.innerHTML !== html) o.innerHTML = html;
-  if (html.indexOf('href="trungtam.html"') >= 0) vpLayDemTB_(vpVeThemCu_);   // chỉ hỏi khi người này CÓ ô đó; có số mới thì vẽ lại đúng khối này; đã có số / chưa nối hộp thì không làm gì
 }
 
 /** Trang chặn "Mở bằng trình duyệt" chỉ ở màn đăng nhập / phần cần đăng nhập (DAC-TA mục 4) — mục công khai xem được trong Zalo. */
@@ -134,16 +138,18 @@ function vpHtmlO_(v) {
     '</span><b>' + vpThoat_(v.ten) + '</b><span class="vp-mt">' + vpThoat_(v.mt) + '</span></a>';
 }
 function vpHtmlChuKhach_() {
-  return '<h1>🏠 Trang chủ</h1><div class="vp-goi-y">👉 Chạm một ô để xem hoặc làm việc đó. Việc của người phụ trách (danh '
-    + 'sách gọi, phân công, quân số…): bấm <b>🔐 Đăng nhập</b>.</div>' +
-    vpMenuCuaToi_().map(function (x) {
-      var d = x.d;
-      return '<section class="vp-nhom"><div class="vp-nhom-ten">' + d.bt + ' ' + vpThoat_(d.ten) + '</div>' +
-        '<div class="vp-nhom-ghi">' + d.ghi + '</div><div class="vp-luoi">' + x.viec.map(vpHtmlO_).join('') + '</div></section>';
-    }).join('') +
-    '<section class="vp-nhom"><div class="vp-nhom-ten">🔐 Cần đăng nhập</div><div class="vp-nhom-ghi">Danh sách gọi · phân '
-    + 'công đón · báo quân số · dữ liệu tuyển. Dùng tên đăng nhập (hoặc số căn cước) + mật khẩu được cấp.</div>' +
-    '<a class="vp-nut-chinh" href="#dang-nhap">🔐 Đăng nhập</a></section>';
+  return '<div class="chu-khach"><h1>🏠 Trang chủ</h1>' +
+    '<div class="chu-khach-nut">' +
+    '<a class="c-nut" href="index.html">Đăng ký đi làm</a>' +
+    '<a class="c-nut phu" href="luong.html">Xem lương</a>' +
+    '<a class="c-nut phu" href="#dang-nhap">Đăng nhập cho nhân viên</a></div>' +
+    '<nav class="c-the chu-khach-ds" aria-label="Xem thêm">' +
+    '<a class="c-hang" href="#nha-may-dang-tuyen">Nhà máy đang tuyển</a>' +
+    '<a class="c-hang" href="#thong-bao">Thông báo chung</a>' +
+    '<a class="c-hang" href="#thong-tin-cong-ty">Về công ty</a>' +
+    '<a class="c-hang" href="doncong.html">Quét thẻ đón</a>' +
+    '<a class="c-hang" href="noibo.html">Kế toán – công lương</a>' +
+    '</nav></div>';
 }
 
 /** 👤 Tài khoản của tôi: tên, tên đăng nhập, phòng, chức vụ + Đăng xuất (dùng đúng hộp hỏi lại + xoá vé, xoá số của mã cũ)
@@ -478,7 +484,7 @@ function vpHtmlHopNM_() {
     ds('vp_nm_ds_doi', kq.ds_doi) +
     vpHtmlONM_('vp_nm_kv', 'Khu vực', 'ví dụ Bắc Giang', c.khu_vuc || '', ' list="vp_nm_ds_kv" autocomplete="off"') + ds('vp_nm_ds_kv', kq.ds_khu_vuc) +
     vpHtmlONM_('vp_nm_zalo', 'ID nhóm Zalo riêng', 'không bắt buộc. Để trống thì tin vào nhóm chung của mảng', c.zalo_chat_id || '', ' placeholder="zgr-…" autocomplete="off" autocapitalize="none"') +
-    '<div class="vp-nhom-ghi">Nút tự lấy ID sẽ bổ sung sau. Tạm thời lấy bằng menu "LẤY ID NHÓM ZALO" trong Sheet rồi dán vào đây.</div>' +
+    '<div class="vp-nhom-ghi">Nút tự lấy ID sẽ bổ sung sau. Chưa biết ID thì để trống, hoặc nhờ người cài hệ lấy giúp.</div>' +
     vpHtmlONM_('vp_nm_ghi', 'Ghi chú', 'không bắt buộc', c.ghi_chu || '', ' autocomplete="off"') +
     '<label class="vp-tich"><input type="checkbox" id="vp_nm_mo"' + (c.dang_dung ? ' checked' : '') + '> ' +
     (sua ? 'Đang tuyển (bỏ tích = tạm ngừng)' : 'Mở tuyển ngay') + '</label>' +
@@ -641,7 +647,7 @@ function vpHtmlHopDon_() {
   return '<section class="vp-the vp-hop" id="vp_bdk_hop"><div class="vp-nhom-ten">👥 Người đón — ' + vpThoat_(c.ten_cong_ty) + '</div>' +
     '<div class="vp-bdk-chu">👉 Chọn ' + (ct ? '"✅ Đón"' : 'ca') + ' cho từng người rồi bấm <b>💾 Lưu người đón</b>. Người bị bỏ ra ' +
       vpCauAnHan_() + '. Không gửi tin Zalo — bản tin phân công sáng mai tự báo.</div>' +
-    (coDinh.length ? '<div class="vp-bdk-chu">🔒 Khai cố định trong Sheet, không đổi ở đây: <b>' + vpThoat_(coDinh.join(', ')) + '</b></div>' : '') +
+    (coDinh.length ? '<div class="vp-bdk-chu">🔒 Khai cố định, không đổi ở đây: <b>' + vpThoat_(coDinh.join(', ')) + '</b></div>' : '') +
     '<div class="vp-bdk-chu">Đang chọn: <b>' + (dang.length ? vpThoat_(dang.join(', ')) : 'chưa chọn ai') + '</b></div>' +
     '<label class="vp-nhan" for="vp_bdk_tim">Tìm người</label>' +
     '<input class="vp-o-go" id="vp_bdk_tim" value="' + vpThoat_(h.tim) + '" placeholder="Gõ vài chữ của tên" autocomplete="off">' +
@@ -756,7 +762,7 @@ var VP_O_NG = { ten_nguoi: 'vp_ng_ten', so_cccd: 'vp_ng_cccd', ten_dang_nhap: 'v
 var VP_MUC_NG = {
   tai_khoan_quyen: { vai: 'qt', nut: '➕ Thêm người', chi: 'Mục này chỉ quản trị dùng được.',
     goi_y: '👉 Thêm nhân viên, trưởng nhóm, cộng tác viên: bấm <b>➕ Thêm người</b>. Khoá, đặt lại mật khẩu, lên / về trưởng nhóm: bấm nút ở dòng '
-      + 'của người đó. Kế toán, hành chính, quản trị vẫn khai ở Sheet (tab NGUOI_DON).' },
+      + 'của người đó. Kế toán, hành chính, quản trị thì nhờ người cài hệ khai.' },
   doi_cua_toi: { vai: 'tn', nut: '➕ Thêm thành viên', chi: 'Mục này dành cho trưởng nhóm.',
     goi_y: '👉 Thêm người vào đội mình: bấm <b>➕ Thêm thành viên</b>. Ai quên mật khẩu: <b>🔑 Đặt lại</b>. Người nghỉ việc: <b>🔒 Khoá</b> '
       + '(không xoá — mở lại được).' },
@@ -848,7 +854,7 @@ function vpHtmlXongNG_() {
   return '<section class="vp-the"><div class="vp-nhom-ten">' + vpThoat_(x.tieu) + '</div>' +
     (x.canh && x.canh.length ? '<div class="vp-cho">⚠️ Đã lưu nhưng chưa dùng được ngay: ' + x.canh.map(vpThoat_).join('; ') + '. Mở ⚙ Tài khoản & quyền xem lý do.</div>' : '') +
     '<div class="vp-nhom-ghi">👉 Chép khung dưới gửi Zalo cho người này.</div><div class="vp-gui" id="vp_ng_gui">' + vpThoat_(x.chu) + '</div>' +
-    '<div class="vp-cho"><b>Mật khẩu chỉ hiện lần này.</b> Đóng khung là không ai đọc lại được, kể cả trong Sheet. Quên thì bấm 🔑 Đặt lại mật khẩu.</div>' +
+    '<div class="vp-cho"><b>Mật khẩu chỉ hiện lần này.</b> Đóng khung là không ai đọc lại được. Quên thì bấm 🔑 Đặt lại mật khẩu.</div>' +
     '<div class="vp-xong an" id="vp_ng_chep_bao" role="status"></div>' +
     '<div class="vp-hang-nut"><button type="button" class="vp-nut-chinh" data-ng="chep">📋 Chép để gửi</button>' +
     '<button type="button" class="vp-nut" data-ng="xong">Xong</button></div></section>';
@@ -942,7 +948,7 @@ function vpHtmlNguoi_(muc) {
     if (q2.mk) n += '<button type="button" class="vp-nut" data-ng="mk"' + k + '>🔑 Đặt lại mật khẩu</button>';
     if (q2.chuc) n += '<button type="button" class="vp-nut" data-ng="chuc"' + k + '>' + (r.loai === 'nv' ? '⬆ Lên trưởng nhóm' : '⬇ Về nhân viên') + '</button>';
     if (q2.khoa) n += '<button type="button" class="vp-nut" data-ng="khoa"' + k + '>' + (r.khoa ? '🔓 Mở lại' : '🔒 Khoá') + '</button>';
-    return n ? '<span class="vp-hang-nut vp-nut-o">' + n + '</span>' : '<span class="vp-ghi-mo">' + (laQT ? 'Sửa ở Sheet' : '—') + '</span>';
+    return n ? '<span class="vp-hang-nut vp-nut-o">' + n + '</span>' : '<span class="vp-ghi-mo">' + (laQT ? 'Nhờ người cài' : '—') + '</span>';
   } };
   var tinhTrang = { k: 'tinh_trang', ten: 'Tình trạng', ve: function (r) {
     return '<span class="' + (r.dung_duoc ? 'vp-tot' : 'vp-xau') + '">' + (r.dung_duoc ? '✅ ' : '⚠️ ') + vpThoat_(r.tinh_trang) + '</span>';
@@ -964,7 +970,7 @@ function vpHtmlNguoi_(muc) {
            { k: 'ten_tuyen', ten: 'Tên tuyển', md: false }, { k: 'lan_dang_nhap', ten: 'Đăng nhập gần nhất' },
            { k: 'co_mat_khau', ten: 'Có mật khẩu', chu: function (r) { return r.co_mat_khau ? 'Có' : 'Chưa'; } },
            { k: 'khoa', ten: 'Khoá', chu: function (r) { return r.khoa ? 'Bị khoá' : ''; } }, tinhTrang,
-           { k: 'nhac', ten: 'Cần sửa / nhắc', md: false }, { k: 'so_dong', ten: 'Số dòng ở Sheet', so: true, md: false },
+           { k: 'nhac', ten: 'Cần sửa / nhắc', md: false }, { k: 'so_dong', ten: 'Dòng khai số', so: true, md: false },
            { k: 'ten_loai', ten: 'Loại', md: false }, { k: 'nguoi_them', ten: 'Người thêm', md: false }, { k: 'ngay_them', ten: 'Ngày thêm', md: false },
            nutViec]
         : [{ k: 'ten_nguoi', ten: 'Tên' }, { k: 'ten_loai', ten: 'Loại' }, { k: 'so_cccd', ten: 'Số căn cước' }, { k: 'ten_dang_nhap', ten: 'Tên đăng nhập' },
@@ -973,7 +979,7 @@ function vpHtmlNguoi_(muc) {
   };
   var hong = kq.loi_dong || [];
   return dau + (vpNG.bao ? '<div class="vp-xong" role="status">' + vpThoat_(vpNG.bao) + '</div>' : '') +
-    (hong.length ? '<div class="vp-cho">⚠️ <b>' + hong.length + ' dòng hỏng</b> ở tab NGUOI_DON — không thành tài khoản:<br>' +
+    (hong.length ? '<div class="vp-cho">⚠️ <b>' + hong.length + ' dòng hỏng</b>, không thành tài khoản. Nhờ người cài hệ sửa:<br>' +
       hong.map(vpThoat_).join('<br>') + '</div>' : '') +
     '<div class="vp-hang-nut"><button type="button" class="vp-nut-chinh" data-ng="them">' + m.nut + '</button>' +
     '<button type="button" class="vp-nut" data-thu-lai="tk_ds"' + (vpTKQ.dang ? ' disabled' : '') + '>' +
@@ -982,7 +988,21 @@ function vpHtmlNguoi_(muc) {
     '<div class="vp-bang" id="vp_bang"></div>';
 }
 
+/** Màn gom #bao-cao / #quan-tri: danh sách dòng bấm lấy từ VP_MENU đã lọc quyền (K2). */
+function vpHtmlManGom_(id) {
+  var x = vpNhomCuaToi_(id);
+  if (!x || !x.viec.length) return '';
+  return '<div class="c-the vp-gom">' + x.viec.map(function (v) {
+    var href = v.cu || ('#' + v.id.replace(/_/g, '-'));
+    return '<a class="c-hang vp-gom-hang" href="' + vpThoat_(href) + '">' +
+      '<span class="vp-gom-chu"><b>' + vpThoat_(v.bt) + ' ' + vpThoat_(v.ten) + '</b>' +
+      '<span class="vp-gom-mt">' + vpThoat_(v.mt) + '</span></span></a>';
+  }).join('') + '</div>';
+}
+
 var VP_TRANG = {
+  bao_cao: function () { return vpHtmlManGom_('bao_cao'); },
+  quan_tri: function () { return vpHtmlManGom_('quan_tri'); },
   doi_cua_toi: function () { return vpHtmlNguoi_('doi_cua_toi'); },
   ctv_cua_toi: function () { return vpHtmlNguoi_('ctv_cua_toi'); },
   quan_ly_nha_may: function () {
@@ -1047,7 +1067,7 @@ var VP_TRANG = {
     };
     return dau + vpHtmlBaoBDK_() +
       (qt && bn.tran && bn.dung > bn.tran * 0.8 ? '<div class="vp-cho">⚠️ Bộ nhớ danh sách nhà máy đã dùng ' + Math.round(bn.dung * 100 / bn.tran) +
-        '%. Gần đầy thì không thêm được nữa — xoá ở tab CONGTY các dòng nhà máy đã thôi hẳn.</div>' : '') +
+        '%. Gần đầy thì không thêm được nữa — nhờ người cài hệ dọn các nhà máy đã thôi hẳn.</div>' : '') +
       '<div class="vp-hang-nut">' + (qt ? '<button type="button" class="vp-nut-chinh" data-nm="them">➕ Thêm nhà máy</button>' : '') +
       '<button type="button" class="vp-nut vp-bdk-nut" data-thu-lai="ct_ds"' + (vpQLNM.dang ? ' disabled' : '') + '>' +
       (vpQLNM.dang ? '⏳ Đang lấy bản mới…' : '🔄 Lấy lại') + '</button></div>' +
@@ -1062,12 +1082,12 @@ var VP_TRANG = {
         if (typeof moBang_ === 'function') {
           vpSauVe = function () {
             moBang_(vpEl_('vp_bang'), { id: 'thong_tin_cong_ty', tep: 'thong-tin-cong-ty', dong: kq.thong_tin, tim: ['ten', 'gia_tri'],
-              the_tieu_de: 'ten', rong: 'Chưa có thông tin nào — quản trị điền ở tab CONG_KHAI trong Sheet.',
+              the_tieu_de: 'ten', rong: 'Chưa có thông tin nào — quản trị gõ ở Quản trị, mục Thông tin công ty.',
               cot: [{ k: 'ten', ten: 'Mục' }, { k: 'gia_tri', ten: 'Thông tin', ve: function (r) { return vpGiaTri_(r.gia_tri); } }] });
           };
           return '<div class="vp-bang" id="vp_bang"></div>';
         }
-        if (!kq.thong_tin.length) return '<div class="vp-the vp-ghi-mo">Chưa có thông tin nào — quản trị điền ở tab CONG_KHAI trong Sheet.</div>';
+        if (!kq.thong_tin.length) return '<div class="vp-the vp-ghi-mo">Chưa có thông tin nào — quản trị gõ ở Quản trị, mục Thông tin công ty.</div>';
         return '<dl class="vp-the vp-tt">' + kq.thong_tin.map(function (r) {
           return '<div class="vp-tt-dong"><dt>' + (vpThoat_(r.ten) || '—') + '</dt><dd>' + vpGiaTri_(r.gia_tri) + '</dd></div>';
         }).join('') + '</dl>';
@@ -1111,20 +1131,31 @@ var VP_TRANG = {
     return dau + ghi + than + '<a class="vp-nut-chinh" href="index.html">📝 Đăng ký lao động</a>';
   },
   // 3.65 vé 05: chỉ xem · 3.68 vé 02–03: thêm / sửa / khoá ngay trên trang (máy chủ chặn quyền). Chỉ quản trị.
-  tai_khoan_quyen: function () { return vpHtmlNguoi_('tai_khoan_quyen'); }
+  tai_khoan_quyen: function () { return vpHtmlNguoi_('tai_khoan_quyen'); },
+  // Phiếu Q2 — 4 mục điều khiển hệ, vẽ bởi quan-tri.js (tự có đầu màn "◀ Quản trị")
+  suc_khoe_he: function () { return vpQuanTri_('suc_khoe_he'); },
+  sua_thong_tin: function () { return vpQuanTri_('sua_thong_tin'); },
+  ban_tin: function () { return vpQuanTri_('ban_tin'); },
+  lich_su_sua: function () { return vpQuanTri_('lich_su_sua'); }
 };
+function vpQuanTri_(muc) {
+  return typeof QuanTri !== 'undefined' ? QuanTri.ve(muc) : '<div class="vp-loi">⚠️ Trang chưa tải đủ. Tải lại trang.</div>';
+}
 
 var vpSauVe = null;   // 3.65: việc phải làm SAU khi vùng dữ liệu đã có HTML (khuôn bảng gắn vào #vp_bang)
 function vpVeMuc_() {
-  var f = vpTimViec_(vpMuc);
+  var f = vpTimViec_(vpMuc), gom = vpLaManGom_(vpMuc) ? vpNhomCuaToi_(vpMuc) : null;
   vpSauVe = null;
-  vpEl_('vp_trang').innerHTML = vpMuc === 'tai_khoan' ? vpHtmlTaiKhoan_() : !f ? vpHtmlChuKhach_()
+  if (vpMuc === 'tai_khoan') vpEl_('vp_trang').innerHTML = vpHtmlTaiKhoan_();
+  else if (gom) vpEl_('vp_trang').innerHTML = '<h1>' + gom.d.bt + ' ' + vpThoat_(gom.d.ten) + '</h1>' + VP_TRANG[vpMuc]();
+  else if (f && typeof QuanTri !== 'undefined' && QuanTri.la(vpMuc)) vpEl_('vp_trang').innerHTML = VP_TRANG[vpMuc]();
+  else vpEl_('vp_trang').innerHTML = !f ? vpHtmlChuKhach_()
     : '<div class="vp-duong">' + f.dm.bt + ' ' + vpThoat_(f.dm.ten) + ' ›</div><h1>' + f.v.bt + ' ' + vpThoat_(f.v.ten) + '</h1>' +
       VP_TRANG[vpMuc]();
   if (vpSauVe) { var sau = vpSauVe; vpSauVe = null; sau(); }
 }
 /** Số vừa về: đang xem một mục trong khung thì vẽ lại mục đó (trang chủ không cần số). */
-function vpVeLai_() { if (vpTimViec_(vpMuc) && !vpEl_('vp_trang').classList.contains('an')) vpVeMuc_(); }
+function vpVeLai_() { if ((vpTimViec_(vpMuc) || vpLaManGom_(vpMuc)) && !vpEl_('vp_trang').classList.contains('an')) vpVeMuc_(); }
 
 // ---------------- Bấm (menu thả ở thanh-menu.js) ----------------
 vpEl_('vp_trang').addEventListener('click', function (e) {

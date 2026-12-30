@@ -37,56 +37,66 @@
 -->
 <style>
   :root{
-    --nen:#f4f6f8; --the:#ffffff; --vien:#e1e5ea; --chu:#1f2933; --mo:#5f6b76;
-    --xanh:#1f9d55; --xanh-nhat:#e7f7ee; --do-nhat:#fdecea; --vang-nhat:#fff8e6; --vang-vien:#f0dda0;
-    --xam-nut:#eef1f4; --lam:#1d5fbf; --lam-nhat:#eef4fd;
+    --mo:#4a5568; --xam-nut:#eef1f4; --lam:#1d4ed8; --lam-nhat:#e8effd;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--nen);color:var(--chu);
-    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  .boc{max-width:640px;margin:0 auto;padding-bottom:60px}
+  body{margin:0;background:var(--c-nen);color:var(--c-chu);
+    font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+  .boc{max-width:720px;margin:0 auto;padding-bottom:60px}
   .an{display:none !important}
   button,input{font-family:inherit}
+  .canh-tren{background:var(--c-loi);color:#fff;padding:12px 16px;font-size:16px;font-weight:700;text-align:center}
+  .chi-may-tinh{display:none}
+  .khoi > .c-o{margin-bottom:10px}
   .dinh{padding:14px 16px 4px}
-  .dinh b{font-size:19px}
-  .dinh .phu{font-size:15px;color:var(--mo)}
-  .goi-y{margin:10px 14px 0;font-size:16px;font-weight:600;line-height:1.5}
-  .ve-chu{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:12px 0 0 14px;padding:8px 16px 8px 12px;
-    border:1px solid #c9d8f2;border-radius:22px;background:var(--lam-nhat);color:var(--lam);font-size:15px;font-weight:700;text-decoration:none}
-  .ke{margin:20px 16px 0;font-size:16px;font-weight:700}
-  .ke-ghi{margin:2px 16px 0;font-size:15px;color:var(--mo);line-height:1.5}
-  .khoi{margin:10px 14px 0;padding:14px;background:var(--the);border:1px solid var(--vien);border-radius:12px}
-  .nut{display:block;width:100%;min-height:48px;padding:13px;border:0;border-radius:12px;background:var(--xanh);color:#fff;
-    font-size:17px;font-weight:700;cursor:pointer}
-  .nut:disabled{background:#b8c2cc;cursor:not-allowed}
-  .nut-nho{min-height:44px;padding:9px 14px;border:1px solid #c9d8f2;border-radius:10px;background:var(--lam-nhat);color:var(--lam);
-    font-size:15px;font-weight:700;cursor:pointer;flex:none}
-  .cho{margin-top:10px;font-size:15px;color:var(--mo);line-height:1.5}
-  .tien-do{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--vang-nhat);border:1px solid var(--vang-vien);
-    font-size:15px;color:#6b4e00;white-space:pre-line}
-  .loi{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--do-nhat);color:#8a1c13;font-size:15px;white-space:pre-line}
-  .tom{margin-top:12px;font-size:16px;font-weight:700}
-  .kq{display:flex;gap:10px;padding:10px 0;border-top:1px solid #eef1f4;font-size:15px;line-height:1.5}
+  .dinh h1{margin:0;font-size:22px;line-height:1.3}
+  .dinh .phu{font-size:16px;color:var(--c-phu);margin-top:2px}
+  .goi-y{margin:10px 16px 0;font-size:16px;font-weight:600;line-height:1.5}
+  .ve-chu{display:inline-flex;align-items:center;gap:7px;min-height:48px;margin:12px 0 0 16px;padding:8px 14px;border:1px solid var(--c-vien);
+    border-radius:10px;background:var(--c-the);color:var(--c-chinh);font-size:16px;font-weight:700;text-decoration:none}
+  .ke{margin:20px 16px 0;font-size:18px;font-weight:700}
+  .ke-ghi{margin:2px 16px 0;font-size:16px;color:var(--c-phu);line-height:1.5}
+  .khoi{margin:10px 16px 0;padding:14px;background:var(--c-the);border:1px solid var(--c-vien);border-radius:14px}
+  .khoi .c-nut{width:100%}
+  .nut{display:block;width:100%;min-height:48px;padding:13px;border:1px solid var(--c-chinh);border-radius:10px;background:var(--c-chinh);color:#fff;
+    font-size:16px;font-weight:700;cursor:pointer}
+  .nut:disabled{background:var(--c-vien);border-color:var(--c-vien);color:var(--c-chu);cursor:not-allowed;opacity:1}
+  .nut-nho{min-height:48px;padding:9px 14px;border:1px solid var(--c-vien);border-radius:10px;background:var(--c-the);color:var(--c-chinh);
+    font-size:16px;font-weight:700;cursor:pointer;flex:none}
+  .nut-nho{min-height:48px}
+  .cho{margin-top:10px;font-size:16px;color:var(--c-phu);line-height:1.5}
+  .tien-do{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--c-canh-nen);border:1px solid #f0dda0;
+    font-size:16px;color:var(--c-canh);white-space:pre-line}
+  .loi{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--c-loi-nen);color:var(--c-loi);font-size:16px;white-space:pre-line}
+  .loi button{min-height:48px;margin-top:8px;padding:8px 14px;border:1px solid var(--c-loi);border-radius:10px;background:var(--c-the);color:var(--c-loi);font-size:16px;font-weight:600;cursor:pointer}
+  .tom{margin-top:12px;font-size:18px;font-weight:700}
+  .kq{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--c-vien);font-size:16px;line-height:1.5}
   .kq:first-child{border-top:0}
   .kq .bt{flex:none;font-size:18px}
   .kq .noi{flex:1;min-width:0;word-break:break-word}
-  .kq .phu{color:var(--mo)}
-  .kq .viec{color:#6b4e00}
-  .tm{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eef1f4}
+  .kq .phu{color:var(--c-phu)}
+  .kq .viec{color:var(--c-canh)}
+  .tm{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--c-vien)}
   .tm:first-of-type{border-top:0}
-  .tm .noi{flex:1;min-width:0;font-size:15px;line-height:1.45}
+  .tm .noi{flex:1;min-width:0;font-size:16px;line-height:1.45}
   .tm .ten{font-weight:700;word-break:break-all}
-  .tm .chua{color:#8a1c13;font-weight:600}
-  .huong-dan{margin:8px 0 0;padding-left:20px;font-size:15px;color:var(--mo);line-height:1.55}
-  .o{display:block;margin-top:12px;font-size:15px;color:var(--mo)}
-  .o input{display:block;width:100%;margin-top:6px;padding:12px;font-size:16px;border:1px solid #cfd5dc;border-radius:10px}
-  .mk{position:relative}
-  .mk input{padding-right:76px}
-  .mk button{position:absolute;right:4px;top:10px;min-height:44px;padding:0 12px;border:0;background:none;font-size:15px;
-    font-weight:700;color:var(--lam);cursor:pointer}
-  .khong-ho-tro{margin:30px 16px;padding:18px;border-radius:12px;background:var(--vang-nhat);border:1px solid var(--vang-vien);
+  .tm .chua{color:var(--c-loi);font-weight:600}
+  .huong-dan{margin:8px 0 0;padding-left:20px;font-size:16px;color:var(--c-phu);line-height:1.55}
+  .o{display:block;margin-top:12px;font-size:16px;font-weight:600;color:var(--c-chu)}
+  .o input{display:block;width:100%;margin-top:6px;padding:12px;font-size:16px;border:1px solid var(--c-vien);border-radius:10px;background:var(--c-the);color:var(--c-chu)}
+  .mk{position:relative;display:block;margin-top:6px}
+  .mk input{padding-right:84px;width:100%;min-height:48px}
+  .mk button{position:absolute;right:2px;top:2px;min-height:48px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:16px;
+    font-weight:700;color:var(--c-chinh);cursor:pointer}
+  .khong-ho-tro{margin:30px 16px;padding:18px;border-radius:14px;background:var(--c-canh-nen);border:1px solid #f0dda0;
     font-size:16px;line-height:1.6}
+  @media (max-width:760px), (pointer:coarse){
+    .chi-may-tinh{display:block;margin:12px 16px 0;padding:12px 14px;border-radius:10px;background:var(--c-canh-nen);
+      border:1px solid #f0dda0;color:var(--c-canh);font-size:16px;font-weight:700;line-height:1.5}
+  }
 </style>
+<link rel="stylesheet" href="chung.css">
+<link rel="stylesheet" href="chung-cu.css">
 <link rel="stylesheet" href="vanphong.css">
 <script src="ngoai-zalo.js"></script>
 </head>
@@ -94,9 +104,11 @@
 <div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
 <div class="boc">
 
+<div class="chi-may-tinh">Trang này dùng trên máy tính, bằng Chrome hoặc Edge.</div>
+
 <!-- TRÌNH DUYỆT KHÔNG GHI ĐƯỢC THƯ MỤC -->
 <div id="man_khong" class="an">
-  <div class="dinh"><b>🗂️ Hồ sơ scan căn cước</b></div>
+  <div class="dinh"><h1>🗂️ Hồ sơ scan căn cước</h1></div>
   <div class="khong-ho-tro">Trình duyệt này không ghi được vào thư mục trên máy.<br>
     👉 Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b> trên <b>máy tính</b> (máy có thư mục máy scan gửi về).
     Điện thoại và trình duyệt trong Zalo không dùng được trang này.</div>
@@ -105,28 +117,29 @@
 
 <!-- ĐĂNG NHẬP -->
 <div id="man_dn" class="an">
-  <div class="dinh"><b>🗂️ Hồ sơ scan căn cước</b><div class="phu">Đăng nhập chung với Trang chủ</div></div>
+  <div class="dinh"><h1>🗂️ Hồ sơ scan căn cước</h1><div class="phu">Đăng nhập chung với Trang chủ</div></div>
   <div class="goi-y">👉 Gõ số căn cước và mật khẩu rồi bấm "Đăng nhập".</div>
   <div class="khoi">
-    <label class="o">Số căn cước của bạn (12 số)<input id="dn_cccd" inputmode="numeric" autocomplete="username"></label>
-    <label class="o">Mật khẩu
-      <span class="mk"><input id="dn_mk" type="password" autocomplete="current-password">
-      <button type="button" id="nut_hien_mk" aria-pressed="false">Hiện</button></span></label>
-    <div id="dn_loi" class="loi an"></div>
-    <button type="button" class="nut" id="nut_dn" style="margin-top:14px">Đăng nhập</button>
-    <div class="cho">Máy chủ Google có khi mất 30–60 giây — cứ chờ, đừng tải lại trang.</div>
+    <label class="o" for="dn_cccd">Số căn cước của bạn (12 số)</label>
+    <input id="dn_cccd" class="c-o" inputmode="numeric" autocomplete="username">
+    <label class="o" for="dn_mk">Mật khẩu</label>
+    <span class="mk"><input id="dn_mk" type="password" class="c-o" autocomplete="current-password">
+      <button type="button" id="nut_hien_mk" aria-pressed="false">Hiện</button></span>
+    <div id="dn_loi" class="loi an" role="alert"></div>
+    <button type="button" class="c-nut" id="nut_dn">Đăng nhập</button>
+    <div class="cho">Hệ thống có khi mất 30–60 giây — cứ chờ, đừng tải lại trang.</div>
   </div>
 </div>
 
 <!-- TRANG CHÍNH -->
 <div id="man_chinh" class="an">
-  <a class="ve-chu" href="trangchu.html"><span aria-hidden="true">←</span>Về Trang chủ</a>
-  <div class="dinh"><b>🗂️ Hồ sơ scan căn cước</b><div class="phu" id="ai">—</div></div>
+  <a class="ve-chu" href="trangchu.html">◀ Trang chủ</a>
+  <div class="dinh"><h1>🗂️ Hồ sơ scan căn cước</h1><div class="phu" id="ai">—</div></div>
   <div class="goi-y" id="goi_y">👉 Scan xong thì bấm "Đọc bản scan mới". Máy tự đọc thẻ, đặt tên và xếp vào thư mục hồ sơ.</div>
 
   <div class="ke">📥 Đọc bản scan</div>
   <div class="khoi">
-    <button type="button" class="nut" id="nut_doc">📥 Đọc bản scan mới</button>
+    <button type="button" class="c-nut" id="nut_doc">Đọc bản scan mới</button>
     <div class="cho" id="doc_ghi">Đọc mọi bản PDF mới trong thư mục máy scan và hộp thư máy scan — mỗi bản khoảng 1–5 giây; lấy
       thư mỗi lượt 5 bản, có khi 10–30 giây. Lần đầu mở trang phải tải bộ đọc mã QR (vài giây). Bản gốc trong thư mục được chuyển
       vào thư mục con <b>_da-xep</b>, thư không bị xoá.<br>🖨️ Bản lưu là <b>1 tờ A4</b>: mặt trước ở trên, mặt sau ở dưới, đúng cỡ
@@ -141,17 +154,17 @@
   <div class="khoi">
     <div class="tm">
       <div class="noi">Thư mục <b>lưu hồ sơ</b> (đã đặt tên, xếp theo nhà máy) — <b>bắt buộc</b><br><span id="tm_hoso" class="chua">Chưa chọn</span></div>
-      <button type="button" class="nut-nho" id="chon_hoso">📁 Chọn</button>
+      <button type="button" class="nut-nho" id="chon_hoso">Chọn</button>
     </div>
     <div class="tm">
       <div class="noi">Thư mục <b>máy scan gửi về</b> — chỉ khi máy scan lưu thẳng vào máy này<br><span id="tm_scan" class="chua">Chưa chọn</span></div>
-      <button type="button" class="nut-nho" id="chon_scan">📁 Chọn</button>
+      <button type="button" class="nut-nho" id="chon_scan">Chọn</button>
     </div>
     <div class="tm">
       <div class="noi">📧 <b>Hộp thư máy scan</b> — khi máy scan gửi qua email<br><span id="hop_thu" class="chua">Đang kiểm tra…</span></div>
     </div>
     <ol class="huong-dan">
-      <li>Bấm <b>📁 Chọn</b> → hộp chọn thư mục của Windows hiện ra.</li>
+      <li>Bấm <b>Chọn</b> → hộp chọn thư mục của Windows hiện ra.</li>
       <li>Dán đường dẫn thư mục vào <b>ô địa chỉ trên cùng</b> của hộp đó → Enter → bấm <b>Chọn thư mục</b>.</li>
       <li>Chrome hỏi quyền → bấm <b>Cho phép</b> (hoặc <b>Lưu thay đổi</b>).</li>
     </ol>
@@ -163,6 +176,7 @@
 
 <script src="cau-hinh.js"></script>
 <script src="goi-may-chu.js"></script>
+<script src="chung.js"></script>
 <!-- 3.64.1: thanh menu trên cùng như trang chủ (thanh-menu.js tự chèn; thiếu tệp thì trang như cũ) -->
 <!-- 3.66.1: địa chỉ hộp thông báo, để chuông 🔔 ở góc phải có số (thiếu tệp thì chuông ẩn, trang như cũ) -->
 <script src="trungtam-cau-hinh.js"></script>
@@ -170,8 +184,8 @@
 <script>
 if (typeof URL_API === 'undefined' || typeof TOKEN_API === 'undefined' || !URL_API) {
   window.URL_API = window.URL_API || ''; window.TOKEN_API = window.TOKEN_API || '';
-  document.body.insertAdjacentHTML('afterbegin', '<div style="background:#b71c1c;color:#fff;padding:14px;font-weight:bold;text-align:center">' +
-    'Trang chưa nối được máy chủ: không đọc được tệp cau-hinh.js. Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
+  document.body.insertAdjacentHTML('afterbegin', '<div class="canh-tren">' +
+    'Trang chưa nối được hệ thống. Tải lại trang. Vẫn thấy dòng này thì báo quản trị.</div>');
 }
 
 var $ = function (id) { return document.getElementById(id); };
@@ -181,7 +195,12 @@ function datPhien(p) { try { p ? localStorage.setItem(KHOA_PHIEN, p) : localStor
 function thoat(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function cauLoi(e) { return (e && e.message) || 'Không nối được máy chủ.'; }
+function loiDeHieu_(s) {
+  s = String(s == null ? '' : s);
+  if (/ten_tuyen|NGUOI_DON/.test(s)) return 'Tài khoản chưa được mở phần này: quản trị chưa khai tên tuyển của bạn. Nhờ quản trị điền tên bạn giúp.';
+  return s.replace(/\btab\b/gi, 'mục').replace(/\bcột\b/gi, 'ô').replace(/Sheet/g, 'hệ thống');
+}
+function cauLoi(e) { return (e && e.message) || 'Không kết nối được hệ thống.'; }
 function hien(id) {
   ['man_khong', 'man_dn', 'man_chinh'].forEach(function (i) { $(i).classList.add('an'); });
   $(id).classList.remove('an');
@@ -195,7 +214,7 @@ function goiAPI(body) {
     : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })
         .then(function (r) { return r.json(); });
   return goi.then(function (kq) {
-    if (kq && kq.ma === 'HET_PHIEN') { datPhien(''); veManDangNhap('Phiên đăng nhập đã hết. Xin đăng nhập lại.'); }
+    if (kq && kq.ma === 'HET_PHIEN') { datPhien(''); veManDangNhap('Lần đăng nhập đã hết. Xin đăng nhập lại.'); }
     return kq;
   });
 }
@@ -203,24 +222,38 @@ function goiAPI(body) {
 // ============================================================
 // ĐĂNG NHẬP
 // ============================================================
-function veManDangNhap(loi) {
-  $('dn_loi').textContent = loi || '';
+function veManDangNhap(loi, coThuLai) {
+  $('dn_loi').innerHTML = thoat(loi || '') +
+    (loi && coThuLai ? ' <button type="button" id="thu_lai_dn">🔄 Thử lại</button>' : '');
   $('dn_loi').classList.toggle('an', !loi);
   $('dn_mk').value = '';
+  if (typeof Chung !== 'undefined' && Chung.loi) {
+    Chung.loi($('dn_cccd'), ''); Chung.loi($('dn_mk'), '');
+  }
+  if (loi && coThuLai && $('thu_lai_dn')) $('thu_lai_dn').addEventListener('click', function () { $('nut_dn').click(); });
   hien('man_dn');
 }
 $('nut_dn').addEventListener('click', function () {
-  var cccd = ($('dn_cccd').value || '').replace(/\D/g, ''), mk = $('dn_mk').value || '';
-  if (cccd.length !== 12) { veManDangNhap('Số căn cước phải đủ 12 chữ số (đang có ' + cccd.length + ').'); return; }
-  if (!mk) { veManDangNhap('Chưa nhập mật khẩu.'); return; }
+  var cccd = ($('dn_cccd').value || '').replace(/\D/g, ''), mk = $('dn_mk').value || '', sai = false;
+  if (cccd.length !== 12) {
+    if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_cccd'), 'Số căn cước phải đủ 12 chữ số' + (cccd.length ? ' (đang có ' + cccd.length + ').' : '.'));
+    sai = true;
+  } else if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_cccd'), '');
+  if (!mk) {
+    if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_mk'), 'Chưa nhập mật khẩu.');
+    sai = true;
+  } else if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi($('dn_mk'), '');
+  if (sai) return;
   var n = this; n.disabled = true; n.textContent = 'Đang kiểm tra…';
   goiAPI({ token: TOKEN_API, hanh_dong: 'dang_nhap', so_cccd: cccd, mat_khau: mk, phien: '-' })
     .then(function (kq) {
       if (kq && kq.ok) { datPhien(kq.phien); moChinh(kq.ten_nguoi); return; }
       veManDangNhap((kq && kq.loi) || 'Không đăng nhập được.');
-    }, function (e) { veManDangNhap(cauLoi(e) + ' Kiểm tra mạng rồi thử lại.'); })
+    }, function (e) { veManDangNhap(cauLoi(e) + ' Kiểm tra mạng rồi thử lại.', true); })
     .then(function () { n.disabled = false; n.textContent = 'Đăng nhập'; });
 });
+$('dn_cccd').addEventListener('input', function () { if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi(this, ''); });
+$('dn_mk').addEventListener('input', function () { if (typeof Chung !== 'undefined' && Chung.loi) Chung.loi(this, ''); });
 $('dn_mk').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('nut_dn').click(); });
 $('nut_hien_mk').addEventListener('click', function () {
   var bat = $('dn_mk').type === 'password';
@@ -246,7 +279,11 @@ function taiTaiKhoan() {
       MAIL = { email: kq.email_nhan_scan || '', co: !!kq.co_hop_thu_scan, biet: true };
     } else if (kq && kq.ma !== 'HET_PHIEN') $('ai').textContent = (kq && kq.loi) || '';
     veCaiDat();
-  }, function (e) { $('ai').textContent = cauLoi(e) + ' (vẫn đọc thư mục được khi có mạng)'; veCaiDat(); });
+  }, function (e) {
+    $('ai').innerHTML = thoat(cauLoi(e)) + ' (vẫn đọc thư mục được khi có mạng) <button type="button" class="nut-nho" id="thu_tk">🔄 Thử lại</button>';
+    $('thu_tk').addEventListener('click', taiTaiKhoan);
+    veCaiDat();
+  });
 }
 
 // ============================================================
@@ -299,8 +336,8 @@ function veCaiDat() {
   var ht = $('hop_thu');
   if (!MAIL.biet) { ht.textContent = 'Đang kiểm tra…'; ht.className = 'chua'; }
   else if (mailSan()) { ht.textContent = '✓ Lấy bản scan máy scan đã gửi tới ' + MAIL.email; ht.className = 'ten'; }
-  else if (!MAIL.email) { ht.textContent = 'Tài khoản chưa khai email nhận scan — nhờ quản trị điền cột email_nhan_scan (tab NGUOI_DON).'; ht.className = 'chua'; }
-  else { ht.textContent = 'Hệ chưa nối hộp thư máy scan — nhờ quản trị điền ô url_tro_ly_gmail + ma_tro_ly_gmail (tab CAUHINH).'; ht.className = 'chua'; }
+  else if (!MAIL.email) { ht.textContent = 'Tài khoản chưa khai email nhận scan — nhờ quản trị điền email nhận scan (mục Người đón).'; ht.className = 'chua'; }
+  else { ht.textContent = 'Hệ chưa nối hộp thư máy scan — nhờ quản trị điền thông tin hộp thư (mục Cài đặt).'; ht.className = 'chua'; }
   // Cần thư mục hồ sơ + ít nhất một nguồn: thư mục máy scan hoặc hộp thư.
   var du = TM.hoso && (TM.scan || mailSan());
   $('nut_doc').disabled = !du;
@@ -651,7 +688,7 @@ async function xuLyLuot_(viec, cu, traSo, thScan, thHoSo, homNay, baoBuoc) {
   for (var j = 0; j < canTra.length; j += 50) {
     var phan = canTra.slice(j, j + 50);
     var kq = await traSo(phan.map(function (x) { return x.so; }));
-    if (!kq || kq.length !== phan.length) throw new Error('Máy chủ trả thiếu kết quả — bấm lại "Đọc bản scan mới".');
+    if (!kq || kq.length !== phan.length) throw new Error('Hệ thống trả thiếu kết quả — bấm lại "Đọc bản scan mới".');
     phan.forEach(function (x, k) { x.tra = kq[k]; });
   }
 
@@ -705,10 +742,10 @@ var LY_DO_CHU = {
   khong_co: ['Số căn cước này chưa có trong hệ.', 'Đăng ký hoặc nhập bù người này, báo Vào làm, rồi bấm lại "Đọc bản scan mới".'],
   chua_dang_lam: ['Người này chưa ở trạng thái Đang làm.', 'Nhắc người đón bấm "Vào làm", rồi bấm lại "Đọc bản scan mới".'],
   ngoai_pham_vi: ['Người này làm ở nhà máy bạn không phụ trách.', 'Chuyển bản scan cho quản lý nhà máy đó.'],
-  nhieu_noi: ['Sổ lao động ghi người này đang làm 2 nơi cùng ngày.', 'Sửa ở trang Dữ liệu tuyển, rồi bấm lại "Đọc bản scan mới".'],
+  nhieu_noi: ['Sổ lao động ghi người này đang làm 2 nơi cùng ngày.', 'Sửa ở trang Người tôi tuyển, rồi bấm lại "Đọc bản scan mới".'],
   // 3.51 — người nạp từ danh sách cũ, sổ chưa có ngày vào làm, cũng không có phiếu báo vào làm
   thieu_ngay_vao: ['Sổ lao động chưa ghi ngày vào làm của người này (nạp từ danh sách cũ).',
-                   'Ở trang Dữ liệu tuyển bấm ✏️ Sửa, điền ngày vào làm, rồi bấm lại "Đọc bản scan mới".']
+                   'Ở trang Người tôi tuyển bấm ✏️ Sửa, điền ngày vào làm, rồi bấm lại "Đọc bản scan mới".']
 };
 
 function homNay_() {
@@ -718,7 +755,7 @@ function homNay_() {
 
 async function traSoMayChu_(ds) {
   var kq = await goiAPI({ token: TOKEN_API, hanh_dong: 'hs_tra', ds: ds });
-  if (!kq || !kq.ok) throw new Error((kq && kq.loi) || 'Máy chủ không trả lời.');
+  if (!kq || !kq.ok) throw new Error((kq && kq.loi) || 'Hệ thống không trả lời.');
   return kq.ket_qua;
 }
 
@@ -736,7 +773,7 @@ function veKetQua(ds) {
         (r.tu_mrz ? '<br><span class="phu">Mã QR nhòe — số đọc từ dải chữ mặt sau (đã khớp số kiểm tra). Máy scan nên để 400 dpi.</span>' : '') +
         (r.khong_a4 ? '<br><span class="phu">Lưu nguyên bản scan, chưa ghép tờ A4 (' + thoat(r.khong_a4) + ').</span>' : '') +
         (r.ten_lech ? '<br><span class="viec">⚠️ Tên trên thẻ là "' + thoat(r.ten_lech) +
-          '", khác tên trong hệ — kiểm lại họ tên trong Sheet.</span>' : '') + '</div></div>';
+          '", khác tên trong hệ — kiểm lại họ tên trong hệ thống.</span>' : '') + '</div></div>';
     }
     var c = LY_DO_CHU[r.ly_do] || ['Chưa xếp được (' + r.ly_do + ').', 'Bấm lại "Đọc bản scan mới", vẫn vậy thì báo quản trị.'];
     return '<div class="kq"><span class="bt">⚠️</span><div class="noi"><b>' + thoat(r.ten_goc) + '</b>' +
@@ -785,7 +822,7 @@ $('nut_doc').addEventListener('click', async function () {
   var td = $('tien_do'), tatCa = [];
   td.classList.remove('an');
   var traSo = function (so) {
-    td.textContent = 'Đang đối chiếu với hệ (máy chủ Google, có khi 30–60 giây)…';
+    td.textContent = 'Đang đối chiếu với hệ (có khi 30–60 giây)…';
     return traSoMayChu_(so);
   };
   var baoBuoc = function (i, n, ten) { td.textContent = 'Đang đọc thẻ ' + i + '/' + n + ': ' + ten + '…'; };
@@ -836,11 +873,13 @@ $('nut_doc').addEventListener('click', async function () {
     } else veKetQua(tatCa);
   } catch (e) {
     if (tatCa.length) veKetQua(tatCa);
-    $('doc_loi').textContent = cauLoi(e) + '\nBản nào chưa lưu xong thì vẫn nằm nguyên chỗ cũ — bấm "Đọc bản scan mới" để thử lại.';
+    $('doc_loi').innerHTML = thoat(loiDeHieu_(cauLoi(e)) + '\nBản nào chưa lưu xong thì vẫn nằm nguyên chỗ cũ — bấm "Đọc bản scan mới" để thử lại.') +
+      '<br><button type="button" id="thu_doc">🔄 Thử lại</button>';
+    $('thu_doc').addEventListener('click', function () { $('nut_doc').click(); });
     $('doc_loi').classList.remove('an');
   } finally {
     td.classList.add('an');
-    nut.disabled = false; nut.textContent = '📥 Đọc bản scan mới';
+    nut.disabled = false; nut.textContent = 'Đọc bản scan mới';
     veCaiDat();
   }
 });

@@ -31,7 +31,11 @@ var GOI_CHI_DOC = ['danh_sach_cong_ty', 'kiem_tra', 'tra_cuu_don', 'cong_ty_cua_
                    // 3.65 — ⚙ Tài khoản & quyền: chỉ đọc tab NGUOI_DON, không ghi gì. doi_mat_khau là cú GHI: không thêm vào đây.
                    'tk_ds',
                    // 3.68 — 🏭 Nhà máy: chỉ đọc tab CONGTY. ct_luu, tk_them, tk_sua, tk_dat_mk, tk_khoa, tk_chuc là cú GHI: không thêm vào đây.
-                   'ct_ds'];
+                   'ct_ds',
+                   // 3.88 — nền ghi cho Quản trị: chỉ dk_cai_doc và dk_ls là cú ĐỌC. dk_cai_luu, dk_hoan_tac là cú GHI: không thêm vào đây.
+                   'dk_cai_doc', 'dk_ls',
+                   // Sức khoẻ hệ: chỉ đọc, không ghi gì (trừ nhật ký khi một phép kiểm hỏng)
+                   'dk_kiem'];
 
 // Cú GHI mà gửi lại vô hại (bản 3.32): `dang_nhap` chỉ ghi mốc "đăng nhập lần cuối" + một dòng nhật ký,
 // vé mới thay vé cũ. Trước 3.32 nó bị tính là cú ghi: hạn 90 giây, không thử lại — Dương báo 16/10/2026

@@ -468,7 +468,7 @@ function theNhieu(r) {
   var h = '<div class="the nhieu-f"><h3>' + (c ? e(c.ten) : '❓ Chưa rõ nhà máy') + '</h3>' +
     (r.ky || r.tuan ? '<p><b>' + (r.tuan ? '📅 ' : '🗓 ') + (tenKyNhieu(r) || 'Lương tuần, chưa rõ ngày') + '</b></p>' : '');
   if (r.xong) {
-    return h + '<p>' + r.kqGui.so_nguoi + ' người' + (r.kqGui.tong == null ? '' : ' · ' + tien(r.kqGui.tong) + ' đ') + (r.kqGui.luc ? ' · gửi lúc ' + e(r.kqGui.luc) : '') + '</p><p class="ai">' + e(r.ten_file) + '</p>' + r.kqGui.them + '</div>';
+    return h + '<p>' + r.kqGui.so_nguoi + ' người' + (r.kqGui.tong == null ? '' : ' · ' + tien(r.kqGui.tong) + ' đ') + (r.kqGui.luc ? ' · gửi lúc ' + e(lucNgan(r.kqGui.luc)) : '') + '</p><p class="ai">' + e(r.ten_file) + '</p>' + r.kqGui.them + '</div>';
   }
   var docDuoc = !!(r.kq && r.kq.ok), luuY = [];
   if (docDuoc) h += '<p><b>' + r.kq.tong.so_nguoi + ' người · ' + tien(r.kq.tong.tong_thuc_linh) + ' đ</b></p>';
@@ -486,7 +486,7 @@ function theNhieu(r) {
       trangThai.luoi.cong_ty.filter(function (x) { return !x.chinh_thuc; }).map(function (x) { return '<option value="' + e(x.ma_ct) + '">' + e(x.ten) + '</option>'; }).join('') + '</select>';
   }
   if (docDuoc) {
-    if (k && k.co_luong) luuY.push('Nhà máy này đã có phiếu lương ' + (r.tuan ? 'đợt ' + tenKyBatKy(r.ky) : 'tháng ' + thangNam(r.ky)) + ' (' + e(k.nhap_luc) + ' · ' + e(k.nhap_boi) + '). Gửi file này sẽ thay phiếu đó.');
+    if (k && k.co_luong) luuY.push('Nhà máy này đã có phiếu lương ' + (r.tuan ? 'đợt ' + tenKyBatKy(r.ky) : 'tháng ' + thangNam(r.ky)) + ' (' + e(lucNgan(k.nhap_luc)) + ' · ' + e(k.nhap_boi) + '). Gửi file này sẽ thay phiếu đó.');
     var ngoai = r.tuan && r.ky ? ngayNgoaiKy(r.kq, r.tu, r.den) : [];
     if (ngoai.length) luuY.push('Có giờ ngày ' + ngoai.slice(0, 8).map(ngayVN).join(', ') + (ngoai.length > 8 ? '…' : '') + ', ngoài đợt ' + tenKyBatKy(r.ky) + '. Kiểm lại ngày nếu thấy sai.');
     var ktt = r.kq.nguoi.filter(function (n) { return n.ky_nhan === 'KTT'; });
