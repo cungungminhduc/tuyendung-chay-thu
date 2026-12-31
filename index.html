@@ -271,11 +271,11 @@
 
   <div class="canhbao" id="canh_bao"></div>
 
-  <div class="nhom-td">1. Bạn là ai (người tuyển)</div>
+  <div class="nhom-td" id="tieu_nguoi_tuyen">1. Ai tuyển bạn? Gõ tên người đó</div>
   <div class="khoi">
-    <div class="hang" id="hang_nguoi_nhap"><span>Tên bạn</span><input id="nguoi_nhap" placeholder="Ví dụ Mai" autocomplete="off"></div>
+    <div class="hang" id="hang_nguoi_nhap"><span id="nhan_nguoi_tuyen">Người tuyển</span><input id="nguoi_nhap" placeholder="Ví dụ Mai" autocomplete="off"></div>
   </div>
-  <div class="nhac-dien an" id="nhac_nguoi_nhap">Máy đang điền sẵn tên lần trước — không phải bạn thì sửa lại.</div>
+  <div class="nhac-dien an" id="nhac_nguoi_nhap">Máy đang điền sẵn tên lần trước — không phải người tuyển bạn thì sửa lại.</div>
 
   <div class="nhom-td">2. Đi đâu, ngày nào</div>
   <div class="khoi">
@@ -698,6 +698,16 @@ $('ma_ct').addEventListener('change', function () {
 
 $('nut_doi_mang').addEventListener('click', function () { hien('man_mang'); });
 
+// Anh Dương chốt 31/12/2026: chưa đăng nhập thì coi như NGƯỜI LAO ĐỘNG tự điền, hỏi "Ai tuyển bạn?" (trước đây hỏi "Bạn là ai" nên họ gõ tên mình).
+// Máy đang có vé đăng nhập thì là người tuyển điền hộ, hỏi tên người dùng máy như cũ. Chỉ đổi chữ, dữ liệu gửi đi không đổi.
+var laNguoiTuyen = false;
+try { laNguoiTuyen = !!localStorage.getItem('phien_ds_v3'); } catch (e) {}
+var CAU_THIEU_NGUOI_TUYEN = laNguoiTuyen ? 'Gõ tên bạn (người tuyển)' : 'Gõ tên người tuyển bạn';
+if (laNguoiTuyen) {
+  $('tieu_nguoi_tuyen').textContent = '1. Bạn là ai (người tuyển)';
+  $('nhan_nguoi_tuyen').textContent = 'Tên bạn';
+  $('nhac_nguoi_nhap').textContent = 'Máy đang điền sẵn tên lần trước — không phải bạn thì sửa lại.';
+}
 // 3.41: điền sẵn tên lần trước thì NÓI RA — máy dùng chung dễ đăng ký nhầm tên người khác (gốc lỗi Dương báo 26/10/2026).
 try { var l = localStorage.getItem('nguoi_nhap'); if (l) { $('nguoi_nhap').value = l; $('nhac_nguoi_nhap').classList.remove('an'); } } catch (e) {}
 $('nguoi_nhap').addEventListener('input', function () { $('nhac_nguoi_nhap').classList.add('an'); });
@@ -1605,7 +1615,7 @@ document.addEventListener('click', capNhatTomLoi);
  */
 function soatPhieu(v) {
   var l = [];
-  if (v.nn.length < 2) l.push(['hang_nguoi_nhap', 'Gõ tên bạn (người tuyển) — để nhóm biết ai vừa đăng ký']);
+  if (v.nn.length < 2) l.push(['hang_nguoi_nhap', CAU_THIEU_NGUOI_TUYEN + ' — để nhóm biết ai vừa đăng ký']);
   if (!v.ct) l.push(['hang_ct', 'Chưa chọn nhà máy — chạm ô Nhà máy để chọn']);
   // BẮT BUỘC có ngày: không có ngày thì người này không nằm trong báo cáo của ngày nào cả.
   if (!v.ngay) l.push(['hang_ngay', 'Chưa nhập ' + v.tenNgay.toLowerCase() + ' — ví dụ 27/10/2026']);
@@ -1839,7 +1849,7 @@ $('nut_sua').addEventListener('click', function () {
   if (!phieuSua) return;
   var nn = ($('nguoi_nhap').value || '').trim();
   if (!nn) {
-    baoLoiO('hang_nguoi_nhap', 'Gõ tên bạn (người tuyển) trước — chỉ chính người đăng ký gốc mới đổi được phiếu');
+    baoLoiO('hang_nguoi_nhap', CAU_THIEU_NGUOI_TUYEN + ' trước — chỉ chính người đăng ký gốc mới đổi được phiếu');
     $('hang_nguoi_nhap').scrollIntoView({ block: 'center' });
     return;
   }
