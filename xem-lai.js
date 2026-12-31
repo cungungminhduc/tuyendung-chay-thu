@@ -342,7 +342,7 @@
     }
     el('xlTom').innerHTML = '<p class="xlai-tom">' + m.dong.length + ' người · ' + (m.tien ? dong(m.tong.thuc) : soGio(m.tong.gio) + ' giờ') + cauGui(k, m.tien) + '</p>' +
       m.canh.map(function (c) { return '<p class="xlai-canh">⚠ ' + h(typeof c === 'string' ? c : c.loi) + '</p>'; }).join('') +
-      (!m.tien && goc.coCV('ke_toan', 'quan_tri', 'xem_luong') && !(k && k._ct) ? '<p class="xlai-phu">Tháng này chưa có phiếu lương nên chỉ xem được giờ.</p>' : '');
+      (!m.tien && goc.theoCT(congTy(S.ma), function () { return goc.coCV('ke_toan', 'quan_tri', 'xem_luong'); }) && !(k && k._ct) ? '<p class="xlai-phu">Tháng này chưa có phiếu lương nên chỉ xem được giờ.</p>' : '');
 
     if (!S.tab || !m.muc[S.tab] || (S.tab !== 'tat' && !m.muc[S.tab].length))
       S.tab = TAB.filter(function (t) { return m.muc[t[0]].length; }).map(function (t) { return t[0]; })[0] || 'tat';
@@ -436,7 +436,8 @@
 
   // ---------------- một người ----------------
   /** Sửa giờ được không — cùng điều kiện choSuaGio() của kieu-luoi.js. Trả 'duoc' | 'chot' | ''. */
-  function choSua() {
+  function choSua() { return goc.theoCT(congTy(S.ma), choSuaO); }
+  function choSuaO() {
     var k = oKyCua(S.ma, S.ky);
     if (laTuan(S.ky) || !(goc.lamPhan('cong') || goc.lamPhan('luong')) || !k || !k.co_file) return '';
     if (daChot(k)) return 'chot';
@@ -445,7 +446,8 @@
   /** Máy chủ không nhận bảng công có người thiếu ngày vào: nói trước, đừng để gõ xong mới bị từ chối. */
   function thieuNgayVao() { return S.xong.cur.nguoi.filter(function (n) { return !n.ngay_vao; }).length; }
   /** Chọn file đã sửa được không (đúng điều kiện nút 📤 Tải file tháng trong ô tháng). */
-  function choTaiFile() {
+  function choTaiFile() { return goc.theoCT(congTy(S.ma), choTaiFileO); }
+  function choTaiFileO() {
     var k = oKyCua(S.ma, S.ky);
     return !laTuan(S.ky) && !!k && !daChot(k) && (goc.lamPhan('cong') || goc.lamPhanK(k, 'luong'));
   }

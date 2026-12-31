@@ -404,10 +404,25 @@ function hien(el) {
 }
 
 function goiAPI(body) {
+  if (/^(kiem_tra|dang_ky|sua_dang_ky)$/.test(body.hanh_dong)) body = kemVe(body);   // 3.90: ba cú này kèm vé (nếu máy có)
   return typeof goiMayChu_ === 'function' ? goiMayChu_(body)
     : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                        body: JSON.stringify(body) }).then(function (r) { return r.json(); });
 }
+
+/**
+ * 3.90 — kèm vé đăng nhập của máy (nếu có): có vé thì máy chủ trả đủ, không vé thì giấu tên phiếu của người khác.
+ * Trả BẢN CHÉP: vé không bao giờ nằm trong phiếu cất lại trong máy.
+ */
+function kemVe(d) {
+  var c = {}, ve = '';
+  for (var k in d) c[k] = d[k];
+  try { ve = localStorage.getItem('phien_ds_v3') || ''; } catch (e) {}
+  if (ve) c.phien = ve;
+  return c;
+}
+/** 3.90 — máy chủ giấu họ tên với người chưa đăng nhập: trang hiện tên người dùng vừa gõ. */
+function tenDaGo() { return $('ho_ten').value.trim().replace(/\s+/g, ' '); }
 
 function thoat(s) {
   return String(s == null ? '' : s).replace(/[<>&]/g, function (m) {
@@ -803,6 +818,7 @@ function traTinhTrang(cccd) {
            nguoi_nhap: ($('nguoi_nhap').value || '').trim() })
     .then(function (kq) {
       if (!kq.ok) return;
+      if (kq.an_ten) kq.ho_ten = tenDaGo();
       if (kq.ma === 'TRUNG') { veTinhTrang(kq); return; }
       noiCu = kq.noi_cu || []; veNoiCu();          // máy chủ cũ không trả noi_cu → không hỏi, như trước
       var tin = '';
@@ -812,7 +828,7 @@ function traTinhTrang(cccd) {
       // chỉ khác chữ trên nút và câu giải thích. Đẻ nút thứ hai chỉ làm màn hình rối.
       if (kq.ma === 'CO_THE_MO_LAI' || kq.ma === 'CO_THE_SUA') {
         phieuSua = { ma_ld: kq.ma_ld_sua, cong_ty_cu: kq.cong_ty_cu,
-                     ho_ten: kq.ho_ten, mo_lai: !!kq.co_the_mo_lai };
+                     ho_ten: kq.an_ten ? '' : kq.ho_ten, mo_lai: !!kq.co_the_mo_lai };
         $('nut_sua').textContent = kq.co_the_mo_lai
           ? ('MỞ LẠI phiếu ' + kq.ma_ld_sua)
           : ('ĐỔI phiếu ' + kq.ma_ld_sua + ' sang ' + (tenCT || 'nhà máy này'));
@@ -830,7 +846,7 @@ function traTinhTrang(cccd) {
       if (kq.ma === 'CAN_XAC_NHAN') {
         if (kq.co_the_sua) {
           // Chính người đăng ký gốc → mời SỬA phiếu cũ thay vì đẻ phiếu thứ hai.
-          phieuSua = { ma_ld: kq.ma_ld_sua, cong_ty_cu: kq.cong_ty_cu, ho_ten: kq.ho_ten };
+          phieuSua = { ma_ld: kq.ma_ld_sua, cong_ty_cu: kq.cong_ty_cu, ho_ten: kq.an_ten ? '' : kq.ho_ten };
           $('nut_sua').textContent = 'ĐỔI phiếu ' + kq.ma_ld_sua + ' sang ' + (tenCT || 'nhà máy này');
           $('nut_sua').classList.remove('an');
           baoDai('vang', '<b>Người này đang có phiếu ở "' + thoat(kq.cong_ty_cu) + '"</b> ('
@@ -839,14 +855,15 @@ function traTinhTrang(cccd) {
             + 'không đẻ thêm phiếu mới. Còn sửa được <b>' + kq.con_sua_ngay + ' ngày</b> nữa.');
           return;
         }
-        baoDai('vang', '<b>Người này vừa đăng ký ở công ty khác:</b><br>' + thoat(kq.trung_voi) +
+        baoDai('vang', (kq.an_ten ? '<b>' + thoat(kq.loi) + '</b>'
+          : '<b>Người này vừa đăng ký ở công ty khác:</b><br>' + thoat(kq.trung_voi)) +
           '<br>Vẫn đăng ký được — bấm <b>📤 Gửi đăng ký</b> rồi máy sẽ hỏi lại một lần nữa.');
         return;
       }
       if (kq.ma === 'CHO_DANG_KY_LAI') {
-        tin = '<b>Người này đã từng đăng ký</b> (' + thoat(kq.ma_ld) + ', ' +
+        tin = '<b>Người này đã từng đăng ký</b>' + (kq.an_ten ? '' : ' (' + thoat(kq.ma_ld) + ', ' +
               (kq.trang_thai_cu === 'da_don' ? 'đã được đón' : 'chưa đón') +
-              ', do "' + thoat(kq.nguoi_nhap_cu) + '" đăng ký). Đã quá hạn khoá nên <b>đăng ký lại được</b>.';
+              ', do "' + thoat(kq.nguoi_nhap_cu) + '" đăng ký)') + '. Đã quá hạn khoá nên <b>đăng ký lại được</b>.';
       }
       if (kq.canh_bao_cheo) tin += (tin ? '<br>' : '') + '(!) ' + thoat(kq.canh_bao_cheo);
       if (tin) baoDai(kq.canh_bao_cheo ? 'vang' : 'xanh', tin);
@@ -1777,6 +1794,7 @@ function guiDangKy(d, ten, nut) {
   phieuVuaGui = d;            // 3.41: màn kết quả nhắc lại ca · ngày · người tuyển của đúng phiếu này
   goiAPI(d).then(function (kq) {
     dungDem();
+    if (kq.an_ten) kq.ho_ten = ten;
     if (kq.ok && kq.ma === 'CAN_XAC_NHAN') {
       nut.disabled = false; nut.textContent = '📤 Gửi đăng ký';
       var ds = (kq.danh_sach_trung || []).map(function (x) {
@@ -1784,11 +1802,11 @@ function guiDangKy(d, ten, nut) {
                '" đăng ký ngày ' + x.ngay_dk;
       }).join('\n');
       hopHoi({ tieu: 'Người này vừa đăng ký ở công ty khác',
-               noi: ds + '\n\nVẫn đăng ký cho "' + (kq.ten_cong_ty || tenCT) + '"? Hệ thống vẫn đăng ký và ghi rõ là trùng.',
+               noi: (ds || kq.loi) + '\n\nVẫn đăng ký cho "' + (kq.ten_cong_ty || tenCT) + '"? Hệ thống vẫn đăng ký và ghi rõ là trùng.',
                dong: 'Vẫn đăng ký ở đây', thoi: 'Thôi' })
         .then(function (ok) {
           if (!ok) {
-            baoDai('vang', '<b>Đã huỷ.</b> Người này vừa đăng ký ở: ' + thoat(kq.trung_voi));
+            baoDai('vang', '<b>Đã huỷ.</b> ' + (kq.trung_voi ? 'Người này vừa đăng ký ở: ' + thoat(kq.trung_voi) : thoat(kq.loi)));
             hien('form'); return;
           }
           d.xac_nhan_trung = true;
@@ -1854,12 +1872,13 @@ $('nut_sua').addEventListener('click', function () {
     return;
   }
   var n = this;
+  var ai = phieuSua.ho_ten || tenDaGo() || 'Số căn cước ***' + $('so_cccd').value.replace(/\D/g, '').slice(-4);
   hopHoi(phieuSua.mo_lai
     ? { tieu: 'Mở lại phiếu đã huỷ?', dong: '♻️ Mở lại phiếu', thoi: 'Thôi',
-        noi: (phieuSua.ho_ten || '') + ' — ' + phieuSua.ma_ld + '\n\nPhiếu này đã huỷ vì người đó báo KHÔNG ĐI. ' +
+        noi: ai + ' — ' + phieuSua.ma_ld + '\n\nPhiếu này đã huỷ vì người đó báo KHÔNG ĐI. ' +
              'Mở lại sẽ đưa họ về danh sách chờ đón tại: ' + (tenCT || 'nhà máy này') + '.' }
     : { tieu: 'Đổi nhà máy cho phiếu cũ?', dong: '🔁 Đổi phiếu', thoi: 'Thôi',
-        noi: (phieuSua.ho_ten || '') + ' — ' + phieuSua.ma_ld + '\n\nTừ: ' + phieuSua.cong_ty_cu + '\nSang: ' +
+        noi: ai + ' — ' + phieuSua.ma_ld + '\n\nTừ: ' + phieuSua.cong_ty_cu + '\nSang: ' +
              (tenCT || 'nhà máy này') + '\n\nPhiếu cũ bị GHI ĐÈ, không tạo phiếu mới.' })
     .then(function (ok) { if (ok) doiPhieu(n, nn); });
 });
@@ -1875,6 +1894,7 @@ function doiPhieu(n, nn) {
            ngay_phong_van: loaiCT === 'chinh_thuc' ? ($('ngay_lam_pv').value || '').trim() : '',
            ghi_chu: ($('ghi_chu').value || '').trim() })
     .then(function (kq) {
+      if (kq && kq.an_ten) kq.ho_ten = tenDaGo();
       if (kq && kq.ok) {
         phieuSua = null;
         $('nut_sua').classList.add('an');
@@ -1917,17 +1937,24 @@ function xemPhieuCho() {
 
 function veTinhTrang(kq) {
   var loai, dau, tieu, mo = '', ma = kq.ma_ld || '', them = '', goiY = '';
-  if (kq.ok && kq.ma === 'THANH_CONG')       { loai = 'tot';  dau = '✓'; tieu = 'Đăng ký thành công'; mo = kq.ho_ten + ' — ' + kq.cccd_che; }
-  else if (kq.ok && kq.ma === 'DANG_KY_LAI') { loai = 'tot';  dau = '✓'; tieu = 'Đã đăng ký lại';     mo = kq.ho_ten + ' — lần trước ' + kq.ma_lan_truoc + ' đã kết thúc'; }
+  var ai = [kq.ho_ten, kq.cccd_che].filter(function (x) { return x; }).join(' — ') || 'Người này';
+  if (kq.ok && kq.ma === 'THANH_CONG')       { loai = 'tot';  dau = '✓'; tieu = 'Đăng ký thành công'; mo = ai; }
+  else if (kq.ok && kq.ma === 'DANG_KY_LAI') { loai = 'tot';  dau = '✓'; tieu = 'Đã đăng ký lại';     mo = kq.ma_lan_truoc ? kq.ho_ten + ' — lần trước ' + kq.ma_lan_truoc + ' đã kết thúc' : ai; }
   else if (kq.ok && kq.ma === 'TRUNG_KHAC_CT'){ loai = 'tot'; dau = '✓'; tieu = 'Đã đăng ký (có trùng)';
       mo = kq.ho_ten;
-      them = '<p style="color:var(--canh)">(!) Cũng đang đăng ký tại: ' + thoat(kq.trung_voi) + '</p>'; }
+      them = '<p style="color:var(--canh)">(!) ' + (kq.trung_voi ? 'Cũng đang đăng ký tại: ' + thoat(kq.trung_voi)
+             : 'Số căn cước này cũng đang đăng ký ở nơi khác.') + '</p>'; }
   else if (kq.ok && kq.ma === 'DA_SUA')      { loai = 'tot';  dau = '✓'; tieu = 'Đã đổi nhà máy';
-      mo = kq.ho_ten + ' — ' + kq.cccd_che;
+      mo = ai;
       them = '<p>Từ <b>' + thoat(kq.cong_ty_cu || '?') + '</b> sang <b>' +
              thoat(kq.ten_cong_ty || '?') + '</b>' +
              (kq.ngay_di_lam ? ', đi làm ' + thoat(kq.ngay_di_lam) : '') +
              '</p><p>Phiếu cũ đã được ghi đè, không tạo phiếu mới.</p>'; }
+  else if (kq.ok && kq.ma === 'TRUNG' && kq.an_ten) { loai = 'canh'; dau = '!'; tieu = 'Chưa đăng ký được';
+      // 3.90: chưa đăng nhập thì máy chủ không nói ai đang giữ, ở đâu
+      mo = ai; ma = '';
+      them = '<p>' + thoat(kq.loi) + '</p>';
+      goiY = '👉 Gõ nhầm số căn cước thì bấm "Quay lại sửa phiếu".'; }
   else if (kq.ok && kq.ma === 'TRUNG' && kq.tu_so) { loai = 'canh'; dau = '!'; tieu = 'Chưa đăng ký được';
       // 3.50: sổ lao động chặn (đang làm / vừa nghỉ việc) — máy chủ đã viết sẵn lý do + người cần báo
       mo = kq.ho_ten; ma = '';

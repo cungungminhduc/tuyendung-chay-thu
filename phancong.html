@@ -886,6 +886,7 @@ function veKetQua(kq) {
     h += '<div class="xong"><b>Đã gửi ' + (kq.so_tin || 0)
       + ' tin vào nhóm trưởng nhóm.</b><br>Cả nhóm biết ai phụ trách công ty nào, kèm số điện thoại.</div>';
   }
+  if (kq.nhac) h += '<div class="xong xau"><b>⚠ ' + thoat(kq.nhac) + '.</b><br>Muốn phân công thì nhờ quản trị mở khoá trước.</div>';   // 3.90
   if (kq.nguoi_ngoai_nhom) {
     h += '<div class="xong xau"><b>Bỏ qua ' + kq.nguoi_ngoai_nhom
       + ' người ngoài nhóm của bạn.</b><br>'

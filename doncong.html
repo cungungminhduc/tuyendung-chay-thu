@@ -63,7 +63,9 @@
   .thanh{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--mo);
         background:var(--the);padding:12px 16px;border-bottom:1px solid var(--vien)}
   .thanh b{color:var(--chu)}
-  .thanh.cho{background:var(--canh-nen);color:var(--canh);border-color:var(--canh-vien)}
+  .thanh.cho{background:var(--canh-nen);color:var(--canh);border-color:var(--canh-vien);flex-wrap:wrap}
+  #nut_dn_lai{display:flex;align-items:center;justify-content:center;min-height:52px;margin:0;width:100%;text-decoration:none}
+  #nut_dn_lai.an{display:none}
 
   /* thẻ kết quả to, đọc được từ xa khi đứng ở bến xe */
   .kq{margin:10px 14px 0;border-radius:12px;padding:20px 16px;border:2px solid;text-align:center}
@@ -207,7 +209,9 @@
   <div class="dinh"><b id="ht_ten">—</b> · <span id="ht_diem">Đã đón: <b id="ht_dem">0</b></span></div>
 
   <div class="thanh cho an" id="thanh_cho">
-    <span>Còn <b id="ht_cho">0</b> lượt đón chưa gửi được — máy tự gửi lại mỗi phút khi trang còn mở.</span>
+    <span id="cho_may">Còn <b id="ht_cho">0</b> lượt đón chưa gửi được — máy tự gửi lại mỗi phút khi trang còn mở.</span>
+    <span id="cho_dn" class="an">Còn <b id="ht_cho_dn">0</b> lượt chờ. Đăng nhập lại để gửi.</span>
+    <a class="nut an" id="nut_dn_lai" href="trangchu.html#dang-nhap">Đăng nhập lại</a>
   </div>
 
   <div id="o_kq"></div>
@@ -382,7 +386,18 @@ function hien(el) {
   window.scrollTo(0, 0);
 }
 
+/** Lượt đón và cú gửi bảng tổng hợp (3.90: chỉ quản trị): máy có vé thì gửi kèm. Vé gắn LÚC GỬI trên bản sao — hàng chờ không bao giờ cất vé (đăng xuất là hết vé). */
+function kemVe(body) {
+  if (!body || (body.hanh_dong !== 'da_don' && body.hanh_dong !== 'bao_cao_ngay')) return body;
+  var ve = '';
+  try { ve = localStorage.getItem('phien_ds_v3') || ''; } catch (e) {}
+  if (!ve) return body;
+  var b = { phien: ve };
+  for (var k in body) if (k !== 'phien') b[k] = body[k];
+  return b;
+}
 function goiAPI(body) {
+  body = kemVe(body);
   return typeof goiMayChu_ === 'function' ? goiMayChu_(body)
     : fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                        body: JSON.stringify(body) }).then(function (r) { return r.json(); });
@@ -471,51 +486,78 @@ function xoaLoiO(idHang) {
 //   1. mọi câu trả lời đều bị coi là đã gửi — kể cả ok:false (QUA_TAI, lỗi khoá) → mất lặng lẽ;
 //   2. chỉ gửi lại khi có sự kiện `online` → lỗi máy chủ lúc vẫn có sóng là nằm "chờ sóng" mãi;
 //   3. bắn cả hàng song song (tranh khoá 20 giây rồi hỏng) và ghi đè cả hàng → mất lượt mới xếp giữa chừng.
-// Lỗi TẠM = thử lại có thể qua: máy chủ bận/quá tải/trục trặc, hoặc sai token (cấu hình sẽ được sửa).
+// Chỉ BỎ lượt khi máy chủ nói rõ chính lượt đó sai, gửi lại y nguyên cũng vậy (mã ở nguon/33-don.gs + soatCa_). Mã nào
+// khác — kể cả mã lạ chưa biết — đều GIỮ.
+// LOI_TAM: máy chủ bận/trục trặc/sai khoá → dừng lượt dọn. LOI_VE: cần đăng nhập lại → dừng, hiện nút đăng nhập.
 var LOI_TAM = ['QUA_TAI', 'BAN', 'LOI_HE_THONG', 'SAI_TOKEN'];
-var dangDayHD = false;
+var LOI_VE = ['HET_PHIEN', 'KHONG_QUYEN'];
+var LOI_BO = ['CCCD_SAI', 'SAI_CONG_TY', 'TEN_SAI', 'THIEU_CA', 'CA_LA', 'SO_LAO_DONG', 'KHONG_CO_TRONG_DS'];
+var dangDayHD = false, canDangNhap = false;
 function docHangDoi() { try { return JSON.parse(localStorage.getItem(KHOA_CHO) || '[]'); } catch (e) { return []; } }
 function ghiHangDoi(ds) {
   try { localStorage.setItem(KHOA_CHO, JSON.stringify(ds)); } catch (e) {}
   $('ht_cho').textContent = ds.length;
+  $('ht_cho_dn').textContent = ds.length;
+  $('cho_may').classList.toggle('an', canDangNhap);
+  $('cho_dn').classList.toggle('an', !canDangNhap);
+  $('nut_dn_lai').classList.toggle('an', !canDangNhap);
   $('thanh_cho').classList.toggle('an', ds.length === 0);
 }
 function xepHangDoi(it) { var ds = docHangDoi(); ds.push(it); ghiHangDoi(ds); }
 function dayHangDoi() {
   if (dangDayHD || !docHangDoi().length) return;
   dangDayHD = true;
-  var ds = docHangDoi(), xong = 0, daGui = 0;
+  var ds = docHangDoi(), i = 0, daGui = 0;
   function tiep() {
-    if (xong >= ds.length) return ket();
-    var it = ds[xong];
-    it.token = TOKEN_API;   // lượt cất trước khi đổi mã khoá: gửi lại bằng mã đang dùng, không thì kẹt cả hàng
-    return goiAPI(it).then(function (kq) {
-      if (kq && !kq.ok && LOI_TAM.indexOf(kq.ma) >= 0) return ket();   // tạm hỏng: giữ từ lượt này trở đi
-      if (kq && kq.ok) daGui++;
-      else {
-        // Máy chủ đã xét và TỪ CHỐI — gửi lại cũng vậy, nên bỏ khỏi hàng; nhưng phải nói ra.
-        var loi = (kq && kq.loi) || 'Máy chủ từ chối';
-        themLichSu('xau', 'Căn cước …' + String(it.so_cccd || '').slice(-4), loi);
-        hopHoi({ tieu: 'Một lượt đón CHƯA được ghi',
-                 noi: 'Lượt chờ gửi (căn cước …' + String(it.so_cccd || '').slice(-4) + ') bị máy chủ từ chối:\n' + loi +
-                      '\n\nQuét lại thẻ người đó.',
-                 dong: 'Đã hiểu' });
-      }
-      xong++;
+    if (i >= ds.length) return ket();
+    var it = ds[i++], nguyen = JSON.stringify(it), gui = {};
+    for (var k in it) if (k !== 'ten_hien') gui[k] = it[k];   // ten_hien chỉ để báo trong máy
+    gui.token = TOKEN_API;   // lượt cất trước khi đổi mã khoá: gửi lại bằng mã đang dùng, không thì kẹt cả hàng
+    return goiAPI(gui).then(function (kq) {
+      if (!kq || (!kq.ok && LOI_TAM.indexOf(kq.ma) >= 0)) return ket();   // tạm hỏng: giữ từ lượt này trở đi
+      if (!kq.ok && LOI_VE.indexOf(kq.ma) >= 0) { canDangNhap = true; return ket(); }
+      if (kq.ok) { daGui++; canDangNhap = false; boKhoiHang(nguyen); }
+      else if (LOI_BO.indexOf(kq.ma) >= 0) { boKhoiHang(nguyen); baoLuotBo(it, kq.loi); }
+      // mã lạ: lượt nằm lại trong hàng, thử tiếp lượt sau
       return tiep();
     }, ket);   // mất mạng / hết giờ: giữ, lần sau thử tiếp
   }
   function ket() {
-    // Chỉ bỏ đúng số lượt đã xử lý ở ĐẦU hàng — lượt mới xếp vào trong lúc gửi vẫn còn nguyên.
-    ghiHangDoi(docHangDoi().slice(xong));
     dangDayHD = false;
+    ghiHangDoi(docHangDoi());
     if (daGui) guiTinNhan();
   }
   tiep();
 }
+/** Bỏ ĐÚNG một lượt vừa có trả lời — lượt mới xếp vào trong lúc gửi vẫn còn nguyên. */
+function boKhoiHang(nguyen) {
+  var ds = docHangDoi();
+  for (var i = 0; i < ds.length; i++) if (JSON.stringify(ds[i]) === nguyen) { ds.splice(i, 1); break; }
+  ghiHangDoi(ds);
+}
+/** Lượt bị bỏ: nói tên (hoặc 4 số cuối), ai đón, lúc nào để người đón ghi tay. */
+function baoLuotBo(it, loiMay) {
+  var so = 'căn cước …' + String(it.so_cccd || '').slice(-4);
+  var ten = it.ten_hien || it.ho_ten;
+  var nhan = ten ? ten + ' (' + so + ')' : 'Căn cước …' + String(it.so_cccd || '').slice(-4);
+  var loi = loiMay || 'Máy chủ từ chối';
+  themLichSu('xau', nhan, loi);
+  hopHoi({ tieu: 'Một lượt đón CHƯA được ghi',
+           noi: nhan + (it.nguoi_don ? '\nNgười đón: ' + it.nguoi_don : '') +
+                (it.gio_quet ? '\nQuét lúc: ' + it.gio_quet.slice(11, 16) + ' ngày ' + it.gio_quet.slice(8, 10) + '/' + it.gio_quet.slice(5, 7) : '') +
+                '\nLý do: ' + loi + '\n\nGhi tay người này, rồi quét lại thẻ hoặc báo người phụ trách.',
+           dong: 'Đã hiểu' });
+}
+/** Giờ trên máy này, 'yyyy-MM-dd HH:mm:ss' — giờ quét đi theo lượt đón, không lấy lúc gửi. */
+function gioMay() {
+  var d = new Date(), h = function (x) { return ('0' + x).slice(-2); };
+  return d.getFullYear() + '-' + h(d.getMonth() + 1) + '-' + h(d.getDate()) + ' ' + h(d.getHours()) + ':' + h(d.getMinutes()) + ':' + h(d.getSeconds());
+}
 window.addEventListener('online', dayHangDoi);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) dayHangDoi(); });
 setInterval(dayHangDoi, 60000);
+window.addEventListener('pageshow', dayHangDoi);   // vừa đăng nhập xong quay lại (mở mới hoặc bấm lùi) là gửi ngay
+$('nut_dn_lai').addEventListener('click', function () { try { localStorage.removeItem('phien_ds_v3'); } catch (e) {} });   // vé cũ / sai tài khoản → trang chủ hỏi đăng nhập
 function guiTinNhan() { goiAPI({ token: TOKEN_API, hanh_dong: 'gui_tin' }).catch(function () {}); }
 
 // ---------- Tách chuỗi QR trên thẻ căn cước ----------
@@ -1395,7 +1437,7 @@ function traCuu(cccd, q) {
   datLaiAnh();
   dangBan = true;
   qrHienTai = q;
-  nguoiHienTai = { cccd: cccd, q: q, tra: null };
+  nguoiHienTai = { cccd: cccd, q: q, tra: null, luc: gioMay() };
   veKetQua('canh', 'Đang tra…', '***' + cccd.slice(-4), 'Chờ một giây.');
 
   goiAPI({ token: TOKEN_API, hanh_dong: 'tra_cuu_don', so_cccd: cccd })
@@ -1673,7 +1715,8 @@ function caGio(ca, gio) { return ca ? ca + ' · đến lúc ' + (gio || '?') : '
 
 function guiDon(them) {
   if (anhDangGui) { hopHoi({ tieu: 'Ảnh đang gửi', noi: 'Chờ gửi ảnh xong rồi đón người tiếp theo.', dong: 'Đã hiểu' }); return; }
-  var body = { token: TOKEN_API, hanh_dong: 'da_don', nguoi_don: nguoiDon };
+  var body = { token: TOKEN_API, hanh_dong: 'da_don', nguoi_don: nguoiDon,
+               gio_quet: (nguoiHienTai && nguoiHienTai.luc) || gioMay() };
   for (var k in them) if (them.hasOwnProperty(k)) body[k] = them[k];
   var cccd = body.so_cccd;
   // Tên để ghi vào "Người tôi đã quét" khi lượt này phải nằm hàng chờ — lấy TRƯỚC khi bỏ người đang xử lý.
@@ -1684,13 +1727,19 @@ function guiDon(them) {
   veKetQua('canh', 'Đang gửi…', '***' + cccd.slice(-4), 'Chờ một giây.');
 
   goiAPI(body).then(function (kq) {
-    // Máy chủ bận/trục trặc (bản 3.27): xếp hàng chờ tự gửi lại, như lúc mất sóng — máy chủ soát trùng
-    // nên lượt nào lỡ đã ghi thì lần gửi lại chỉ nhận "đã đón trước đó".
-    if (!kq.ok && LOI_TAM.indexOf(kq.ma) >= 0) {
+    // Chưa ghi được mà lượt không sai (bận, cần đăng nhập lại, mã lạ): xếp hàng chờ, như lúc mất sóng — máy chủ soát
+    // trùng nên lượt nào lỡ đã ghi thì lần gửi lại chỉ nhận "đã đón trước đó".
+    if (!kq.ok && LOI_BO.indexOf(kq.ma) < 0) {
+      var canVe = LOI_VE.indexOf(kq.ma) >= 0;
+      if (canVe) canDangNhap = true;
+      body.ten_hien = tenNguoi;
       xepHangDoi(body);
-      veKetQua('canh', 'Đã lưu tạm — máy chủ đang bận', 'CCCD …' + cccd.slice(-4),
-        (kq.loi || '') + ' Lượt này đã lưu trong máy và sẽ tự gửi lại. Cứ làm tiếp bình thường.');
-      themLichSu('cho', tenNguoi || 'Căn cước …' + cccd.slice(-4), 'máy tự gửi lại');
+      veKetQua('canh', canVe ? 'Đã lưu trong máy — cần đăng nhập lại'
+                 : LOI_TAM.indexOf(kq.ma) >= 0 ? 'Đã lưu tạm — máy chủ đang bận' : 'Đã lưu tạm — chưa gửi được',
+        'CCCD …' + cccd.slice(-4),
+        (kq.loi || '') + (canVe ? ' Bấm "Đăng nhập lại" ở trên để gửi.' : ' Lượt này đã lưu trong máy và sẽ tự gửi lại.') +
+        ' Cứ làm tiếp bình thường.');
+      themLichSu('cho', tenNguoi || 'Căn cước …' + cccd.slice(-4), canVe ? 'đăng nhập lại để gửi' : 'máy tự gửi lại');
       return;
     }
     // 3.42: thẻ kết quả có CA (thời vụ); mã phiếu xuống dòng nhỏ cuối thẻ (tham số cuối của veKetQua)
@@ -1724,12 +1773,13 @@ function guiDon(them) {
         ', bởi ' + (kq.nguoi_don_cu || '?'), kq.ma_ld);
       themLichSu('canh', kq.ho_ten, kq.ten_cong_ty || kq.cccd_che, kq.ca_ten);
     } else {
-      veKetQua('xau', 'Lỗi', 'Chưa ghi nhận được', kq.loi || 'Không rõ lỗi');
+      veKetQua('xau', 'Chưa ghi nhận được', tenNguoi || 'Căn cước …' + cccd.slice(-4), kq.loi || 'Không rõ lỗi');
     }
     guiTinNhan();
   }).catch(function (e) {
     // Không có câu trả lời (mất sóng, hết giờ, Google trả trang lỗi) — không báo hỏng, xếp hàng đợi
     // và tự gửi lại (mỗi phút, khi có mạng lại, khi mở lại trang).
+    body.ten_hien = tenNguoi;
     xepHangDoi(body);
     veKetQua('canh', 'Đã lưu tạm — chưa gửi được', 'CCCD …' + cccd.slice(-4),
       ((e && e.message) || 'Không nối được máy chủ.') +
@@ -1810,7 +1860,8 @@ function guiBangNgay() {
                    noi: 'Đã đón hôm nay: ' + kq.da_don + '\nCòn chờ đón: ' + kq.chua_don, dong: 'Đã hiểu' });
         } else {
           // Trước 3.42 không xét kq.ok: máy chủ từ chối mà vẫn báo "Đã gửi undefined bảng"
-          hopHoi({ tieu: 'Chưa gửi được', noi: ((kq && kq.loi) || 'Máy chủ không nhận.') + '\nThử lại sau ít phút.',
+          hopHoi({ tieu: 'Chưa gửi được', noi: ((kq && kq.loi) || 'Máy chủ không nhận.') +
+                        (kq && (kq.ma === 'KHONG_QUYEN' || kq.ma === 'HET_PHIEN') ? '\nBảng vẫn tự gửi theo giờ hẹn.' : '\nThử lại sau ít phút.'),
                    dong: 'Đã hiểu' });
         }
       });

@@ -101,7 +101,8 @@
       return x.n.thang_qt === t || (x.n.co_luong && !goc.daGui(x.n, 'luong') && goc.lamPhan('luong'));
     });
   }
-  function xet(c, i, t) {
+  function xet(c, i, t) { return goc.theoCT(c, function () { return xetO(c, i, t); }); }   // chức vụ ở đúng công ty này
+  function xetO(c, i, t) {
     var j = viTri(c, t), k = j < 0 ? oTrong(c, t) : c.ky[j];
     var chinh = viecChinh(c, i, k, j);
     var tuan = cacTuan(c, t).map(function (x) { return { n: x.n, jn: x.jn, v: viecTuan(c, i, x.n, x.jn) }; });
@@ -148,7 +149,8 @@
     if (v.nut.lam.indexOf('moTai(') === 0) html = html.split('<div class="nhom-ky tai-file">').join('<div class="nhom-ky tai-file" data-trung="1">');
     return html;
   }
-  function theCT(c, i, x, t) {
+  function theCT(c, i, x, t) { return goc.theoCT(c, function () { return theO(c, i, x, t); }); }
+  function theO(c, i, x, t) {
     var k = x.k, soNguoi = k.so_nguoi || k.cong_so_nguoi, soTM = xemDuocTM() ? k.so_ph || 0 : 0;
     var canhCong = !c.chinh_thuc && k.cong_sau_luong === true && goc.coCV('xem_luong', 'ke_toan', 'quan_tri');
     var them = goc.nutQT(c, i) + (goc.guiCongKTDuoc(c) ? '<div class="ql">' + goc.mucCongKT(c, i) + '</div>' : '') + goc.nutKyNgan(c, i) +

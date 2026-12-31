@@ -1,6 +1,8 @@
 /* ============================================================
  * QUẢN TRỊ RÚT GỌN (phiếu Q2) — 4 mục trong khung trang chủ:
  *   #suc-khoe-he (dk_kiem) · #sua-thong-tin · #ban-tin (dk_cai_doc / dk_cai_luu) · #lich-su-sua (dk_ls / dk_hoan_tac)
+ *   #khoa-bot (dk_khoa_* ở tuyển dụng, tb_khoa_* ở hộp thông báo). Khoá và mật khẩu chỉ nằm trong biến `kb` khi đang gõ / gửi:
+ *   không cất vào máy, không đưa vào HTML; rời màn, hết phiên, đăng xuất là xoá.
  * ============================================================
  * Nạp SAU thanh-menu.js, TRƯỚC vanphong.js (vanphong.js gọi QuanTri.ve để vẽ). Chỉ CHỈ trangchu.html dùng.
  * Luật:
@@ -12,7 +14,8 @@
 var QuanTri = (function () {
   'use strict';
 
-  var TEN_MUC = { suc_khoe_he: 'Sức khoẻ hệ', sua_thong_tin: 'Thông tin công ty', ban_tin: 'Bản tin và giờ gửi', lich_su_sua: 'Lịch sử sửa' };
+  var TEN_MUC = { suc_khoe_he: 'Sức khoẻ hệ', sua_thong_tin: 'Thông tin công ty', ban_tin: 'Bản tin và giờ gửi', lich_su_sua: 'Lịch sử sửa',
+    khoa_bot: 'Khoá Zalo, Telegram' };
   var CAU_CHUA_NANG = 'Mục này chưa dùng được vì hệ chưa nâng bản. Nhắn người cài.';
   var CAU_CHUA_MO = 'Tài khoản chưa mở phần này. Nhờ quản trị mở giúp.';
   var GOI_Y = {
@@ -24,10 +27,11 @@ var QuanTri = (function () {
   var O_TEN_CTY = ['Tên công ty', 'Chữ viết tắt'];
 
   var kho, chuNhap = '', veDangDung = '', quayVe = '';
+  var kb = null, kbXong = '';   // màn thay / dùng lại khoá đang mở; câu "đã đổi" trên danh sách
 
   function moiDoc() { return { du: null, dang: false, loi: '', cu: true, lan: 0 }; }
   function xoaDuLieu() {
-    kho.doc = { suc_khoe_he: moiDoc(), sua_thong_tin: moiDoc(), ban_tin: moiDoc(), lich_su_sua: moiDoc() };
+    kho.doc = { suc_khoe_he: moiDoc(), sua_thong_tin: moiDoc(), ban_tin: moiDoc(), lich_su_sua: moiDoc(), khoa_bot: moiDoc(), khoa_hop: moiDoc() };
   }
   function xoaHet() {
     kho = { doc: null, the: {}, maHT: {}, dangHT: {} };
@@ -90,6 +94,8 @@ var QuanTri = (function () {
     if (m === 'suc_khoe_he') p = goiDoc({ hanh_dong: 'dk_kiem', trang_dang_mo: diaChiDangMo() });
     else if (m === 'sua_thong_tin') p = goiDoc({ hanh_dong: 'dk_cai_doc', muc: 'cong_khai' });
     else if (m === 'ban_tin') p = goiDoc({ hanh_dong: 'dk_cai_doc', muc: 'ban_tin' });
+    else if (m === 'khoa_bot') p = goiDoc({ hanh_dong: 'dk_khoa_doc', kiem: true });
+    else if (m === 'khoa_hop') p = vpGoiHop_({ hanh_dong: 'tb_khoa_doc', kiem: true });
     else p = Promise.all([goiDoc({ hanh_dong: 'dk_ls' }), goiDoc({ hanh_dong: 'dk_cai_doc', muc: 'ban_tin' })]).then(function (a) {
       if (!(a[0] && a[0].ok)) return a[0];
       if (!(a[1] && a[1].ok)) return a[1];
@@ -101,15 +107,17 @@ var QuanTri = (function () {
       if (kq && kq.ok) {
         d.du = kq;
         if (m === 'sua_thong_tin') dongBoTen(kq.ds);
-      } else if (!(kq && kq.ma === 'HET_PHIEN')) d.loi = cauLoiDoc(kq);
+      } else if (m === 'khoa_hop') d.loi = cauLoiHop(kq);
+      else if (!(kq && kq.ma === 'HET_PHIEN')) d.loi = cauLoiDoc(kq);
       veLai(m);
     }, function (x) {
       if (d.lan !== lan || ve !== layVe()) return;
-      d.dang = false; d.loi = vpCauLoi_(x);
+      d.dang = false; d.loi = m === 'khoa_hop' ? 'Chưa hỏi được hộp thông báo. Kiểm tra mạng rồi bấm Thử lại.' : vpCauLoi_(x);
       veLai(m);
     });
   }
   function veLai(m) {
+    if (m === 'khoa_hop') m = 'khoa_bot';
     if (vpMuc !== m) return;
     var t = el('vp_trang');
     if (t && t.classList.contains('an')) return;
@@ -378,12 +386,13 @@ var QuanTri = (function () {
     var ve0 = layVe();
     if (ve0 !== veDangDung) {
       // đổi người / đăng nhập lại: bỏ số đã lấy; chữ đang sửa chỉ giữ cho đúng người đã gõ
-      veDangDung = ve0; xoaDuLieu();
+      veDangDung = ve0; xoaDuLieu(); kbQuen();
     }
     var q = vpTK_();
     if (chuNhap && q.tk && q.tk.ten_nguoi && q.tk.ten_nguoi !== chuNhap) { xoaHet(); chuNhap = ''; }
     var f = vpTimViec_(m);
     if (q.tk && f && !vpThayViec_(f.v, true, q)) return khung(m, htmlTrong(CAU_CHUA_MO, false));
+    if (m === 'khoa_bot') return veKhoa();
     var d = kho.doc[m];
     if (!d.dang && (d.cu || (!d.du && !d.loi))) tai(m);
     if (!d.du) {
@@ -416,8 +425,16 @@ var QuanTri = (function () {
     var ds = dong.filter(function (x) { return x.tinh_trang === 'thieu' && x.ai === 'nguoi_cai'; });
     return 'Nhờ xem giúp hệ:\n' + ds.map(function (x) { return '- ' + x.cau; }).join('\n');
   }
+  /** Thiếu khoá Zalo: quản trị tự dán ở màn Khoá, không phải nhờ người cài. */
+  function dongSucKhoe(ds) {
+    var tk = vpTK_().tk;
+    return (ds || []).map(function (x) {
+      if (x.ma !== 'bot_zalo' || x.tinh_trang !== 'thieu' || !(tk && tk.la_quan_tri)) return x;
+      return { ma: x.ma, tinh_trang: x.tinh_trang, cau: x.cau, viec: '', ai: 'ban', nut: { den: 'khoa_bot', chu: 'Dán khoá Zalo' } };
+    });
+  }
   function veSucKhoe(d) {
-    var kq = d.du, dong = kq.dong || [];
+    var kq = d.du, dong = dongSucKhoe(kq.dong);
     var ban = dong.filter(function (x) { return x.tinh_trang === 'thieu' && x.ai === 'ban'; });
     var cai = dong.filter(function (x) { return x.tinh_trang === 'thieu' && x.ai !== 'ban'; });
     var hong = dong.filter(laHongKiem);
@@ -538,6 +555,179 @@ var QuanTri = (function () {
     }).join('');
   }
 
+  // ----- Khoá Zalo, Telegram -----
+  var KB_THE = [['zalo', 'Bot gửi tin Zalo'], ['quan_so', 'Bot báo quân số'], ['telegram', 'Bot báo hỏng (Telegram)'], ['hop', 'Bot hộp thông báo']];
+  var KB_CHUA_NANG = ['SAI_HANH_DONG', 'KHONG_RO', 'CHUA_NANG'];
+  function kbTen(ma) { for (var i = 0; i < KB_THE.length; i++) if (KB_THE[i][0] === ma) return KB_THE[i][1]; return ''; }
+  function kbNguon(ma) { return ma === 'hop' ? 'khoa_hop' : 'khoa_bot'; }
+  function kbNgay(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function cauLoiHop(kq) {
+    var mm = kq && kq.ma;
+    if (mm === 'CHUA_NOI') return 'Chưa nối hộp thông báo.';
+    if (KB_CHUA_NANG.indexOf(mm) >= 0) return CAU_CHUA_NANG;
+    return (kq && kq.loi) || 'Chưa hỏi được hộp thông báo. Bấm Thử lại.';
+  }
+  /** Xoá sạch khoá + mật khẩu đang giữ (cả chữ còn trong ô). */
+  function kbXoaO() {
+    ['qt_kb_khoa', 'qt_kb_mk'].forEach(function (id) { var o = el(id); if (o) o.value = ''; });
+  }
+  function kbQuen() {
+    if (kb) { kb.khoa = ''; kb.mk = ''; kbXoaO(); }
+    kb = null; kbXong = '';
+  }
+
+  function kbTrangThai(ma, x, ds) {
+    if (ma === 'quan_so' && !x.co) {
+      var z = ds.zalo || {};
+      return !z.co || z.chay_duoc === false ? '❌ Đang dùng chung bot gửi tin, bot này chưa chạy' : '✅ Đang dùng chung bot gửi tin';
+    }
+    if (!x.co) return '❌ Chưa có khoá';
+    var chu = x.chay_duoc === true ? '✅ Đang chạy · ' + (x.ten_bot || 'bot') : x.chay_duoc === false ? '❌ Khoá hỏng, chưa gửi được tin'
+      : '⚠ Chưa kiểm được khoá';
+    if (ma === 'telegram' && !x.chat_id) chu = '⚠ Thiếu số nhóm nhận báo hỏng';
+    return chu + (x.thay_luc ? ' · thay ngày ' + kbNgay(x.thay_luc) : '');
+  }
+  function kbThe(ma, ten) {
+    var d = kho.doc[kbNguon(ma)], ds = (d.du && d.du.khoa) || {}, x = ds[ma], than;
+    if (x) {
+      than = '<div style="margin:4px 0 8px;overflow-wrap:anywhere">' + e(kbTrangThai(ma, x, ds)) + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="c-nut phu" data-qt="kb-thay" data-ma="' + ma + '">Thay khoá</button>' +
+        (x.con_khoa_cu ? '<button type="button" class="c-nut phu" data-qt="kb-lai" data-ma="' + ma + '">↩ Dùng lại khoá cũ</button>' : '') + '</div>' +
+        (x.con_khoa_cu ? '<div style="margin-top:4px">Khoá cũ giữ đến ' + e(kbNgay(x.han_khoa_cu)) + '.</div>' : '');
+    } else if (d.loi) {
+      than = '<div style="margin:4px 0 8px">⚠ ' + e(d.loi) + '</div>' +
+        (d.loi === CAU_CHUA_NANG || d.loi === 'Chưa nối hộp thông báo.' ? '' : '<button type="button" class="c-nut phu" data-qt="kb-tai" data-ma="' + ma + '">Thử lại</button>');
+    } else than = '<div style="margin:4px 0">⏳ Đang kiểm khoá…</div>';
+    return '<section class="c-the"><h3 style="margin:0;font-size:18px">' + e(ten) + '</h3>' + than + '</section>';
+  }
+
+  function veKhoa() {
+    ['khoa_bot', 'khoa_hop'].forEach(function (m) {
+      var d = kho.doc[m];
+      if (!d.dang && (d.cu || (!d.du && !d.loi))) tai(m);
+    });
+    if (kb) return veKhoaNhap();
+    return khung('khoa_bot', '<p style="margin:0 0 12px">Khoá giúp hệ gửi được tin. Đang chạy tốt thì không cần đổi.</p>' +
+      (kbXong ? '<div class="c-the" role="status">✅ ' + e(kbXong) + '</div>' : '') +
+      KB_THE.map(function (t) { return kbThe(t[0], t[1]); }).join(''));
+  }
+
+  function kbCachLay(ma) {
+    var ds = ma === 'telegram'
+      ? ['Mở Telegram, tìm "BotFather".', 'Gõ /mybots, chọn bot, bấm "API Token".', 'Chép cả dòng khoá.']
+      : ['Mở Zalo, tìm "Zalo Bot Manager".', ma === 'hop' ? 'Chọn bot của hộp thông báo.' : ma === 'quan_so' ? 'Chọn bot báo quân số.' : 'Chọn bot của công ty.', 'Chép cả dòng khoá.'];
+    return '<ol style="margin:0 0 12px;padding-left:24px">' + ds.map(function (s) { return '<li>' + e(s) + '</li>'; }).join('') + '</ol>';
+  }
+  /** Ô nhập. Giá trị KHÔNG nằm trong HTML — đặt lại sau khi vẽ (vpSauVe). Ô khoá là textarea để trình duyệt không nhớ làm mật khẩu. */
+  function kbO(ten, nhan, the0) {
+    var id = 'qt_kb_' + ten, loi = kb.loi[ten];
+    var chung0 = ' class="c-o" id="' + id + '" data-qt-kb="' + ten + '" spellcheck="false" autocapitalize="off"' +
+      (loi ? ' aria-invalid="true"' : '') + (kb.gui ? ' disabled' : '');
+    var o = the0 === 'khoa' ? '<textarea rows="3" autocomplete="off"' + chung0 + '></textarea>'
+      : the0 === 'mk' ? '<input type="password" autocomplete="current-password"' + chung0 + '>'
+      : '<input inputmode="numeric" autocomplete="off"' + chung0 + '>';
+    return '<div style="margin:0 0 16px"><label class="c-nhan" for="' + id + '">' + e(nhan) + '</label>' + o +
+      (loi ? '<div class="c-loi-o" id="' + id + '_loi" role="alert">' + e(loi) + '</div>' : '') + '</div>';
+  }
+  function kbBao() {
+    var b = kb.bao;
+    if (!b) return '';
+    var than = b.kieu === 'mang' ? '⚠ Chưa biết đã đổi khoá chưa. <button type="button" class="c-nut phu" data-qt="kb-luu">Thử lại</button>'
+      : b.kieu === 'phien' ? '⚠ Đăng nhập lại rồi dán khoá lại. <button type="button" class="c-nut phu" data-qt="kb-dang-nhap">Đăng nhập lại</button>'
+      : '⚠ ' + e(b.cau);
+    return '<div class="c-hop-canh" role="alert" style="margin:0 0 12px">' + than + '</div>';
+  }
+  function veKhoaNhap() {
+    var thay = kb.viec === 'thay';
+    vpSauVe = function () {
+      ['khoa', 'chat', 'mk'].forEach(function (k) { var o = el('qt_kb_' + k); if (o && kb) o.value = kb[k]; });
+    };
+    var than = '<p style="margin:0 0 12px"><b>' + e(kbTen(kb.ma)) + '</b></p>' +
+      (thay ? kbCachLay(kb.ma) + kbO('khoa', 'Dán khoá mới', 'khoa') + (kb.ma === 'telegram' ? kbO('chat', 'Số nhóm nhận báo hỏng', 'chat') : '')
+        : '<p style="margin:0 0 12px">Khoá đang dùng được cất lại 7 ngày, đổi về được.</p>') +
+      kbO('mk', 'Mật khẩu của bạn', 'mk') + kbBao() +
+      '<button type="button" class="c-nut" data-qt="kb-luu" style="width:100%"' + (kb.gui ? ' disabled' : '') + '>' +
+      (kb.gui ? 'Đang thử khoá…' : thay ? '💾 Lưu khoá mới' : '↩ Dùng lại khoá cũ') + '</button>';
+    return '<div style="max-width:640px;margin:0 auto"><div class="c-dau-man"><button type="button" class="c-nut chu" data-qt="kb-ve">◀ Khoá Zalo, Telegram</button>' +
+      '<h2 class="c-ten-man">' + (thay ? 'Thay khoá' : 'Dùng lại khoá cũ') + '</h2></div>' + than + '</div>';
+  }
+
+  function kbMo(ma, viec) {
+    var d = kho.doc[kbNguon(ma)], x = d.du && d.du.khoa && d.du.khoa[ma];
+    kbQuen();
+    kb = { ma: ma, viec: viec, khoa: '', mk: '', chat: (x && x.chat_id) || '', maYC: '', gui: false, bao: null, loi: {} };
+    veLai('khoa_bot');
+  }
+  function kbThieu(s) {
+    var loi = {};
+    if (s.viec === 'thay' && !String(s.khoa).replace(/\s/g, '')) loi.khoa = 'Dán khoá mới vào đây.';
+    if (s.viec === 'thay' && s.ma === 'telegram' && !String(s.chat).trim()) loi.chat = 'Gõ số nhóm nhận báo hỏng.';
+    if (!s.mk) loi.mk = 'Gõ mật khẩu của bạn.';
+    return loi;
+  }
+  function kbGui(dongY) {
+    var s = kb;
+    if (!s || s.gui) return;
+    s.loi = kbThieu(s); s.bao = null;
+    if (Object.keys(s.loi).length) { veLai('khoa_bot'); return; }
+    if (!s.maYC) s.maYC = maMoi();
+    var thay = s.viec === 'thay', hop = s.ma === 'hop';
+    var b = { hanh_dong: (hop ? 'tb' : 'dk') + '_khoa_' + (thay ? 'luu' : 'tra_lai'), ma_yeu_cau: s.maYC, mat_khau: s.mk };
+    if (!hop) b.ma = s.ma;
+    if (thay) b.khoa_moi = s.khoa;
+    if (thay && s.ma === 'telegram') b.chat_id = String(s.chat).trim();
+    if (dongY) b.dong_y_bot_khac = true;
+    s.gui = true;
+    veLai('khoa_bot');
+    (hop ? vpGoiHop_(b) : goiGhi(b)).then(function (kq) { kbNhan(s, kq || {}); }, function () {
+      s.gui = false;
+      if (kb !== s) { kho.doc[kbNguon(s.ma)].cu = true; return; }
+      s.bao = { kieu: 'mang' };
+      veLai('khoa_bot');
+    });
+  }
+  function kbNhan(s, kq) {
+    s.gui = false;
+    var nguon = kbNguon(s.ma);
+    if (kb !== s) { kho.doc[nguon].cu = true; return; }     // đã rời màn: lần sau lấy số mới
+    if (kq.ok) {
+      var ten = String(kq.ten_bot || '');                   // tên bot Zalo thường đã có chữ "Bot" ở đầu
+      var cau = (s.viec === 'thay' ? 'Đã đổi khoá. ' : 'Đã dùng lại khoá cũ. ') + (/^bot( |$)/i.test(ten) ? 'B' + ten.slice(1) : ('Bot ' + ten).trim()) + ' đang chạy.';
+      kbQuen(); kbXong = cau;
+      kho.doc[nguon] = moiDoc();
+      veLai('khoa_bot');
+      return;
+    }
+    var mm = kq.ma;
+    if (mm === 'BOT_KHAC') { veLai('khoa_bot'); kbHoiBot(s, kq); return; }
+    if (mm === 'SAI_MAT_KHAU') { s.mk = ''; s.loi.mk = kq.loi; }
+    else if (mm === 'HET_PHIEN') { s.khoa = ''; s.mk = ''; s.maYC = ''; s.bao = { kieu: 'phien' }; }
+    else if (mm === 'LOI_HE_THONG' || mm === 'DANG_XU_LY') s.bao = { kieu: 'mang' };
+    else if (s.viec === 'thay' && (mm === 'SAI_KHOA' || mm === 'KHOA_HONG')) s.loi.khoa = kq.loi;
+    else if (mm === 'NHOM_HONG') s.loi.chat = kq.loi;
+    else s.bao = { kieu: 'loi', cau: KB_CHUA_NANG.indexOf(mm) >= 0 ? CAU_CHUA_NANG : kq.loi || 'Chưa đổi được. Bấm lại sau ít giây.' };
+    veLai('khoa_bot');
+  }
+  function kbHoiBot(s, kq) {
+    var noi = 'Đang dùng: ' + kq.ten_cu + '. Khoá mới: ' + kq.ten_moi + '. ' + (s.ma === 'telegram'
+      ? 'Đổi sang thì tin báo hỏng đi bằng bot mới.' : 'Đổi sang thì các nhóm Zalo thôi nhận tin, tới khi người cài khai lại nhóm.');
+    chung().hoi({ tieu: 'Đây là bot khác', noi: noi, lam: 'Vẫn đổi', thoi: 'Thôi', nguy: true }).then(function (ok) {
+      if (kb !== s) return;
+      if (ok) { kbGui(true); return; }
+      s.khoa = ''; s.maYC = '';
+      veLai('khoa_bot');
+    });
+  }
+  function kbGo(i) {
+    var k = i.getAttribute('data-qt-kb');
+    if (!kb || kb.gui) return;
+    if (kb[k] !== i.value) { kb[k] = i.value; kb.maYC = ''; }
+    delete kb.loi[k];
+    if (i.removeAttribute) i.removeAttribute('aria-invalid');
+    var loi = el('qt_kb_' + k + '_loi');
+    if (loi && loi.classList) loi.classList.add('c-an');
+  }
+
   // ---------------- Bấm, gõ, rời mục ----------------
   function dangNhapLai(cau) {
     quayVe = vpMuc;
@@ -563,17 +753,24 @@ var QuanTri = (function () {
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-qt]') : null;
     if (!b || b.disabled || !la(vpMuc)) return;
     var v = b.getAttribute('data-qt');
-    if (v === 'luu') luu(b.getAttribute('data-k'), false);
+    if (v === 'kb-thay' || v === 'kb-lai') { kbXong = ''; kbMo(b.getAttribute('data-ma'), v === 'kb-thay' ? 'thay' : 'lai'); }
+    else if (v === 'kb-ve') { kbQuen(); veLai('khoa_bot'); }
+    else if (v === 'kb-luu') kbGui(false);
+    else if (v === 'kb-tai') { var ng = kbNguon(b.getAttribute('data-ma')); kho.doc[ng] = moiDoc(); veLai('khoa_bot'); }
+    else if (v === 'kb-dang-nhap') { kbQuen(); dangNhapLai('Đăng nhập lại rồi dán khoá lại.'); }
+    else if (v === 'luu') luu(b.getAttribute('data-k'), false);
     else if (v === 'tai-lai') { if (!kho.doc[vpMuc].dang) { tai(vpMuc); veLai(vpMuc); } }
     else if (v === 'ht') hoanTacLichSu(b.getAttribute('data-luot'));
     else if (v === 'dang-nhap') dangNhapLai('Đăng nhập lại rồi bấm Lưu.');
-    else if (v === 'chep') { var d = kho.doc.suc_khoe_he.du; if (d) chep(cauNhan(d.dong || [])); }
+    else if (v === 'chep') { var d = kho.doc.suc_khoe_he.du; if (d) chep(cauNhan(dongSucKhoe(d.dong))); }
     else if (v === 'toi-o') { var o = el('qt_o_' + b.getAttribute('data-o')); if (o && o.focus) o.focus(); }
   }
 
   /** Gõ chữ: chỉ đổi nút và câu báo tại chỗ, không vẽ lại cả màn (mất con trỏ). */
   function go(ev) {
-    var i = ev.target, o = i && i.getAttribute && i.getAttribute('data-qt-o');
+    var i = ev.target;
+    if (i && i.getAttribute && i.getAttribute('data-qt-kb')) { kbGo(i); return; }
+    var o = i && i.getAttribute && i.getAttribute('data-qt-o');
     if (!o || !la(vpMuc)) return;
     var key = i.getAttribute('data-k');
     datNhap(key, o, i.value, true);
@@ -622,6 +819,8 @@ var QuanTri = (function () {
     var moi = mucTuHash(), cu = mucTruoc;
     mucTruoc = moi;
     if (moi === cu) return;
+    if (cu === 'khoa_bot') kbQuen();                    // rời màn: không giữ khoá, mật khẩu
+    if (moi === 'khoa_bot') kho.doc.khoa_hop.cu = true;
     if (la(moi)) kho.doc[moi].cu = true;
     if (quayVe && cu === 'dang_nhap' && vpCoVe_()) {   // đăng nhập lại xong → về đúng mục đang sửa dở
       var v = quayVe; quayVe = '';
@@ -656,6 +855,9 @@ var QuanTri = (function () {
     vung.addEventListener('change', doi);
   }
   window.addEventListener('hashchange', doiDuong);
+  window.addEventListener('pagehide', kbQuen);
+  // đăng xuất / đổi người ở thẻ trình duyệt khác → bỏ khoá đang gõ ở thẻ này
+  window.addEventListener('storage', function (ev) { if (ev && ev.key === VP_KHOA_VE) { kbQuen(); veLai('khoa_bot'); } });
   document.addEventListener('click', roiTrang, true);
 
   return { la: la, ve: ve, chuanGio: chuanGio, chuTat: chuTat };

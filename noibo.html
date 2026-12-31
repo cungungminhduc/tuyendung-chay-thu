@@ -818,10 +818,33 @@ function dangXuat() {
   veManDN();                                           // 2.6.0: không đụng vé Trang chủ tuyển dụng, không tự vào lại
   hien('mDangNhap');
 }
+/** Người dùng tự bấm Đăng xuất → ra cả ba hệ. (Vé công–lương hết hạn thì chỉ dangXuat, giữ vé tuyển dụng.) */
+function dangXuatTay() {
+  dangXuat();
+  if (!window.Chung || !Chung.dangXuatHet) return;
+  Chung.dangXuatHet(localStorage);
+  veManDN();                                           // vé tuyển dụng đã bỏ → ẩn nút vào bằng vé
+  var con = Chung.viecChuaGui(localStorage);
+  if (con.length) Chung.bienLai({ cau: 'Đã đăng xuất. Việc chưa gửi vẫn giữ trong máy.', dong: con });
+}
+// Bấm lùi về trang này sau khi đã đăng xuất / đổi người ở trang khác: không để lộ số của người trước.
+window.addEventListener('pageshow', function (ev) {
+  if (!ev.persisted || !trangThai.phien || doc(KHOA_PHIEN) === trangThai.phien) return;
+  if (!doc(KHOA_PHIEN)) return dangXuat();
+  document.body.style.visibility = 'hidden';
+  location.reload();
+});
 var chiLuoiGoc = null;
+var cvO = null;   // đang vẽ phần của MỘT công ty mà người này có chức vụ khác chức vụ chung (kế toán B kiêm hành chính A)
+/** Chạy `lam` với chức vụ của người này ở đúng công ty `c` (máy chủ gửi c.chuc_vu). Không có thì như chức vụ chung. */
+function theoCT(c, lam) {
+  var cu = cvO;
+  cvO = (c && c.chuc_vu) || null;
+  try { return lam(); } finally { cvO = cu; }
+}
 /** Có một trong các chức vụ này không. Máy còn nhớ đăng nhập từ bản cũ (chưa có chuc_vu) thì coi như chỉ có vai_tro. Máy chủ vẫn kiểm lại mọi cú. */
 function coCV() {
-  var tk = trangThai.tk || {}, ds = tk.chuc_vu || [tk.vai_tro], can = arguments;
+  var tk = trangThai.tk || {}, ds = cvO || tk.chuc_vu || [tk.vai_tro], can = arguments;
   return ds.some(function (v) { return [].indexOf.call(can, v) >= 0; });
 }
 function vaoViec() {
@@ -899,13 +922,13 @@ function taiLuoi() {
 function veLuoi() {
   if (typeof ViecThang !== 'undefined') { ViecThang.ve(); return; }
   if (chiLuongTuan()) { veLuoiQL(); return; }
-  $('luoi').innerHTML = trangThai.luoi.cong_ty.map(function (c, i) {
+  $('luoi').innerHTML = trangThai.luoi.cong_ty.map(function (c, i) { return theoCT(c, function () {
     return '<div class="the ct" data-ma="' + e(c.ma_ct) + '" data-tim="' + e(DocFileLuong.chuanTenTra(c.ten + ' ' + c.ma_ct)) + '">' +
       '<button class="dau-ct" aria-expanded="false" onclick="moCT(' + i + ')"><span class="mui">▸</span><span><b>' + e(c.ten) + '</b>' +
       '<span class="phu">Mã ' + e(c.ma_ct) + (c.dia_ban ? ' · ' + e(c.dia_ban) : '') + '</span>' +
       (c.chinh_thuc ? '<span class="phu">🏭 Chính thức — chỉ tính giờ, công nhân không xem</span>' : '') + '<span class="tom-ct">' + tomCT(c) + '</span></span></button>' +
       '<div class="than-ct an">' + nutQT(c, i) + (guiCongKTDuoc(c) ? '<div class="ql">' + mucCongKT(c, i) + '</div>' : '') + nutKyNgan(c, i) + '<div class="cac-ky">' + cacKyHien(c, i) + '</div>' + nutThangCu(c, i) + '</div></div>';
-  }).join('') + '<div id="khongCT" class="bao cho an">Không có công ty nào khớp.</div>';
+  }); }).join('') + '<div id="khongCT" class="bao cho an">Không có công ty nào khớp.</div>';
   locCT();
   veMoCT();
 }
@@ -943,7 +966,8 @@ var CHI_QL = '👉 <b>🕒 Bảng công</b>: gửi trước để công nhân ki
   'xem lại, bấm <b>📤 Gửi lên</b>: công nhân tra là thấy phiếu ngay, người chuyển tiền thấy luôn tiền cần chuyển; lương tháng thì máy tự chốt, giờ sang hệ tuyển dụng. ' +
   'Sai thì sửa file rồi gửi lại. Kế toán đã gửi bản của mình thì bản đó là bản cuối, anh/chị không cần gửi nữa.';
 /** Chỉ có chức vụ Quản lý (có thể kèm Trưởng nhóm / Chuyển tiền), không kiêm việc lương, bảng công, xem lương → màn gọn gửi file lương. Máy chủ: laChiLuongTuan_. */
-function chiLuongTuan() { return !!trangThai.tk && coCV('quan_ly') && !coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'); }
+function chiLuongTuan() { return theoCT(null, chiLuongTuan_); }   // xét cả tài khoản, không theo công ty đang vẽ
+function chiLuongTuan_() { return !!trangThai.tk && coCV('quan_ly') && !coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'); }
 /** Ai tải được file lương tuần: kế toán, quản trị, quản lý (máy chủ kiểm lại đúng công ty quản lý). */
 function lamLuongTuan() { return coCV('ke_toan', 'quan_tri', 'quan_ly'); }
 /** Màn quản lý: mỗi công ty một thẻ mở sẵn — lương tuần (nút lớn + các đợt) và lương tháng (mỗi tháng một dòng). Không cách tính, không tính máy. Nhà máy chính thức không hiện. */
@@ -4058,7 +4082,7 @@ $('nutDNTD').addEventListener('click', function () { dangNhapTD(); });
 $('dnMk').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') dangNhap(); });
 $('dnCccd').addEventListener('input', function () { xoaLoiO('loiCccd', 'dnCccd'); });
 $('dnMk').addEventListener('input', function () { xoaLoiO('loiMk', 'dnMk'); });
-$('nutThoat').addEventListener('click', function () { if (kieuLuoi()) KieuLuoi.hoiRoi(dangXuat); else dangXuat(); });
+$('nutThoat').addEventListener('click', function () { if (kieuLuoi()) KieuLuoi.hoiRoi(dangXuatTay); else dangXuatTay(); });
 $('nutLamMoi').addEventListener('click', taiLuoi);
 $('nutLamMoiPH').addEventListener('click', function () { moPH(); });
 $('nutPHsangCK').addEventListener('click', function () { moCK(); });

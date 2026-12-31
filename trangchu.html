@@ -784,6 +784,7 @@ $('nut_dn').addEventListener('click', function () {
         return;
       }
       xoaHetBanNho_();             // máy dùng chung: không để sót số của tài khoản đăng nhập trước
+      if (window.Chung && Chung.quenTaiKhoan) Chung.quenTaiKhoan(localStorage);   // cả vé công–lương của người trước
       datPhien(kq.phien);
       tkTam = kq; loiGoi = '';
       if (kq.goi && kq.goi.ok) { luuGoi_(kq.phien, kq.goi); hienDo(Date.now() - t0, kq.goi._do); }
@@ -805,33 +806,19 @@ function hienMatKhau(bat) {
 }
 $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
 
-/* Đây là chỗ đăng xuất DUY NHẤT (mục Tài khoản bấm vào đây): phải dọn cả việc đánh dấu chưa gửi mà các trang khác cất trong máy,
- * và nói trước còn bao nhiêu việc sẽ mất. Khoá trùng tên bên danhsach.html và dulieutuyen.html. */
-var KHOA_CHUA_GUI = ['tuyendung_chua_gui_v1', 'tuyendung_dang_gui_v1', 'dlt_cho_v1'];
-function docJson_(khoa) { try { return JSON.parse(localStorage.getItem(khoa) || 'null') || {}; } catch (e) { return {}; } }
-function cauViecChuaGui() {
-  var cau = [], kho = docJson_(KHOA_CHUA_GUI[0]), nguoi = 0;
-  var ngays = kho.ngays || (kho.ngay ? { cu: kho } : {});
-  Object.keys(ngays).forEach(function (n) {
-    var o = ngays[n] || {}, co = {};
-    [o.tt, o.don, o.sua].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { co[k] = 1; }); });
-    Object.keys(o.goi || {}).forEach(function (k) { var c = o.goi[k]; if (c && (c.ket_qua || c.so_lan_them)) co[k] = 1; });
-    nguoi += Object.keys(co).length;
-  });
-  var viec = Object.keys(docJson_(KHOA_CHUA_GUI[2]).viec || {}).length;
-  if (docJson_(KHOA_CHUA_GUI[1]).ma) cau.push('Lượt gửi ở Danh sách gọi chưa nhận được trả lời — bấm "Thôi", mở Danh sách gọi chờ hỏi lại xong.');
-  if (nguoi) cau.push('Còn ' + nguoi + ' người ở Danh sách gọi CHƯA GỬI — đăng xuất là mất.');
-  if (viec) cau.push('Còn ' + viec + ' việc ở Người tôi tuyển CHƯA GỬI — đăng xuất là mất.');
-  return cau.length ? cau.join('\n') + '\n\n' : '';
-}
+/* Đây là chỗ đăng xuất của trang chủ (mục Tài khoản bấm vào đây): ra cả ba hệ (Chung.dangXuatHet). Việc chưa gửi
+ * GIỮ trong máy, chỉ nói cho người dùng biết. */
 $('nut_thoat').addEventListener('click', function () {
-  var conDo = cauViecChuaGui();
-  hopHoi({ tieu: 'Đăng xuất khỏi máy này?', noi: conDo + 'Số đã lưu trong máy cũng bị xoá. Lần sau phải gõ lại tên đăng nhập (hoặc số căn cước) + mật khẩu.',
-           dong: conDo ? 'Đăng xuất, bỏ việc chưa gửi' : 'Đăng xuất', thoi: 'Thôi' }).then(function (ok) {
+  var con = window.Chung && Chung.viecChuaGui ? Chung.viecChuaGui(localStorage) : [];
+  var conDo = con.length ? con.join('\n') + '\nNhững việc này vẫn giữ trong máy, đăng nhập lại để gửi.\n\n' : '';
+  hopHoi({ tieu: 'Đăng xuất khỏi máy này?', noi: conDo + 'Công–lương và thông báo cũng đăng xuất theo. Số đã lưu trong máy bị xoá.',
+           dong: con.length ? 'Đăng xuất, giữ việc chưa gửi' : 'Đăng xuất', thoi: 'Thôi' }).then(function (ok) {
     if (!ok) return;
+    var v = layGoi_(layPhien()), tk = v ? v.goi.tai_khoan : tkTam;
+    if (window.Chung && Chung.ghiChuViec) Chung.ghiChuViec(localStorage, tk && tk.ten_nguoi);
     xoaHetBanNho_();
-    KHOA_CHUA_GUI.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     datPhien('');
+    if (window.Chung && Chung.dangXuatHet) Chung.dangXuatHet(localStorage);
     veManDangNhap('');
   });
 });
@@ -852,7 +839,8 @@ function khoiDong() {
 /** Quay lại từ trang con (nút Back) hoặc từ Zalo: vẽ lại từ máy (trang con có thể đã bỏ bớt mục sau khi ghi),
  *  số quá 2 phút thì lấy lại MỘT lượt. Máy chủ cũ → không tự lấy, bấm "Làm mới số" nếu cần. */
 function khiQuayLai() {
-  if (!layPhien() || $('man_chu').classList.contains('an')) return;
+  if ($('man_chu').classList.contains('an')) return;
+  if (!layPhien()) { veManDangNhap(''); return; }   // đã đăng xuất ở trang khác → không bày số cũ
   veChu();
   var v = layGoi_(layPhien());
   if (!mayChuCu && (!v || !conTuoi_(v.luc))) layGoiMoi();

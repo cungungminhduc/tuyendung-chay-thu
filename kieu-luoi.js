@@ -354,7 +354,8 @@ var KieuLuoi = (function () {
    * 2.4.0 vé 05 — ô "✅ Việc của bạn" của Việc tháng: nút việc kế theo chức vụ, bấm ngay trên dòng. `i` = số dòng đang hiện (như nút 📂 Mở).
    * Kế toán / quản trị: ✅ Chốt tháng khi đủ · 🔒 Đã chốt + 🔓 Mở · chưa đủ thì chữ xám nói thiếu gì. Hành chính: 📤 Gửi file tháng khi tháng chưa có.
    */
-  function veViecBan(r, i) {
+  function veViecBan(r, i) { return theoCT(congTy()[r._i], function () { return veViecBanO(r, i); }); }   // chức vụ ở đúng công ty của dòng
+  function veViecBanO(r, i) {
     if (r._ngan) return '';                                           // vé 02: dòng lương tuần không có việc chốt tháng / tải bảng công
     // 2.12.0 vé 04: lamPhanK — nhà máy chính thức (k._ct) không có việc lương / chốt tháng
     var k = r._k, h = '', thieu = k.co_file && !k.thang_chot_luc && lamPhanK(k, 'luong') ? thieuChot(k) : '';
@@ -385,7 +386,7 @@ var KieuLuoi = (function () {
       ky: n.thang_qt, ky_ten: tenKy(n.thang_qt), kyNgan: n.ky, ma_ct: c.ma_ct, ten_ct: h.nhan, dia: c.dia_ban, _i: i, _jn: jn, _ngan: true, _k: n, _pid: c.ma_ct + '|' + n.ky,
       viec: n.co_luong && !h.daGui(n, 'luong') ? 'Phiếu lương lần này chưa gửi tới công nhân — bấm 📂 Mở rồi 📤 Gửi lên phiếu lương' : '',
       cong_tt: '', cong_n: '', cong_cb: '', qt: '', nguong: '', tu_n: '', tu_tien: '',
-      nguon: n.nguon_luong === 'may' ? '🧮 Máy' : n.nguon_luong === 'file' ? '📄 File' : '', l_n: n.co_luong ? n.so_nguoi : '', l_thuc: n.co_luong && n.tong_thuc_linh != null ? n.tong_thuc_linh : '',
+      nguon: n.nguon_luong === 'may' ? '🧮 Máy' : n.nguon_luong === 'file' ? '📄 File' : '', l_n: n.co_luong && n.so_nguoi != null ? n.so_nguoi : '', l_thuc: n.co_luong && n.tong_thuc_linh != null ? n.tong_thuc_linh : '',
       l_cb: !n.co_luong ? '' : h.daCB(n, 'luong') ? '✅ Đã xem được' : cb ? '⚠ Đang hiện bản cũ' : '⏳ Chưa',
       chot: '', ph: '', viec_ban: '', _duChot: false
     };
@@ -428,7 +429,7 @@ var KieuLuoi = (function () {
     dong: function () {
       var ra = [], chon = Object.keys(S.ct);
       cacThang().forEach(function (ky) {
-        congTy().forEach(function (c, i) {
+        congTy().forEach(function (c, i) { theoCT(c, function () {
           if (chon.length && !S.ct[c.ma_ct]) return;
           var k = trongLuoi(c, ky);
           if (!k) { k = { ky: ky, co_file: false, _ct: c.chinh_thuc === true }; c.ky.push(k); }   // như nút mở tháng cũ: ô rỗng trên trang, lưu file xong máy chủ mới ghi tháng đó
@@ -443,7 +444,7 @@ var KieuLuoi = (function () {
             // vé 02: quy tắc chỉ cần khi 🧮 tính bằng máy → chỉ hiện ở dòng nguồn máy
             qt: k.co_quy_tac == null || k.nguon_luong !== 'may' ? '' : k.co_quy_tac ? '✅ Có' : '⚠ Chưa có', nguong: c.nguong_ok == null ? '' : c.nguong_ok ? '✅ Có' : '⚠ Thiếu',
             tu_n: tu ? tu.so_nguoi : '', tu_tien: tu ? (tu.tam_ung || 0) + (tu.luu_dong || 0) + (tu.giam_tru || 0) : '',
-            nguon: k.nguon_luong === 'may' ? '🧮 Máy' : k.nguon_luong === 'file' ? '📄 File' : '', l_n: k.co_luong ? k.so_nguoi : '', l_thuc: k.co_luong && k.tong_thuc_linh != null ? k.tong_thuc_linh : '',
+            nguon: k.nguon_luong === 'may' ? '🧮 Máy' : k.nguon_luong === 'file' ? '📄 File' : '', l_n: k.co_luong && k.so_nguoi != null ? k.so_nguoi : '', l_thuc: k.co_luong && k.tong_thuc_linh != null ? k.tong_thuc_linh : '',
             l_cb: !k.co_luong ? '' : daCB(k, 'luong') ? '✅ Đã xem được' : (k.cb_luong_phien || 0) > 0 ? '⚠ Đang hiện bản cũ' : '⏳ Chưa',
             chot: k.thang_chot_luc ? '🔒 Đã chốt' : k.co_luong ? 'Chưa' : '', ph: k.so_ph == null ? '' : k.so_ph,
             viec_ban: chuViecBan(k), _duChot: !quaGiu && lamPhanK(k, 'luong') && !k.thang_chot_luc && k.co_luong && !thieuChot(k)
@@ -456,7 +457,7 @@ var KieuLuoi = (function () {
           (c.ky_ngan || []).forEach(function (n, jn) {                  // vé 02: lương tuần của tháng tính lương này, một dòng riêng ngay dưới dòng tháng
             if (n.thang_qt === ky) ra.push(dongKyNgan(c, n, i, jn, { nhan: nhanKyNgan(n), daGui: daGui, daCB: daCB }));
           });
-        });
+        }); });
       });
       congTy().forEach(function (c, i) {                              // sửa lượt 1: lương tuần của tháng chưa có dòng tháng — đặt theo thứ tự tháng (cùng tháng thì giữ thứ tự công ty)
         if (chon.length && !S.ct[c.ma_ct]) return;
@@ -1488,7 +1489,8 @@ var KieuLuoi = (function () {
     n.hidden = false;
   }
   function dongNgan() { $('klNgan').hidden = true; S.moNgan = null; S.phMo = null; S.ckMo = null; }
-  function moViec(r) {
+  function moViec(r) { theoCT(congTy()[r._i], function () { moViecO(r); }); }
+  function moViecO(r) {
     var c = congTy()[r._i];
     if (r._ngan) {                                                      // vé 02: dòng lương tuần → ngăn chỉ có phần lương tuần (xem, tải lại, gửi lên)
       var n = c.ky_ngan[r._jn];

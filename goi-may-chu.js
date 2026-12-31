@@ -155,6 +155,10 @@ function goiMayChu_(body, tuy) {
 
   return thu(thuLaiDuoc ? 1 : 0).then(function (kq) {
     ghiDoCham_(viec, Date.now() - t0, lan, 'ok');
+    // Đăng nhập ở trang nào cũng qua đây: máy dùng chung thì việc chưa gửi của người trước cất riêng (chung.js)
+    if (viec === 'dang_nhap' && kq && kq.ok && typeof Chung !== 'undefined' && Chung.nhanViecCua) {
+      try { Chung.nhanViecCua(localStorage, kq.ten_nguoi); } catch (e) {}
+    }
     return kq;
   }, function (e) {
     ghiDoCham_(viec, Date.now() - t0, lan, (e && e.loai) || 'mang');

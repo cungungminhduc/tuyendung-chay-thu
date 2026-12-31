@@ -398,6 +398,18 @@ function vpGoi_(body) {
   b.phien = ve;
   return goiMayChu_(b);
 }
+/** 3.89 — cú `tb_khoa_*` gửi THẲNG máy chủ hộp thông báo (màn Khoá Zalo, Telegram). Không tự thử lại, không cất gì vào máy. */
+function vpGoiHop_(body) {
+  if (typeof URL_TRUNG_TAM === 'undefined' || !URL_TRUNG_TAM || typeof fetch !== 'function') return Promise.resolve({ ok: false, ma: 'CHUA_NOI' });
+  var b = { phien: '' };
+  try { b.phien = localStorage.getItem(VP_KHOA_VE) || ''; } catch (e) {}
+  for (var k in body) b[k] = body[k];
+  var dk = typeof AbortController === 'function' ? new AbortController() : null;
+  var hen = dk ? setTimeout(function () { dk.abort(); }, 60000) : 0;
+  return fetch(URL_TRUNG_TAM, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), signal: dk ? dk.signal : undefined })
+    .then(function (r) { return r.text(); })
+    .then(function (t) { if (dk) clearTimeout(hen); return JSON.parse(t); });
+}
 /** Câu khi máy chủ chưa có việc này (chưa đẩy bản 3.68 lên Apps Script). */
 var VP_CHUA_368 = 'Máy chủ chưa lên bản 3.68 — chưa lưu gì. Quản trị cập nhật máy chủ (Apps Script) trước rồi tải lại trang.';
 function vpCauLoi368_(kq) { return kq && kq.ma === 'SAI_HANH_DONG' ? VP_CHUA_368 : vpCauLoi_(kq); }
@@ -1136,7 +1148,8 @@ var VP_TRANG = {
   suc_khoe_he: function () { return vpQuanTri_('suc_khoe_he'); },
   sua_thong_tin: function () { return vpQuanTri_('sua_thong_tin'); },
   ban_tin: function () { return vpQuanTri_('ban_tin'); },
-  lich_su_sua: function () { return vpQuanTri_('lich_su_sua'); }
+  lich_su_sua: function () { return vpQuanTri_('lich_su_sua'); },
+  khoa_bot: function () { return vpQuanTri_('khoa_bot'); }
 };
 function vpQuanTri_(muc) {
   return typeof QuanTri !== 'undefined' ? QuanTri.ve(muc) : '<div class="vp-loi">⚠️ Trang chưa tải đủ. Tải lại trang.</div>';

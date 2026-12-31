@@ -66,6 +66,7 @@ var VP_MENU = [
     { id: 'suc_khoe_he', ten: 'Sức khoẻ hệ', bt: '🩺', mt: 'Còn việc gì cần làm để hệ chạy đủ', can: 'quan_ly_nm' },
     { id: 'sua_thong_tin', ten: 'Thông tin công ty', bt: '🏷️', mt: 'Tên, địa chỉ, số gọi hiện trên trang', can: 'quan_tri' },
     { id: 'ban_tin', ten: 'Bản tin và giờ gửi', bt: '⏰', mt: 'Bật, tắt, đổi giờ tin gửi vào nhóm', can: 'quan_tri' },
+    { id: 'khoa_bot', ten: 'Khoá Zalo, Telegram', bt: '🔑', mt: 'Thay khoá bot khi cần', can: 'quan_tri' },
     { id: 'lich_su_sua', ten: 'Lịch sử sửa', bt: '🕘', mt: 'Ai đổi gì · hoàn tác', can: 'quan_tri' }] }
 ];
 var VP_KHOA_VE = 'phien_ds_v3';   // CHUNG vé với trang chủ + các trang có đăng nhập

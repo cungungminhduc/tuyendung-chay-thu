@@ -815,7 +815,107 @@
     return (am ? '−' : '') + s + ' đ';
   }
 
+  /* ---------- Đăng xuất một chỗ ra cả ba hệ ---------- */
+  // `kho` là bộ nhớ của trình duyệt do trang đưa vào. Kê ĐÚNG TÊN từng khoá của bộ này, không dò theo danh sách khoá:
+  // bản chạy thử chung địa chỉ với trang thật và tự thêm đầu tên "thu387_" ở lúc đọc / ghi / xoá, dò tên là lệch.
+  var KHOA_VE = ['phien_ds_v3', 'cl_phien', 'cl_tk'];   // vé tuyển dụng (hộp dùng chung) · vé + tên tài khoản công–lương
+  // bản nhớ dữ liệu theo tài khoản: gói trang chủ, danh sách gọi, phân công, quân số, biểu đồ, hộp tin, số trên chuông
+  var KHOA_NHO = ['goi_dau_v1', 'tuyendung_ds_v1', 'phancong_nho_v1', 'quanso_nho_v1', 'bieudo_nho_v1', 'tb_hop_v1', 'vp_dem_tb_v1'];
+  var KHOA_TEN = ['nguoi_don', 'nguoi_nhap'];           // tên người đón / người tuyển điền sẵn
+  // KHÔNG BAO GIỜ xoá việc chưa gửi: hang_doi_don, tuyendung_chua_gui_v1, tuyendung_dang_gui_v1, dlt_cho_v1, phieu_cho.
+
+  function boKhoa(kho, ds) {
+    ds.forEach(function (k) { try { kho.removeItem(k); } catch (e) {} });
+  }
+
+  /** Vé + bản nhớ của tài khoản đang ở trong máy — gọi khi người khác sắp đăng nhập. */
+  function quenTaiKhoan(kho) {
+    boKhoa(kho, KHOA_VE.concat(KHOA_NHO));
+  }
+
+  /** Đăng xuất hẳn: thêm tên đã điền sẵn và sổ "Người tôi đã quét" (khoá theo ngày, 62 ngày gần nhất). */
+  function dangXuatHet(kho) {
+    quenTaiKhoan(kho);
+    var so = [];
+    for (var i = 0; i < 62; i++) so.push('don_' + new Date(Date.now() - i * 86400000).toISOString().substring(0, 10));
+    boKhoa(kho, KHOA_TEN.concat(so));
+  }
+
+  // Máy dùng chung: việc chưa gửi đi theo NGƯỜI. Danh sách gọi còn tự gửi lại lượt treo lúc mở trang, nên để nguyên là người
+  // đăng nhập sau gửi việc của người trước dưới tên mình. (Hàng chờ đón không ở đây: mỗi lượt đã ghi sẵn tên người đón.)
+  var KHOA_THEO_NGUOI = ['tuyendung_chua_gui_v1', 'tuyendung_dang_gui_v1', 'dlt_cho_v1'];
+  var KHOA_CHU_VIEC = 'viec_cua_ai_v1';   // { ai, cat: { "<tên người khác>": { "<khoá>": "<nội dung>" } } }
+
+  function docChuViec(kho) {
+    var v = null;
+    try { v = JSON.parse(kho.getItem(KHOA_CHU_VIEC) || 'null'); } catch (e) {}
+    v = v && typeof v === 'object' ? v : {};
+    if (!v.cat || typeof v.cat !== 'object') v.cat = {};
+    return v;
+  }
+
+  /** Lúc đăng xuất: máy chưa biết việc đang nằm đó của ai thì ghi tên người đang thoát. */
+  function ghiChuViec(kho, ai) {
+    var v = docChuViec(kho);
+    if (!ai || v.ai) return;
+    v.ai = ai;
+    try { kho.setItem(KHOA_CHU_VIEC, JSON.stringify(v)); } catch (e) {}
+  }
+
+  /** Vừa đăng nhập xong (goi-may-chu.js gọi, mọi trang đi qua đó): đổi người thì cất việc của người trước, trả việc của người này. */
+  function nhanViecCua(kho, ai) {
+    var v = docChuViec(kho);
+    if (!ai || v.ai === ai) return;
+    if (v.ai) {
+      var cat = {}, co = false, cua = v.cat[ai] || {};
+      KHOA_THEO_NGUOI.forEach(function (k) {
+        var n = null;
+        try { n = kho.getItem(k); } catch (e) {}
+        if (n) { cat[k] = n; co = true; }
+      });
+      if (co) v.cat[v.ai] = cat;
+      delete v.cat[ai];
+      v.ai = ai;
+      // Ghi bản cất TRƯỚC rồi mới dời khoá: máy đầy bộ nhớ thì việc của người trước vẫn còn, không mất
+      try { kho.setItem(KHOA_CHU_VIEC, JSON.stringify(v)); } catch (e) { return; }
+      boKhoa(kho, KHOA_THEO_NGUOI);
+      Object.keys(cua).forEach(function (k) { try { kho.setItem(k, cua[k]); } catch (e) {} });
+      quenTaiKhoan(kho);
+      return;
+    }
+    v.ai = ai;
+    try { kho.setItem(KHOA_CHU_VIEC, JSON.stringify(v)); } catch (e) {}
+  }
+
+  /** Những việc chưa gửi còn nằm trong máy, mỗi việc một câu (mảng rỗng = không có gì). */
+  function viecChuaGui(kho) {
+    function doc(k) {
+      try { return JSON.parse(kho.getItem(k) || 'null') || {}; } catch (e) { return {}; }
+    }
+    var cau = [];
+    var don = doc('hang_doi_don');
+    if (don.length) cau.push('Còn ' + don.length + ' lượt đón chưa gửi.');
+    if (doc('tuyendung_dang_gui_v1').ma) cau.push('Một lượt gửi ở Danh sách gọi chưa nhận được trả lời.');
+    var goi = doc('tuyendung_chua_gui_v1'), ngays = goi.ngays || (goi.ngay ? { cu: goi } : {}), nguoi = 0;
+    Object.keys(ngays).forEach(function (n) {
+      var o = ngays[n] || {}, co = {};
+      [o.tt, o.don, o.sua].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { co[k] = 1; }); });
+      Object.keys(o.goi || {}).forEach(function (k) { var c = o.goi[k]; if (c && (c.ket_qua || c.so_lan_them)) co[k] = 1; });
+      nguoi += Object.keys(co).length;
+    });
+    if (nguoi) cau.push('Còn ' + nguoi + ' người ở Danh sách gọi chưa gửi.');
+    var viec = Object.keys(doc('dlt_cho_v1').viec || {}).length;
+    if (viec) cau.push('Còn ' + viec + ' việc ở Người tôi tuyển chưa gửi.');
+    if (doc('phieu_cho').so_cccd) cau.push('Còn 1 phiếu đăng ký chưa gửi.');
+    return cau;
+  }
+
   g.Chung = {
+    quenTaiKhoan: quenTaiKhoan,
+    dangXuatHet: dangXuatHet,
+    viecChuaGui: viecChuaGui,
+    ghiChuViec: ghiChuViec,
+    nhanViecCua: nhanViecCua,
     hoi: hoi,
     hoiChon: hoiChon,
     tam: tam,
