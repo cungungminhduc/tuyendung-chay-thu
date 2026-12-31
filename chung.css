@@ -1186,7 +1186,7 @@ body.c-co-thanh .vp-adg-day { bottom: calc(68px + env(safe-area-inset-bottom)); 
 
 /* ---------- Phiếu P11b: sửa màn Nối tài khoản công–lương ---------- */
 .ntl-mo { margin: 0 0 8px; font-size: 16px; line-height: 1.5; }
-.ntl-nhom { margin: 0 0 16px; }
+.ntl-nhom { margin: 24px 0 0; }
 .ntl-nhom:last-child { margin-bottom: 0; }
 .ntl-nhom-ten { margin: 0 0 8px; font-size: 18px; line-height: 1.35; color: var(--c-chu); }
 .ntl-nhom-so { font-weight: 700; }
@@ -1200,11 +1200,27 @@ body.c-co-thanh .vp-adg-day { bottom: calc(68px + env(safe-area-inset-bottom)); 
 .ntl-tao-mk b { font-weight: 700; }
 .ntl-tao-dan { margin-top: 4px; line-height: 1.5; }
 .ntl-tao-nut { margin-top: 8px; }
-.ntl-tao-nut .vp-nut { margin: 0; min-height: 48px; box-sizing: border-box; }
+.ntl-tao-nut .vp-nut { margin: 0; width: 100%; max-width: none; min-height: 48px; box-sizing: border-box; white-space: nowrap; }
 .ntl-tim { margin: 0 0 12px; }
 .ntl-tim .c-nhan { display: block; margin: 0 0 4px; }
 .ntl-tim .c-o { width: 100%; box-sizing: border-box; min-height: 48px; font-size: 16px; }
 .ntl-tim-trong { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--c-nen); color: var(--c-phu); font-size: 16px; line-height: 1.5; }
+.ntl-canh-luong { margin: 0 0 16px; }
+.ntl-canh-luong-chu { font-weight: 600; }
+.vp-trang .ntl-canh-luong .vp-nut-chinh {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.ntl-cho-luong { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--c-phu); overflow-wrap: anywhere; }
 .ntl-khu { margin-top: 24px; }
 .ntl-khu-ten { margin: 0 0 8px; font-size: 18px; line-height: 1.35; color: var(--c-chu); }
 .ntl-khu > .ntl-don { margin: 0; }

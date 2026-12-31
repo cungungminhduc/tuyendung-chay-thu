@@ -45,7 +45,7 @@
 // 3.86: quanso.html tự tính người vào làm sau lúc lưu nháp / sau lúc gửi, nút "Tính luôn" ở bảng duyệt — đổi BAN.
 // 3.88: giao diện mới (chung.css, chung.js, chung-cu.css, quan-tri.js) — đổi BAN.
 // 3.90.0: đăng xuất ở trang chủ ra cả ba hệ, giữ việc chưa gửi (trangchu.html + chung.js) — đổi BAN.
-var BAN = 'thu-ds-3.92.0-1';
+var BAN = 'thu-ds-3.93.0-1';
 var TEP = ['danhsach.html', 'trangchu.html', 'phancong.html', 'quanso.html',
            'cau-hinh.js', 'goi-may-chu.js', 'goi-dau.js', 'ngoai-zalo.js', 'vanphong.js', 'vanphong.css', 'thanh-menu.js',
            'bang-chung.js', 'chung.css', 'chung.js', 'chung-cu.css', 'quan-tri.js',

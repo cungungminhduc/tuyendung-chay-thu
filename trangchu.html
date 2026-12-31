@@ -124,6 +124,11 @@
   .chu-viec.canh .chu-viec-so{color:var(--c-canh);font-weight:600}
   .chu-viec.dang-cho .chu-viec-so{color:var(--c-chu);font-weight:600}
   .c-hang.chu-viec .chu-viec-xuong{display:block;width:84px;height:16px;margin:0;border-radius:8px;background:var(--c-vien)}
+  /* P14 — khu Người tôi tuyển (cùng kiểu thẻ, dòng như Việc hôm nay; chữ 17px, dòng ≥ 56px) */
+  .chu-cot{min-width:0}
+  .c-hang.chu-viec.chu-nv{font-size:17px}
+  .c-hang.chu-viec.chu-nv .chu-viec-ten{font-size:17px}
+  .c-hang.chu-viec.chu-nv .chu-viec-dau{font-size:20px}
   .chu-do{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
   .chu-do .c-nut{width:100%;min-height:48px;padding:10px 12px}
   #them_ds{margin:0 0 12px}
@@ -242,10 +247,17 @@
       trang.</b></div>
     <div class="loi an" id="chu_loi"></div>
     <div class="chu-luoi" id="chu_luoi">
-      <section id="chu_viec_muc">
-        <h2 class="chu-muc">Việc hôm nay</h2>
-        <div class="chu-the" id="chu_o"></div>
-      </section>
+      <div class="chu-cot">
+        <section id="chu_viec_muc">
+          <h2 class="chu-muc">Việc hôm nay</h2>
+          <div class="chu-the" id="chu_o"></div>
+        </section>
+        <!-- P14: người tôi tuyển — ngay dưới Việc hôm nay, trên Đồ dùng / Bạn mở được. Chỉ bày dòng người này mở được -->
+        <section id="chu_nv_muc" class="an">
+          <h2 class="chu-muc">Người tôi tuyển</h2>
+          <div class="chu-the" id="chu_nv"></div>
+        </section>
+      </div>
       <!-- P5: chỉ có chữ khi máy chủ gửi quyền -->
       <div id="chu_moi" class="an"></div>
       <section class="chu-do-muc">
@@ -253,7 +265,6 @@
         <div class="chu-do" id="chu_do">
           <a class="c-nut phu" id="nut_dk_nhanh" href="index.html">Đăng ký</a>
           <a class="c-nut phu" id="nut_don_nhanh" href="doncong.html">Quét thẻ đón</a>
-          <a class="c-nut phu" id="nut_dlt_nhanh" href="dulieutuyen.html">Người tôi tuyển</a>
           <button type="button" class="c-nut phu" id="nut_them">Thêm…</button>
         </div>
         <div id="them_ds" class="an"></div>
@@ -461,6 +472,24 @@ var MUC_CUA_O = { 'danhsach.html': 'danh_sach_goi', 'phancong.html': 'phan_cong_
 /** null = máy chủ không gửi quyền (cách cũ) · { q: null } = chưa kiểm được · { q: quyen }. */
 function quyenMoi_() { return typeof vpQuyen_ === 'function' ? vpQuyen_() : null; }
 
+/** P14 — người này có mở được trang "Người tôi tuyển" / "Giờ làm của họ" không. Dùng đúng luật đang có của trang
+ *  (oDuocXem + bảng quyền mới, hoặc vpThayViec_ của menu ở cách cũ) — không thêm luật riêng. */
+function moNguoiTuyen_(tk, xemDlt) {
+  var duoc = oDuocXem(tk, xemDlt), co = {}, i;
+  for (i = 0; i < duoc.length; i++) co[duoc[i].href] = true;
+  var nguoi = !!co['dulieutuyen.html'], gio = false;
+  var qy = quyenMoi_();
+  if (qy) {
+    var f = typeof vpTimViec_ === 'function' ? vpTimViec_('gio_lam') : null;
+    var st = (f && qy.q && typeof vpTrangThai_ === 'function') ? vpTrangThai_(f.v, true, qy) : '';
+    gio = st === 'mo' || st === 'rieng';
+  } else if (typeof vpThayViec_ === 'function' && typeof vpTimViec_ === 'function') {
+    var g = vpTimViec_('gio_lam');
+    gio = !!(g && vpThayViec_(g.v, true, { tk: tk, xemDlt: xemDlt }));
+  } else gio = nguoi;
+  return { nguoi: nguoi, gio: gio };
+}
+
 var tkTam = null;        // tài khoản khi CHƯA có gói (máy chủ cũ, hoặc đăng nhập mà gói đọc hỏng)
 var dangLay = false;     // đang có một lượt goi_dau trên đường
 var loiGoi = '';         // lượt lấy gói gần nhất hỏng vì sao
@@ -649,7 +678,16 @@ function veChu() {
   };
   bat('nut_dk_nhanh', !qy && !!co['index.html']);
   bat('nut_don_nhanh', !qy && !!co['doncong.html']);
-  bat('nut_dlt_nhanh', !qy && !!co['dulieutuyen.html']);
+  // P14 — khu "Người tôi tuyển" (dưới Việc hôm nay): mỗi dòng chỉ bày khi người này mở được trang đó
+  var moNT = moNguoiTuyen_(tk, xemDlt), htmlNT = '';
+  if (moNT.nguoi) htmlNT += '<a class="c-hang chu-viec chu-nv" href="dulieutuyen.html">' +
+    '<span class="chu-viec-trai"><span class="chu-viec-dau" aria-hidden="true">👥</span>' +
+    '<span class="chu-viec-ten">Người tôi tuyển</span></span></a>';
+  if (moNT.gio) htmlNT += '<a class="c-hang chu-viec chu-nv" href="giotien.html">' +
+    '<span class="chu-viec-trai"><span class="chu-viec-dau" aria-hidden="true">⏱</span>' +
+    '<span class="chu-viec-ten">Giờ làm của họ</span></span></a>';
+  if ($('chu_nv')) $('chu_nv').innerHTML = htmlNT;
+  bat('chu_nv_muc', !!htmlNT);
   $('chu_loi').classList.remove('c-chua-kiem');
   if (qy && !qy.q && !dangLay) {
     $('chu_loi').innerHTML = '<span>⚠ Chưa kiểm được. Có thể mạng yếu.</span>' +
@@ -692,6 +730,7 @@ function veMucMoi_(qy, dsViec) {
   if (!qy) { if (khung.innerHTML) khung.innerHTML = ''; return; }
   var daCo = {}, mo = [], cho = [], khoa = {}, i;
   for (i = 0; i < dsViec.length; i++) daCo[dsViec[i].href] = 1;
+  daCo['dulieutuyen.html'] = 1; daCo['giotien.html'] = 1;   // P14: đã có ở khu Người tôi tuyển, không lặp ở "Bạn mở được"
   VP_MENU.forEach(function (d) {
     d.viec.forEach(function (v) {
       var st = vpTrangThai_(v, true, qy);
@@ -722,7 +761,7 @@ function danhSachThem() {
   var xemDlt = v ? v.goi.xem_du_lieu_tuyen : undefined;
   var homNay = v && v.goi.ngay && v.goi.ngay.hom_nay ? v.goi.ngay.hom_nay : ngayISO_();
   var ngayMai = v && v.goi.ngay && v.goi.ngay.ngay_mai ? v.goi.ngay.ngay_mai : congNgayISO_(homNay, 1);
-  var duoc = oDuocXem(tk, xemDlt), daCo = { 'index.html': 1, 'doncong.html': 1, 'dulieutuyen.html': 1 };
+  var duoc = oDuocXem(tk, xemDlt), daCo = { 'index.html': 1, 'doncong.html': 1, 'dulieutuyen.html': 1, 'giotien.html': 1 };
   var viec = viecHomNay(v ? v.goi : null, tk, homNay, ngayMai), i, j;
   for (i = 0; i < viec.length; i++) daCo[viec[i].href] = 1;
   var ds = [];
@@ -897,6 +936,8 @@ function veManDangNhap(loi) {
   else { $('dn_loi').classList.add('an'); }
   $('dn_mk').value = '';
   $('chu_moi').innerHTML = '';   // máy dùng chung: không để sót mục của người trước
+  if ($('chu_nv')) $('chu_nv').innerHTML = '';
+  if ($('chu_nv_muc')) $('chu_nv_muc').classList.add('an');
   hienMatKhau(false);   // máy hay dùng chung — quay lại màn đăng nhập thì ẩn mật khẩu
   $('thanh_do').classList.add('an');
   xemDo = false;

@@ -793,7 +793,7 @@ function taiDanhSach() {
       var d = new Date(kq.kho_luc);
       nhac.push('🕒 Số lúc ' + hai(d.getHours()) + ':' + hai(d.getMinutes()) + ' ' + hai(d.getDate()) + '/' + hai(d.getMonth() + 1) + ' — máy chép 10 phút/lần');
     } else nhac.push('⚠️ Máy chưa chép dữ liệu lần nào — báo quản trị chạy ⚙ Cài đặt và Bật chạy tự động.');
-    if (kq.trung && kq.trung.length) nhac.push('⚠️ Tên "' + kq.trung.join('", "') + '" bị trùng với tài khoản khác nên KHÔNG tính cho bạn. Báo quản trị sửa cột ten_tuyen.');
+    if (kq.trung && kq.trung.length) nhac.push('⚠️ Tên "' + kq.trung.join('", "') + '" bị trùng với tài khoản khác nên KHÔNG tính cho bạn. Nhờ quản trị mở Tài khoản & quyền, sửa ô Tên hay gõ ở ô "Người tuyển dụng" cho mỗi người một tên riêng.');
     if (kq.kho_loi) nhac.push('⚠️ Lượt chép dữ liệu gần nhất bị lỗi (' + kq.kho_loi + ') — số liệu có thể chưa mới. Báo quản trị.');
     if (kq.lam_loi) nhac.push('⚠️ Sổ lao động (Đang làm / Đã nghỉ) chưa đọc được: ' + kq.lam_loi);
     $('ds_nhac').textContent = nhac.join('\n');

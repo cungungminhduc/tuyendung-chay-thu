@@ -116,6 +116,20 @@ var NoiTaiKhoan = (function () {
     var chu = (arr || []).map(String).join(' · ');
     return '<div class="vp-tkm-dong"><b>' + e_(nhan) + '</b> ' + e_(chu) + '</div>';
   }
+  function chuaAiXemLuong_() {
+    var ds = (S.kq && S.kq.nguoi) || [];
+    for (var i = 0; i < ds.length; i++) {
+      var v = String((ds[i] && ds[i].vi_sao) || '');
+      if (v.indexOf('Phải có một quản trị xem được lương') === 0) return true;
+    }
+    return false;
+  }
+  function canhBaoLuong_() {
+    return '<div class="vp-cho ntl-canh-luong" role="alert">' +
+      '<div class="ntl-canh-luong-chu">⚠ Chưa ai được xem lương, nên chưa chuyển được người làm lương.</div>' +
+      '<a class="vp-nut-chinh ntl-canh-luong-nut" href="#tai-khoan-quyen">Mở màn Tài khoản</a>' +
+      '</div>';
+  }
   function manhLoiNhan_(ten) { return ten + ' mở Trang chủ, đăng nhập bằng mật khẩu tạm rồi đổi mật khẩu.'; }
   function manhLoiNhanTao_(t) {
     return t.ten + ' mở Trang chủ, đăng nhập bằng tên đăng nhập ' + t.dang_nhap + ' và mật khẩu tạm ' + t.mk + ', rồi đổi mật khẩu.';
@@ -172,7 +186,10 @@ var NoiTaiKhoan = (function () {
     }
     if (S.tao && S.tao[p.khoa]) h += taoBox_(p);
     if (p.loi) h += '<div class="vp-cho" role="alert" style="overflow-wrap:anywhere">⚠ ' + e_(p.loi) + '</div>';
-    if (p.vi_sao) h += '<div class="vp-cho" role="alert" style="overflow-wrap:anywhere">⚠ ' + e_(p.vi_sao) + '</div>';
+    if (p.vi_sao) {
+      if (chuaAiXemLuong_()) h += '<div class="ntl-cho-luong">🔒 Chờ có người xem được lương</div>';
+      else h += '<div class="vp-cho" role="alert" style="overflow-wrap:anywhere">⚠ ' + e_(p.vi_sao) + '</div>';
+    }
     if (p.mk_vua_dat) h += '<div class="vp-cho" role="alert" style="overflow-wrap:anywhere">⚠ ' + e_(p.mk_vua_dat) + '</div>';
 
     if (p.bat) {
@@ -202,7 +219,7 @@ var NoiTaiKhoan = (function () {
       return h;
     }
     if (p.can_lam === 'cho_doi_mk') {
-      h += '<div class="vp-cho" role="alert">⚠ ' + e_(ten) + ' chưa đổi mật khẩu tạm.</div>';
+      if (!(S.tao && S.tao[p.khoa])) h += '<div class="vp-cho" role="alert">⚠ ' + e_(ten) + ' chưa đổi mật khẩu tạm.</div>';
       if (!p.lech && !p.loi && !(S.tao && S.tao[p.khoa])) h += nutPhu_('chep', p.khoa, 'Chép lời nhắn', false);
       h += '</section>';
       return h;
@@ -358,6 +375,7 @@ var NoiTaiKhoan = (function () {
       for (var k = 0; k < ds.length; k++) if (ds[k].bat) da++;
       h += '<p class="ntl-mo">Chuyển xong, người đó chỉ đăng nhập Trang chủ là vào được công–lương. Quyền giữ nguyên.</p>';
       h += '<p class="vp-adg-dau" id="ntl_dem">Đã chuyển ' + da + ' trên ' + ds.length + ' người.</p>';
+      if (chuaAiXemLuong_()) h += canhBaoLuong_();
       h += oTim_();
       if (S.bao) h += '<div class="vp-xong" role="status" style="overflow-wrap:anywhere">' + e_(S.bao) + '</div>';
       h += '<div class="ntl-ds" id="ntl_ds">';

@@ -326,7 +326,7 @@ function thoat(s) {
 }
 function loiDeHieu_(s) {
   s = String(s == null ? '' : s);
-  if (/ten_tuyen|NGUOI_DON/.test(s)) return 'Tài khoản chưa được mở xem giờ làm: quản trị chưa khai tên tuyển của bạn. Nhờ quản trị điền tên bạn giúp.';
+  if (/ten_tuyen|NGUOI_DON/.test(s)) return 'Bạn chưa có tên trong danh sách người tuyển. Nhờ quản trị mở Tài khoản & quyền, bấm Khác… ở tên bạn, bấm Sửa tên, số điện thoại, đội, điền ô Tên hay gõ ở ô "Người tuyển dụng".';
   return s.replace(/\btab\b/gi, 'mục').replace(/\bcột\b/gi, 'ô').replace(/Sheet/g, 'hệ thống');
 }
 function cauLoi(e) { return (e && e.message) || 'Không kết nối được hệ thống.'; }
