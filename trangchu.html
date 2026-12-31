@@ -248,6 +248,10 @@
     <div class="loi an" id="chu_loi"></div>
     <div class="chu-luoi" id="chu_luoi">
       <div class="chu-cot">
+        <section id="chu_vb_muc" class="an">
+          <h2 class="chu-muc">Việc của bạn</h2>
+          <div class="chu-the" id="chu_vb"></div>
+        </section>
         <section id="chu_viec_muc">
           <h2 class="chu-muc">Việc hôm nay</h2>
           <div class="chu-the" id="chu_o"></div>
@@ -490,6 +494,20 @@ function moNguoiTuyen_(tk, xemDlt) {
   return { nguoi: nguoi, gio: gio };
 }
 
+/** P16 — người không phải quản trị có việc công–lương của Hành chính / Kế toán (đã mở thật) thì có khu "Việc của bạn". */
+function coViecCuaBan_(tk, xemDlt, qy) {
+  if (tk && tk.la_quan_tri) return false;
+  if (qy === undefined) qy = quyenMoi_();
+  if (!qy || !qy.q) return false;
+  var mo = qy.q.mo || {}, cns = (typeof VP_CHUC_NANG !== 'undefined' && VP_CHUC_NANG) || {};
+  for (var ma in mo) {
+    if (!Object.prototype.hasOwnProperty.call(mo, ma)) continue;
+    var c = cns[ma];
+    if (c && c.luong && (c.bo_phan === 'Hành chính' || c.bo_phan === 'Kế toán')) return true;
+  }
+  return false;
+}
+
 var tkTam = null;        // tài khoản khi CHƯA có gói (máy chủ cũ, hoặc đăng nhập mà gói đọc hỏng)
 var dangLay = false;     // đang có một lượt goi_dau trên đường
 var loiGoi = '';         // lượt lấy gói gần nhất hỏng vì sao
@@ -668,7 +686,13 @@ function veChu() {
       '<span class="chu-viec-ten">' + thoat(x.ten) + '</span></span>' + phai + '</a>';
   }).join('') || (tk ? '<div class="chu-khong">Không có việc nào cho bạn ở đây.</div>' : '');
   var qy = quyenMoi_();
-  veMucMoi_(qy, dsViec);
+  var coVB = coViecCuaBan_(tk, xemDlt, qy);
+  if ($('chu_vb')) $('chu_vb').innerHTML = coVB
+    ? '<a class="c-hang chu-viec chu-nv" href="noibo.html"><span class="chu-viec-trai"><span class="chu-viec-dau" aria-hidden="true">📒</span>' +
+      '<span class="chu-viec-ten">Hệ công–lương</span></span></a>'
+    : '';
+  if ($('chu_vb_muc')) { if (coVB) $('chu_vb_muc').classList.remove('an'); else $('chu_vb_muc').classList.add('an'); }
+  veMucMoi_(qy, dsViec, coVB);
   // Nút đồ dùng theo quyền (cùng luật oDuocXem)
   var duoc = oDuocXem(tk, xemDlt), co = {};
   for (var i = 0; i < duoc.length; i++) co[duoc[i].href] = true;
@@ -722,7 +746,7 @@ function htmlMuc_(v, st) {
     (st === 'mo' ? '' : '<span class="chu-phu">' + VP_CHU_TRANG_THAI[st] + '</span>') + '</span></a>';
 }
 /** P5 — dưới "Việc hôm nay": "Bạn mở được" rồi "Chưa mở cho bạn" (chia theo bộ phận). Mục đã có ở Việc hôm nay thì không lặp. */
-function veMucMoi_(qy, dsViec) {
+function veMucMoi_(qy, dsViec, coVB) {
   var khung = $('chu_moi'), lop = function (id, lopCss, co) { var e = $(id); if (co) e.classList.add(lopCss); else e.classList.remove(lopCss); };
   lop('chu_luoi', 'chu-mot-cot', !!qy);
   lop('chu_viec_muc', 'an', !!qy && !qy.q);
@@ -731,6 +755,7 @@ function veMucMoi_(qy, dsViec) {
   var daCo = {}, mo = [], cho = [], khoa = {}, i;
   for (i = 0; i < dsViec.length; i++) daCo[dsViec[i].href] = 1;
   daCo['dulieutuyen.html'] = 1; daCo['giotien.html'] = 1;   // P14: đã có ở khu Người tôi tuyển, không lặp ở "Bạn mở được"
+  if (coVB) daCo['noibo.html'] = 1;   // P16: đã có ở khu Việc của bạn, không lặp ở "Bạn mở được"
   VP_MENU.forEach(function (d) {
     d.viec.forEach(function (v) {
       var st = vpTrangThai_(v, true, qy);
@@ -938,6 +963,8 @@ function veManDangNhap(loi) {
   $('chu_moi').innerHTML = '';   // máy dùng chung: không để sót mục của người trước
   if ($('chu_nv')) $('chu_nv').innerHTML = '';
   if ($('chu_nv_muc')) $('chu_nv_muc').classList.add('an');
+  if ($('chu_vb')) $('chu_vb').innerHTML = '';
+  if ($('chu_vb_muc')) $('chu_vb_muc').classList.add('an');
   hienMatKhau(false);   // máy hay dùng chung — quay lại màn đăng nhập thì ẩn mật khẩu
   $('thanh_do').classList.add('an');
   xemDo = false;

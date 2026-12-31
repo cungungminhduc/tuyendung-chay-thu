@@ -1108,13 +1108,22 @@ function adgDsNhaMay_(kq, p) {
   var ra = [], thay = {};
   ((kq && kq.nha_may) || []).forEach(function (x) {
     var ma = String(x.ma || '').toUpperCase(); if (!ma || ma === '*' || thay[ma]) return;
-    thay[ma] = 1; ra.push({ ma: ma, ten: x.ten || ma });
+    thay[ma] = 1; ra.push({ ma: ma, ten: x.ten || ma, dang_dung: x.dang_dung !== false });
   });
   ((p && p.suat) || []).forEach(function (s) {
     adgNmList_(s.nha_may).forEach(function (ma) {
       if (ma === '*' || thay[ma]) return;
-      thay[ma] = 1; ra.push({ ma: ma, ten: ma });
+      thay[ma] = 1; ra.push({ ma: ma, ten: ma, dang_dung: true });
     });
+  });
+  return ra;
+}
+function adgTenNhaMayPanel_(ds) {
+  var dem = {}, ra = {};
+  ds.forEach(function (x) { var k = String(x.ten || x.ma).trim().toLowerCase(); dem[k] = (dem[k] || 0) + 1; });
+  ds.forEach(function (x) {
+    var ten = x.ten || x.ma, k = String(ten).trim().toLowerCase();
+    ra[x.ma] = dem[k] > 1 ? ten + ' (' + x.ma + ')' : ten;
   });
   return ra;
 }
@@ -1212,27 +1221,56 @@ function adgQuyenSau_(kq, p, them, bo) {
   if (p && p.luong_pc && p.luong_pc.length) adgThemViec_(cn, 'phu_trach_luong', 'nha_may', p.luong_pc);
   return cn;
 }
-function adgLuongSau_(cn) {
-  var all = false, ds = [];
+function adgLaLuongThang_(ma) {
+  var c = adgChucNang_(ma);
+  return !!(c && c.luong && (ma === 'luong_quan_tri' || c.bo_phan === 'Kế toán'));
+}
+function adgLaLuongTuan_(ma) { return ma === 'phu_trach_luong'; }
+function adgLuongNhom_(cn, la) {
+  var ra = { all: false, list: [] };
   Object.keys(cn || {}).forEach(function (ma) {
-    if (!adgLaNhomLuong_(ma)) return;
+    if (!la(ma)) return;
     var x = cn[ma]; if (!x) return;
-    if (x.muc === 'tat_ca' || (x.nm || []).indexOf('*') >= 0) { all = true; return; }
-    (x.nm || []).forEach(function (m) { if (m !== '*' && ds.indexOf(m) < 0) ds.push(m); });
+    if (x.muc === 'tat_ca' || (x.nm || []).indexOf('*') >= 0) { ra.all = true; return; }
+    (x.nm || []).forEach(function (m) { if (m !== '*' && ra.list.indexOf(m) < 0) ra.list.push(m); });
   });
-  return { all: all, list: ds };
+  return ra;
+}
+function adgLuongSau_(cn) {
+  return { thang: adgLuongNhom_(cn, adgLaLuongThang_), tuan: adgLuongNhom_(cn, adgLaLuongTuan_) };
+}
+function adgChenhLuong_(truoc, sau, kq) {
+  var them = [], bot = [];
+  if (truoc.all) {
+    if (sau.all) return { them: them, bot: bot };
+    var tatCa = ((kq && kq.nha_may) || []).map(function (x) { return String(x.ma).toUpperCase(); });
+    bot = tatCa.filter(function (m) { return sau.list.indexOf(m) < 0; });
+    if (!bot.length) bot = ['*'];
+    return { them: them, bot: bot };
+  }
+  if (sau.all) return { them: ['*'], bot: bot };
+  sau.list.forEach(function (m) { if (truoc.list.indexOf(m) < 0) them.push(m); });
+  truoc.list.forEach(function (m) { if (sau.list.indexOf(m) < 0) bot.push(m); });
+  return { them: them, bot: bot };
 }
 function adgCauLuong_(ten, luong, se, kq) {
   if (!(kq && kq.toi && kq.toi.qt)) return '';
+  var L = (luong && luong.thang && luong.tuan) ? luong : { thang: luong || { all: false, list: [] }, tuan: { all: false, list: [] } };
+  var chu = function (x) { return x.all ? 'mọi nhà máy' : (x.list && x.list.length ? adgDsNMChu_(x.list, kq) : ''); };
+  var a = chu(L.thang), b = chu(L.tuan);
   var cu = se && (typeof vpQuyen_ !== 'function' || !vpQuyen_());
   if (cu) {
-    if (luong.all) return ten + ' sẽ được xem lương ở mọi nhà máy khi hệ dùng cách này.';
-    if (luong.list.length) return ten + ' sẽ được xem lương ở ' + adgDsNMChu_(luong.list, kq) + ' khi hệ dùng cách này.';
-    return ten + ' sẽ không được xem lương ở đâu khi hệ dùng cách này.';
+    var p2 = [];
+    if (a) p2.push(ten + ' sẽ được xem lương tháng ở ' + a);
+    if (b) p2.push(ten + ' sẽ chỉ được xem lương tuần và chuyển lương ở ' + b);
+    if (!p2.length) return ten + ' sẽ không được xem lương ở đâu khi hệ dùng cách này.';
+    return p2.join('. ') + ' khi hệ dùng cách này.';
   }
-  if (luong.all) return ten + (se ? ' sẽ thấy lương' : ' thấy lương') + ' ở mọi nhà máy.';
-  if (luong.list.length) return ten + (se ? ' sẽ thấy lương' : ' thấy lương') + ' ở ' + adgDsNMChu_(luong.list, kq) + '.';
-  return ten + (se ? ' sẽ không thấy lương ở đâu.' : ' không thấy lương ở đâu.');
+  if (!a && !b) return ten + (se ? ' sẽ không được xem lương ở đâu.' : ' không được xem lương ở đâu.');
+  var p1 = [];
+  if (a) p1.push(ten + (se ? ' sẽ được xem lương tháng' : ' được xem lương tháng') + ' ở ' + a);
+  if (b) p1.push(ten + (se ? ' sẽ chỉ được xem lương tuần và chuyển lương' : ' chỉ được xem lương tuần và chuyển lương') + ' ở ' + b);
+  return p1.join('. ') + '.';
 }
 function adgMoTaSuat_(s, kq) {
   var g = adgTachGoi_(s.goi), nm = adgNmList_(s.nha_may), chuNM = adgDsNMChu_(nm, kq);
@@ -1467,13 +1505,20 @@ function vpTkmTruongO_(kq, p, panel, maBp) {
 function vpTkmLuongDong_(kq, p) {
   var toi = (kq && kq.toi) || {};
   if (!toi.qt) return '';
-  var dayDu = adgLuongSau_(adgQuyenSau_(kq, p, [], []));
-  if (dayDu.all) return '💰 Thấy lương: mọi nhà máy';
-  if (!dayDu.list.length) return '💰 Không thấy lương';
+  var L = adgLuongSau_(adgQuyenSau_(kq, p, [], []));
+  if (L.thang.all) return '💰 Lương tháng: mọi nhà máy';
   var pc = [];
   ((p && p.luong_pc) || []).forEach(function (m) { m = String(m).toUpperCase(); if (m && m !== '*' && pc.indexOf(m) < 0) pc.push(m); });
-  var coPC = pc.some(function (m) { return dayDu.list.indexOf(m) >= 0; });
-  return '💰 Thấy lương: ' + dayDu.list.map(function (m) { return adgTenNM_(m, kq); }).join(', ') + (coPC ? ' (do phân công đón)' : '');
+  var thanh = [];
+  if (L.thang.list.length) thanh.push('💰 Lương tháng: ' + adgDsNMChu_(L.thang.list, kq));
+  var tuanCon = [];
+  if (L.tuan.all) tuanCon = ['*'];
+  else L.tuan.list.forEach(function (m) { if (L.thang.list.indexOf(m) < 0) tuanCon.push(m); });
+  if (tuanCon.length) {
+    var coPC = tuanCon.indexOf('*') < 0 && tuanCon.some(function (m) { return pc.indexOf(m) >= 0; });
+    thanh.push('💰 Chỉ lương tuần và chuyển lương: ' + adgDsNMChu_(tuanCon, kq) + (coPC ? ' (do phân công đón)' : ''));
+  }
+  return thanh.length ? thanh.join(' · ') : '💰 Không thấy lương';
 }
 function vpTkmLoc_(p, tenHien) {
   var q = vpBoDauHoa_(vpTKM.tim).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
@@ -1581,18 +1626,26 @@ function vpVeTkmDs_() {
 
 /** Chọn nhà máy dùng chung cho tấm Thêm việc / Bật riêng / Thêm người mới. */
 function adgDsNhaMayPanel_(kq, p, tim, panel, tienTo) {
-  var ds = adgDsNhaMay_(kq, p);
+  var ds = adgDsNhaMay_(kq, p), ten = adgTenNhaMayPanel_(ds);
   var q = vpBoDauHoa_(tim || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-  var h = '';
-  ds.forEach(function (x) {
-    if (q && vpBoDauHoa_(x.ten + ' ' + x.ma).indexOf(q) < 0) return;
-    var chon = !!panel.nhaMay[x.ma] || !!panel.nhaMay[String(x.ma).toLowerCase()];
-    var ma = String(x.ma).toUpperCase();
-    h += '<label class="c-tich-hop"><input type="checkbox" class="c-tich" data-tkm-nm="1" value="' + vpThoat_(ma) + '"' +
+  var khop = function (x) { return !q || vpBoDauHoa_(x.ten + ' ' + x.ma).indexOf(q) >= 0; };
+  var daChon = function (x) { return !!panel.nhaMay[x.ma] || !!panel.nhaMay[String(x.ma).toLowerCase()]; };
+  var oMot = function (x) {
+    var ma = String(x.ma).toUpperCase(), chon = daChon(x);
+    return '<label class="c-tich-hop"><input type="checkbox" class="c-tich" data-tkm-nm="1" value="' + vpThoat_(ma) + '"' +
       (chon ? ' checked' : '') + (panel.moiNM ? ' disabled' : '') + '><span class="c-tich-o" aria-hidden="true"></span><span>' +
-      vpThoat_(x.ten) + '</span></label>';
-  });
-  if (!h && !panel.moiNM) h = '<div class="vp-ghi-mo">Không thấy nhà máy nào khớp chữ bạn gõ.</div>';
+      vpThoat_(ten[ma] || x.ten || ma) + '</span></label>';
+  };
+  var ngungTatCa = ds.filter(function (x) { return x.dang_dung === false; });
+  var hoat = ds.filter(function (x) { return x.dang_dung !== false && khop(x); });
+  var ngung = ngungTatCa.filter(function (x) { return khop(x) && (panel.hienNgung || !!q || daChon(x)); });
+  var h = hoat.map(oMot).join('');
+  if (ngungTatCa.length) {
+    h += '<button type="button" class="vp-nut" data-tkm="hien-ngung" aria-expanded="' + (panel.hienNgung ? 'true' : 'false') + '">' +
+      (panel.hienNgung ? 'Ẩn' : 'Hiện') + ' nhà máy đã ngừng (' + ngungTatCa.length + ')</button>';
+  }
+  h += ngung.map(oMot).join('');
+  if (!hoat.length && !ngung.length && !panel.moiNM && !ngungTatCa.length) h = '<div class="vp-ghi-mo">Không thấy nhà máy nào khớp chữ bạn gõ.</div>';
   h += '<label class="c-tich-hop"><input type="checkbox" class="c-tich" data-tkm-moinm="1" id="vp_tkm_moinm"' + (panel.moiNM ? ' checked' : '') +
     '><span class="c-tich-o" aria-hidden="true"></span><span>Mọi nhà máy (kể cả nhà máy thêm sau)</span></label>';
   return h;
@@ -1648,20 +1701,28 @@ function vpTkmXemTruoc_(kq, p, panel) {
   if (toi.qt) {
     var truoc = adgLuongSau_(adgQuyenSau_(kq, p, [], []));
     var sau = adgLuongSau_(adgQuyenSau_(kq, p, them, bo));
-    var moi = [];
-    if (!truoc.all) {
-      if (sau.all) moi = ['*'];
-      else sau.list.forEach(function (m) { if (truoc.list.indexOf(m) < 0) moi.push(m); });
-    }
-    if (moi.length) {
-      var ml = (moi.length === 1 && moi[0] === '*') ? 'mọi nhà máy' : adgDsNMChu_(moi, kq);
-      dong.push('💰 Thêm được xem lương: ' + ml + (typeof vpQuyen_ !== 'function' || !vpQuyen_() ? ' khi hệ dùng cách này' : ''));
-    } else dong.push('💰 Phần lương không đổi');
+    var duoi = (typeof vpQuyen_ !== 'function' || !vpQuyen_()) ? ' khi hệ dùng cách này' : '';
+    var soLoai = function (loai, tenLoai) {
+      var d = adgChenhLuong_(truoc[loai], sau[loai], kq), coDoi = false;
+      if (d.them.length) { dong.push('💰 Thêm được xem lương ' + tenLoai + ': ' + adgDsNMChu_(d.them, kq) + duoi); coDoi = true; }
+      if (d.bot.length) { dong.push('💰 Không còn xem lương ' + tenLoai + ': ' + adgDsNMChu_(d.bot, kq) + duoi); coDoi = true; }
+      return coDoi;
+    };
+    var doiThang = soLoai('thang', 'tháng');
+    var doiTuan = soLoai('tuan', 'tuần và chuyển lương');
+    if (!doiThang && !doiTuan) dong.push('💰 Phần lương không đổi');
   }
   return { them: them, bo: bo, cau: viec, cauLuong: '', dong: dong };
 }
 function vpTkmDongXong_(dong) {
-  var doi = { 'Thêm: ': 'Đã thêm: ', 'Sửa: ': 'Đã sửa: ', 'Bỏ: ': 'Đã bỏ: ', '💰 Thêm được xem lương: ': '💰 Đã thêm được xem lương: ' };
+  var doi = {
+    'Thêm: ': 'Đã thêm: ', 'Sửa: ': 'Đã sửa: ', 'Bỏ: ': 'Đã bỏ: ',
+    '💰 Thêm được xem lương tháng: ': '💰 Đã thêm được xem lương tháng: ',
+    '💰 Thêm được xem lương tuần và chuyển lương: ': '💰 Đã thêm được xem lương tuần và chuyển lương: ',
+    '💰 Không còn xem lương tháng: ': '💰 Đã thôi xem lương tháng: ',
+    '💰 Không còn xem lương tuần và chuyển lương: ': '💰 Đã thôi xem lương tuần và chuyển lương: ',
+    '💰 Thêm được xem lương: ': '💰 Đã thêm được xem lương: '
+  };
   return (dong || []).map(function (s) {
     for (var k in doi) if (Object.prototype.hasOwnProperty.call(doi, k) && s.indexOf(k) === 0) return doi[k] + s.slice(k.length);
     return s;
@@ -1830,7 +1891,7 @@ function vpHtmlTKM_() {
 
 function vpTkmMoPanel_(loai, khoa, them) {
   var panel = { loai: loai, khoa: khoa, buoc: 1, goi: '', maCN: '', muc: '', nhaMay: {}, moiNM: false, timNM: '',
-    truong: false, gui: false, loi: '', loiPhu: '', loiMk: '', loiNM: '', mang: false, maYC: '', bat: false, i: 0, chan: '' };
+    truong: false, gui: false, loi: '', loiPhu: '', loiMk: '', loiNM: '', mang: false, maYC: '', bat: false, i: 0, chan: '', hienNgung: false };
   for (var k in them) if (Object.prototype.hasOwnProperty.call(them, k)) panel[k] = them[k];
   vpTKM.panel = panel;
   vpTKM.quay = khoa;
@@ -1943,6 +2004,7 @@ function vpBamTKM_(viec, b) {
     }
     panel.loiNM = ''; panel.buoc = 3; vpVeLai_(); return;
   }
+  if (viec === 'hien-ngung') { if (panel) { panel.hienNgung = !panel.hienNgung; vpVeLai_(); } return; }
   if (viec === 'lai') { vpLuiTKM_(panel); return; }
   if (viec === 'luu') { vpTkmGuiLuu_(); return; }
   if (viec === 'xem-lai') { vpTkmXemLai_(); return; }

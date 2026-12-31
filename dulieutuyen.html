@@ -369,7 +369,7 @@
     <button type="button" class="c-nut phu" id="nut_loc">Lọc</button>
   </div>
   <div class="che-do c-tab-so" id="che_do">
-    <button type="button" id="tab_tat" data-cd="tuyen" data-tt="" class="dang" aria-pressed="true">Tất cả <b id="so_tat"></b></button>
+    <button type="button" id="tab_tat" data-cd="tuyen" data-tt="" class="dang" aria-pressed="true"><span id="tab_tat_chu">Gần đây</span> <b id="so_tat"></b></button>
     <button type="button" id="tab_cho_don" data-cd="tuyen" data-tt="cho_don" aria-pressed="false">Chờ đến <b id="so_cho_don"></b></button>
     <button type="button" id="tab_chua_vao_lam" data-cd="tuyen" data-tt="chua_vao_lam" aria-pressed="false">Chờ vào làm <b id="so_chua_vao_lam"></b></button>
     <button type="button" id="tab_dang_lam" data-cd="dang_lam" data-tt="" aria-pressed="false">Đang làm <b id="so_dang_lam"></b></button>
@@ -943,9 +943,18 @@ function dungTong(ds) {
   });
   var ks = Object.keys(thang).sort().reverse();
   // Nút "Xem theo tháng" đứng cùng dòng số người — khỏi thêm một dòng ở đầu trang
-  var h = '<div class="tong-dau"><span><span class="so">' + ds.length + '</span> người đang hiện' +
-    (duLieu && ds.length !== (duLieu.ds || []).length ? ' <span style="color:var(--mo)">(trong ' + duLieu.ds.length + ' người của khoảng ngày này)</span>' : '') +
-    '</span>' + (ks.length ? '<button type="button" class="nut-thang" id="nut_thang">📅 ' + (xemThang ? 'Ẩn theo tháng' : 'Theo tháng') + '</button>' : '') + '</div>';
+  var laTat = cheDo === 'tuyen' && !($('loc_tt') && $('loc_tt').value);
+  var h;
+  if (laTat) {
+    var tu = duLieu && duLieu.tu, den = duLieu && duLieu.den, kDung = (duLieu && duLieu.khoang) || khoang;
+    var khoangChu = tu && den ? ' từ ' + ngayNgan(tu) + ' đến ' + ngayNgan(den) : (kDung === 'tat_ca' ? ' (tất cả ngày)' : '');
+    h = '<div class="tong-dau"><span><span class="so">' + ds.length + '</span> người hẹn' + khoangChu + ' · bấm Lọc để xem ngày khác</span>' +
+      (ks.length ? '<button type="button" class="nut-thang" id="nut_thang">📅 ' + (xemThang ? 'Ẩn theo tháng' : 'Theo tháng') + '</button>' : '') + '</div>';
+  } else {
+    h = '<div class="tong-dau"><span><span class="so">' + ds.length + '</span> người đang hiện' +
+      (duLieu && ds.length !== (duLieu.ds || []).length ? ' <span style="color:var(--mo)">(trong ' + duLieu.ds.length + ' người của khoảng ngày này)</span>' : '') +
+      '</span>' + (ks.length ? '<button type="button" class="nut-thang" id="nut_thang">📅 ' + (xemThang ? 'Ẩn theo tháng' : 'Theo tháng') + '</button>' : '') + '</div>';
+  }
   h += '<div>' + ['dang_lam', 'vao_lam', 'da_nghi', 'chua_vao_lam', 'khong_di', 'chua_don', 'cho_don'].filter(function (k) { return dem[k]; })
     .map(function (k) { return '<span class="chip tt-' + k + '">' + TT_NHAN[k] + ': ' + dem[k] + '</span>'; }).join('') + '</div>';
   if (ks.length) {
@@ -1127,7 +1136,9 @@ function demTab(cd, tt) {
   cheDo = cu; $('loc_tt').value = cuTT;
   return n;
 }
+function nhanTabTat_() { return ((duLieu && duLieu.khoang) || khoang) === 'tu_den' ? 'Theo ngày' : 'Gần đây'; }
 function veThanhLoc() {
+  var oTat = $('tab_tat_chu'); if (oTat) oTat.textContent = nhanTabTat_();
   var tt = cheDo === 'tuyen' ? $('loc_tt').value || '' : '';
   TAB.forEach(function (t) {
     var bat = t[1] === cheDo && t[2] === tt, nut = $('tab_' + t[0]);

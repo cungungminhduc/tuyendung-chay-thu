@@ -527,11 +527,12 @@ function veSo() {
     '<div style="margin-top:4px">Kế toán cập nhật lúc ' + thoat(gioVN_(kq.cap_nhat_luc)) + gioLay(kq.lay_luc) + '</div>';
   veDoiChieu();
   var nm = {};
-  ds.forEach(function (d) { nm[d.nha_may] = true; });
+  ds.forEach(function (d) { if (!nm[d.nha_may]) nm[d.nha_may] = d.cong_ty || d.nha_may; });
   var chon = $('loc_nm').value;
-  $('loc_nm').innerHTML = '<option value="">Mọi nhà máy</option>' + Object.keys(nm).sort().map(function (m) {
-    return '<option' + (m === chon ? ' selected' : '') + '>' + thoat(m) + '</option>';
-  }).join('');
+  $('loc_nm').innerHTML = '<option value="">Mọi nhà máy</option>' + Object.keys(nm)
+    .sort(function (a, b) { return String(nm[a]).localeCompare(String(nm[b]), 'vi'); }).map(function (m) {
+      return '<option value="' + thoat(m) + '"' + (m === chon ? ' selected' : '') + '>' + thoat(nm[m] || m) + '</option>';
+    }).join('');
   veDs();
 }
 // ============================================================
@@ -718,7 +719,7 @@ function veDs() {
     var k = khoaDat(d), g = ghiChu(d, tatCa);
     // Giờ đứng NGAY sau Họ tên — điện thoại không phải vuốt ngang mới thấy số chính. Đạt ở cột CUỐI (Dương chốt 05/11/2026)
     return '<tr><td class="c0">' + (i + 1) + '</td><td class="c1">' + thoat(d.ho_ten) + '</td>' +
-      '<td class="so">' + so(d.gio) + '</td><td>' + thoat(d.nha_may) + '</td>' + (tatCa ? '<td>' + thoat(d.nguoi_tuyen) + '</td>' : '') +
+      '<td class="so">' + so(d.gio) + '</td><td>' + thoat(d.cong_ty || d.nha_may) + '</td>' + (tatCa ? '<td>' + thoat(d.nguoi_tuyen) + '</td>' : '') +
       '<td>' + thoat(d.cccd4 || '—') + '</td><td>' + (g ? '<span class="tt-he">📝 ' + thoat(g) + '</span>' : '') + '</td>' +
       '<td class="tt-' + (k || 'chua_ro') + '">' + NHAN_DAT[k] + '</td></tr>';
   }).join('');
@@ -735,7 +736,7 @@ $('nut_excel').addEventListener('click', function () {
   var tatCa = duLieu.xem === 'tat_ca';
   var dong = [['Họ tên', 'Giờ', 'Nhà máy'].concat(tatCa ? ['Người tuyển'] : [], ['CCCD (4 số cuối)', 'Ghi chú', 'Đạt'])]
     .concat(dangHien().map(function (d) {
-      return [d.ho_ten, d.gio, d.nha_may].concat(tatCa ? [d.nguoi_tuyen] : [], [d.cccd4, ghiChu(d, tatCa), NHAN_DAT[khoaDat(d)].replace(/^\S+ /, '')]);
+      return [d.ho_ten, d.gio, d.cong_ty || d.nha_may].concat(tatCa ? [d.nguoi_tuyen] : [], [d.cccd4, ghiChu(d, tatCa), NHAN_DAT[khoaDat(d)].replace(/^\S+ /, '')]);
     }));
   var chu = dong.map(function (h) { return h.join('\t'); }).join('\n'), nut = this;
   var xong = function () { nut.textContent = 'Đã chép — dán vào Excel'; setTimeout(function () { nut.textContent = 'Sao chép Excel (người đang hiện)'; }, 2500); };
