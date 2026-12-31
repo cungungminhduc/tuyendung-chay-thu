@@ -5,6 +5,7 @@
  *
  * Hoàn tác = gửi lại đúng bản cũ. Chỉ hiện nút khi chắc trả về được y như trước (xem duocHoanTac);
  * có một điều không chắc là ẩn. Bài chứng minh: kiem/hoantac-gui.test.mjs.
+ * Đóng biên lai không mất đường hoàn tác: nút còn ở đầu màn Xem lại và dòng báo của Việc tháng (state.hoanTac, chỉ trong biến của trang).
  */
 (function (goc) {
   'use strict';
@@ -15,7 +16,8 @@
   var TIEN_CHUA_DI = ['chua', 'thieu_tk'];
 
   // dot: tăng khi đăng xuất, việc đang chờ của phiên cũ tự bỏ
-  var state = { dangGui: false, dangHoanTac: false, dot: 0, bienLai: null };
+  // hoanTac: 'mã|kỳ' → lần gửi còn hoàn tác được · lan: lần gửi mới nhất của 'mã|kỳ' · daHoan: 'mã|kỳ|phiên bản' đã hoàn tác xong
+  var state = { dangGui: false, dangHoanTac: false, dot: 0, bienLai: null, hoanTac: {}, lan: {}, daHoan: {} };
 
   function C() { return goc.Chung; }
   function chu(s) { return String(s === null || s === undefined ? '' : s); }
@@ -138,6 +140,64 @@
     return truocGuiDuoc(chup) && lanGuiSach(r, chup) && tienKhop(chup.tien, tienSau);
   }
 
+  // ---------------- NÚT HOÀN TÁC CÒN LẠI SAU KHI ĐÓNG BIÊN LAI ----------------
+
+  function khoaLan(ma, ky) { return ma + '|' + ky; }
+  /** Có lần gửi mới cho đúng công ty, đúng kỳ: đường hoàn tác cũ hết nghĩa. Trả số thứ tự của lần này. */
+  function lanMoi(khoa) {
+    delete state.hoanTac[khoa];
+    state.lan[khoa] = (state.lan[khoa] || 0) + 1;
+    return state.lan[khoa];
+  }
+  function giuHoanTac(info, r, chup, tienSau) {
+    state.hoanTac[khoaLan(info.ma_ct, info.ky)] = { info: info, r: r, chup: chup, tienSau: tienSau };
+    veHoanTac();
+  }
+  /** Lần gửi còn hoàn tác được, hoặc null. Lưới cho thấy đã có bản mới hơn / đã chốt / không còn kỳ đó → ẩn. */
+  function conHoanTac(khoa) {
+    var m = state.hoanTac[khoa];
+    if (!m || m.chup.daHoanTac || phien() !== m.chup.phien) return null;
+    var k = dongLuoi(m.info.ma_ct, m.info.ky, m.info.laKyNgan);
+    var kThang = m.info.laKyNgan ? dongLuoi(m.info.ma_ct, m.info.thang_qt, false) : null;
+    if (!k || Number(k.phien_ban) > Number(m.r.phien_ban) || k.thang_chot_luc || (kThang && kThang.thang_chot_luc)) return null;
+    return m;
+  }
+  function htmlHoanTac(ma, ky) {
+    var m = conHoanTac(khoaLan(ma, ky));
+    if (!m) return '';
+    return '<button type="button" class="c-nut phu gl-hoantac" data-k="' + thoat(khoaLan(ma, ky)) + '" onclick="GuiLuong.hoanTacLai(this.getAttribute(\'data-k\'))">↩ Hoàn tác lần gửi ' +
+      thoat(gioCua(m.r.nhap_luc)) + '</button>';
+  }
+  /** Vẽ lại mọi chỗ có nút: dòng báo ở Việc tháng, đầu màn Xem lại, thẻ "Đã gửi" của lượt nhiều file. */
+  function veHoanTac() {
+    var o = goc.document && goc.document.getElementById('vtHoanTac');
+    if (o) {
+      o.innerHTML = Object.keys(state.hoanTac).map(function (khoa) {
+        var m = conHoanTac(khoa);
+        return m ? '<div class="bao cho gl-ht"><span>Đã gửi lương ' + thoat(m.info.ten) + ', ' + thoat(m.info.nhan) + '.</span> ' + htmlHoanTac(m.info.ma_ct, m.info.ky) + '</div>' : '';
+      }).join('');
+    }
+    if (goc.XemLai && typeof goc.XemLai.veHoanTac === 'function') goc.XemLai.veHoanTac();
+    if (goc.nhieu && goc.nhieu.ds.length && typeof goc.veNhieu === 'function') goc.veNhieu();
+  }
+  function hoanTacLai(khoa) {
+    var m = conHoanTac(khoa);
+    if (!m) { veHoanTac(); return; }
+    hoiHoanTac(m.info, m.r, m.chup, m.tienSau, null);
+  }
+  function daHoan(ma, ky, pb) { return !!state.daHoan[khoaLan(ma, ky) + '|' + pb]; }
+  /** Lượt gửi nhiều file: không có biên lai, chỉ giữ đường hoàn tác khi đủ điều kiện y như gửi một file. */
+  function ghiHoanTac(dt, r, chup) {
+    var info = thongTin(dt), khoa = khoaLan(info.ma_ct, info.ky), lan = lanMoi(khoa), dot = state.dot;
+    veHoanTac();
+    if (!(truocGuiDuoc(chup) && lanGuiSach(r, chup))) return;
+    docTien(info.ma_ct, info.ky).then(function (tienSau) {
+      if (dot === state.dot && state.lan[khoa] === lan && duocHoanTac(r, chup, tienSau)) giuHoanTac(info, r, chup, tienSau);
+    });
+  }
+  /** Gửi mà mất trả lời: không biết bản mới đã lên chưa → không giữ đường hoàn tác cũ. */
+  function boHoanTac(dt) { lanMoi(khoaLan(dt.ma_ct, kyCua(dt))); veHoanTac(); }
+
   // ---------------- SO HAI BẢN ----------------
 
   function khoaNguoi(n) {
@@ -170,8 +230,8 @@
     return Math.round(ds.reduce(function (t, n) { return t + (Number(n.luong && n.luong.thuc_linh) || 0); }, 0));
   }
 
-  /** Người sẽ không có phiếu: máy soát thấy, cộng người đang có phiếu ở bản cũ mà file mới không còn. */
-  function nguoiMatPhieu(dt, kq, cu) {
+  /** Người sẽ không có phiếu: máy soát thấy, cộng người đang có phiếu ở bản cũ mà file mới không còn. `soat` = kết quả SoatFile đã chạy (lượt nhiều file). */
+  function nguoiMatPhieu(dt, kq, cu, soat) {
     var ds = [], da = {};
     function them(ten) {
       ten = chu(ten).trim();
@@ -181,7 +241,7 @@
       ds.push(ten);
     }
     var ms = goc.ManSoat;
-    var r = ms && ms._state && ms._state.kq === kq ? ms.ketQua() : null;    // chỉ tin kết quả soát của đúng file này
+    var r = soat || (ms && ms._state && ms._state.kq === kq ? ms.ketQua() : null);    // chỉ tin kết quả soát của đúng file này
     ((r && r.nenXem) || []).forEach(function (m) {
       var mat = m.ma === 'chi_co_bang_luong' || m.ma === 'chi_co_cham_cong' || (m.ma === 'thang_truoc_khong_co' && !dt.laKyNgan);
       if (!mat) return;
@@ -268,7 +328,7 @@
       tieu: 'File này trông như lương tuần',
       noi: nghi,
       ds: [{ ma: 'tuan', chu: '📅 Lưu làm lương tuần' }, { ma: 'thang', chu: 'Vẫn lưu làm tháng' }],
-      thoi: 'Thôi, chưa gửi'
+      thoi: 'Thôi'
     }).then(function (ma) {
       if (dot !== state.dot) return;
       if (ma === 'tuan') { goc.chuyenKyNgan(); return; }
@@ -373,10 +433,12 @@
   function dongDau(info, luc) { return info.ten + ', ' + info.nhan + ' · ' + gioCua(luc) + ' · ' + tenToi(); }
 
   function bienLaiThanhCong(dt, kq, r, chup) {
-    var info = thongTin(dt), dot = state.dot;
+    var info = thongTin(dt), dot = state.dot, khoa = khoaLan(info.ma_ct, info.ky), lan = lanMoi(khoa);
+    veHoanTac();
     function hien(tienSau) {
       if (dot !== state.dot) return;
       var duoc = duocHoanTac(r, chup, tienSau);
+      if (duoc && state.lan[khoa] === lan) giuHoanTac(info, r, chup, tienSau);
       var dong1 = [dongDau(info, r.nhap_luc)];
       if (chup && chup.old) {
         var s = soSanh(chup.old.nguoi, kq.nguoi), c = cauDoi(s);
@@ -445,7 +507,7 @@
         if (dot !== state.dot) return;
         if (!nay) { thoi(); C().bao('Chưa hoàn tác: không kiểm được tiền. Kiểm mạng rồi bấm ↩ Hoàn tác lại.'); return; }
         if (!tienKhop(tienSau, nay)) {
-          thoi(); chup.daHoanTac = true; dong(bl);
+          thoi(); chup.daHoanTac = true; dong(bl); veHoanTac();
           chuaHoanTac(info, 'Tiền của kỳ này đã có người chuyển hoặc đã đổi. Muốn sửa thì gửi lại file đúng.');
           return;
         }
@@ -469,11 +531,13 @@
       state.dangHoanTac = false;
       if (kq && kq.ok) {
         chup.daHoanTac = true;
+        state.daHoan[khoaLan(info.ma_ct, info.ky) + '|' + r.phien_ban] = true;
+        veHoanTac();
         kiemTraVe(info, chup).then(function (khop) { if (dot === state.dot) baoDaHoanTac(info, chup, kq, khop); });
         return;
       }
-      if (kq && kq.ma === 'TAM') { chup.daHoanTac = true; mangDut(info, Number(r.phien_ban), 'hoan_tac'); return; }
-      if (kq && kq.ma === 'DA_DOI') { chup.daHoanTac = true; chuaHoanTac(info, 'Người khác vừa gửi bản mới hơn. Chưa hoàn tác.'); return; }
+      if (kq && kq.ma === 'TAM') { chup.daHoanTac = true; veHoanTac(); mangDut(info, Number(r.phien_ban), 'hoan_tac'); return; }
+      if (kq && kq.ma === 'DA_DOI') { chup.daHoanTac = true; veHoanTac(); chuaHoanTac(info, 'Người khác vừa gửi bản mới hơn. Chưa hoàn tác.'); return; }
       chuaHoanTac(info, chu(kq && kq.loi) || 'Chưa nhận được trả lời. Đợi một chút rồi mở lại trang.');
     });
   }
@@ -520,6 +584,7 @@
     });
   }
   function bienLaiLoiMang(dt, chup) {
+    boHoanTac(dt);
     mangDut(thongTin(dt), chup ? chup.pbTruoc : Number(dt.phien_ban_ky) || 0, 'gui');
   }
 
@@ -563,6 +628,11 @@
     state.bienLai = null;
     state.dangGui = false;
     state.dangHoanTac = false;
+    state.hoanTac = {};
+    state.lan = {};
+    state.daHoan = {};
+    var o = goc.document && goc.document.getElementById('vtHoanTac');
+    if (o) o.innerHTML = '';
   }
 
   goc.GuiLuong = {
@@ -572,6 +642,19 @@
     xongGui: xongGui,
     chupTruocGui: chupTruocGui,
     duocHoanTac: duocHoanTac,
+    htmlHoanTac: htmlHoanTac,
+    veHoanTac: veHoanTac,
+    hoanTacLai: hoanTacLai,
+    daHoan: daHoan,
+    ghiHoanTac: ghiHoanTac,
+    boHoanTac: boHoanTac,
+    docBanCu: docBanCu,
+    nguoiMatPhieu: nguoiMatPhieu,
+    cauMat: cauMat,
+    cauDoi: cauDoi,
+    soSanh: soSanh,
+    tongThucLinh: tongThucLinh,
+    doanHoanTac: doanHoanTac,
     bienLaiThanhCong: bienLaiThanhCong,
     bienLaiLoiMang: bienLaiLoiMang,
     xoa: xoa,

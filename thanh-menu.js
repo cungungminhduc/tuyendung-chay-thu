@@ -330,6 +330,9 @@ function vpGanThanh_() {
     '<nav class="vp-menu" id="vp_menu" aria-label="Các phòng"></nav>' +
     '<a class="vp-chuong" id="vp_chuong" href="trungtam.html" hidden aria-label="Thông báo"><span aria-hidden="true">🔔</span></a>' +
     '<a class="vp-tk" id="vp_tk" href="trangchu.html#dang-nhap">🔐 Đăng nhập</a></div></header>');
+  // Đã có 👤 (mục Tài khoản có Đăng xuất) → ẩn nút Đăng xuất riêng của trang. Nút vẫn nằm trong trang: thiếu tệp này thì dùng như cũ.
+  var nutThoat = vpEl_('nut_thoat');
+  if (nutThoat && nutThoat.style) nutThoat.style.display = 'none';
   // vp-trong-viec: điện thoại hiện "◀ Trang chủ" thay logo · vp-trang-cu: thanh không dính đỉnh · vp-co-thanh: ẩn nút về trang chủ cũ
   ['vp-co-thanh', 'vp-trong-viec', 'vp-trang-cu'].forEach(function (c) { document.body.classList.add(c); });
   return true;

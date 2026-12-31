@@ -537,7 +537,7 @@
       var n = theoCCCD[c];
       if (!n.luong && !daThay[c]) {
         bao(tBL, '', 'Người ở dòng ' + n.dong + ' trang chấm công (' + n.ten_hien + ') không có trong bảng lương — vẫn nhận file, nhưng người này không có phiếu. ' +
-            'Bảng lương có thể thiếu dòng công thức: kéo thêm dòng rồi tải lại nếu cần.');
+            'Bảng lương có thể thiếu dòng công thức: kéo thêm dòng rồi gửi lại file nếu cần.');
       }
     });
 

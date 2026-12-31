@@ -280,8 +280,14 @@
     goc.Chung.trangThai(k, 'trong');
     if (k.removeAttribute) k.removeAttribute('aria-live');
   }
+  /** ↩ Hoàn tác lần gửi vừa rồi của đúng công ty, đúng tháng đang xem (gui-luong.js quyết có còn hay không). */
+  function veHoanTac() {
+    var o = el('xlHoanTac');
+    if (o) o.innerHTML = goc.GuiLuong && S.ma ? goc.GuiLuong.htmlHoanTac(S.ma, S.ky) : '';
+  }
   function xoaManHinh() {
     thoiCho();
+    veHoanTac();
     ['xlDau', 'xlTom', 'xlTab', 'xlDs', 'xlGhi'].forEach(function (id) { el(id).innerHTML = ''; });
     el('xlTimO').classList.add('an');
   }
@@ -321,6 +327,7 @@
   function ve() {
     var x = S.xong;
     if (!x) return;
+    veHoanTac();
     var m = x.m = tinh(x.cur, x.prev, x.ph), k = oKyCua(S.ma, S.ky);
     var nut = '';
     if (goc.LichSuGui) nut += '<button type="button" class="c-nut phu" onclick="XemLai.lichSu()">Lịch sử gửi</button>';
@@ -646,7 +653,7 @@
   goc.XemLai = {
     mo: mo, moTu: moTu, moMacDinh: moMacDinh, doiCT: doiCT, xemChon: xemChon, veViecThang: veViecThang,
     chonTab: chonTab, timTen: timTen, moNguoi: moNguoi, moSua: moSua, goO: goO, guiSua: guiSua, chuaGui: chuaGui,
-    daGui: daGui, sauGui: sauGui, lamMoi: lamMoi, luoiMoi: luoiMoi, lichSu: lichSu, bangDu: bangDu, xoa: xoa,
+    daGui: daGui, sauGui: sauGui, lamMoi: lamMoi, luoiMoi: luoiMoi, lichSu: lichSu, bangDu: bangDu, xoa: xoa, veHoanTac: veHoanTac,
     _state: function () { return S; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

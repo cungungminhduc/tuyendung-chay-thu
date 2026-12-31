@@ -461,7 +461,7 @@
 
     var h = '';
     h += '<div class="ms-dau">' +
-      '<button type="button" class="c-nut chu ms-quaylai" onclick="ManSoat.quayLai()">◀ Việc tháng</button>' +
+      '<button type="button" class="c-nut chu ms-quaylai" onclick="ManSoat.quayLai()">' + (goc.nhieu && goc.nhieu.mo != null ? '◀ Gửi nhiều file' : '◀ Việc tháng') + '</button>' +
       '<h2 class="ms-tieu">' + esc(tenCty + (nhanKy ? ' · ' + nhanKy : '')) + '</h2>' +
       '<span class="ms-buoc">Bước 2 trên 3: Soát</span></div>';
 

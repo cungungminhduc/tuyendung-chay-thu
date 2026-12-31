@@ -52,6 +52,7 @@ a{color:var(--chinh)}
 .dong b{color:var(--phu);font-weight:600}
 .noi{border-top:1px dashed var(--vien);margin-top:10px;padding-top:8px}
 .nut-hang{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nut-hang.hang-gui{margin-top:24px}
 button.nut,a.nut{min-height:48px;padding:8px 14px;font-size:16px;font-weight:600;border-radius:10px;border:1px solid var(--chinh);
   background:var(--chinh);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 button.nut.phu2,a.nut.phu2{background:#fff;color:var(--chinh);border-color:var(--vien)}
@@ -361,7 +362,7 @@ function nhanTin(t) {
 function rieng(t) { return t.zalo === 'khong_gui_nhom'; }
 
 /* ---------- hai màn của người có quyền đăng (giữ như đợt 1): ✍️ Đăng tin · 👀 Theo dõi ---------- */
-function nutLui() { return '<div class="nut-hang"><button class="nut phu2" data-lam="man" data-ma="hop">◀ Về hộp thông báo</button></div>'; }
+function nutLui() { return '<div class="nut-hang"><button class="nut phu2" data-lam="man" data-ma="hop">◀ Tin của tôi</button></div>'; }
 function moMan(ma) {
   st.man = ma;
   if (ma === 'dang' && (!st.dm || !st.dm.ok)) {
@@ -406,7 +407,7 @@ var TRUONG = [['tieu_de', 'Tiêu đề'], ['viec_gi', 'Việc gì'], ['ai_lien_q
 
 function veDang() {
   var q = st.mo.tk.quyen, oc = st.dm.o_cam, d = st.dg = st.dg || dgMoi();
-  var h = '<div class="chi">👉 Dán tin Zalo vào ô, bấm 🤖 Nhờ trợ lý đọc, soát bản 4 dòng rồi bấm ✅ Đăng.</div>';
+  var h = '<div class="chi">👉 Dán tin Zalo vào ô, bấm 🤖 Nhờ trợ lý đọc, soát bản 4 dòng rồi bấm "Xem lại rồi gửi".</div>';
   var tuViet = !!st.dm.tu_viet;
   if (!oc.tro_ly) h += '<div class="bao cam">⚠️ Trợ lý chưa nối (chưa có khoá). 👉 Bấm <b>✍️ Tự viết 4 dòng</b> ở dưới để đăng.</div>';
   if (!oc.zalo) h += '<div class="bao cam">⚠️ Zalo chưa nối — tin vẫn đăng lên trang, chỉ chưa báo vào nhóm.</div>';
@@ -461,7 +462,7 @@ function veXacNhan(d, q) {
                                    : '<div class="bao xanh">✅ Máy đã kiểm: mọi con số trong bản 4 dòng đều có trong tin gốc.</div>';
   if (d.buoc !== 'dinh_chinh') {
     var nh = st.dm.ds_nhom || [], ph = st.dm.ds_phong || [], ng = st.dm.ds_nguoi || [], kieu = st.dm.kieu_nhan || ['tat_ca', 'nhom', 'truong_nhom'];
-    var chuaDoc = '<span class="phu">Chưa đọc được danh sách' + (st.dm.loi_danh_ba ? ' (' + e(st.dm.loi_danh_ba) + ')' : '') + '. Bấm ◀ Về hộp thông báo rồi mở lại.</span>';
+    var chuaDoc = '<span class="phu">Chưa đọc được danh sách' + (st.dm.loi_danh_ba ? ' (' + e(st.dm.loi_danh_ba) + ')' : '') + '. Bấm ◀ Tin của tôi rồi mở lại.</span>';
     var nutChon = function (lam, ma, chu, co) { return '<button data-lam="' + lam + '" data-ma="' + e(ma) + '" class="' + (co ? 'dang' : '') + '">' + (co ? '✓ ' : '') + e(chu) + '</button>'; };
     h += '<label class="o">Gửi cho ai</label><div class="chon-hang">' + kieu.map(function (k) {
       return '<button data-lam="dg_nn" data-ma="' + k + '" class="' + (d.nn.kieu === k ? 'dang' : '') + '">' + KIEU_NN[k] + '</button>'; }).join('') + '</div>';
@@ -497,7 +498,7 @@ function veXacNhan(d, q) {
     h += '<label class="o" for="dgLyDo">Lý do đính chính (bắt buộc)</label><input type="text" id="dgLyDo" value="' + e(d.ly_do) + '" placeholder="Vd: Dời giờ họp">';
   }
   if (d.loi) h += hopLoi(d.loi);
-  h += '<div class="nut-hang"><button class="nut" data-lam="dg_dang" ' + (!tuViet && d.so_la.length && !q.sua_tin ? 'disabled' : '') + '>✅ Đúng, đăng</button>'
+  h += '<div class="nut-hang"><button class="nut" data-lam="dg_dang" ' + (!tuViet && d.so_la.length && !q.sua_tin ? 'disabled' : '') + '>Xem lại rồi gửi</button>'
     + (d.ma_luot ? '<button class="nut phu2" data-lam="dg_doc_lai">🔁 Đọc sai, đọc lại</button>' : '')
     + '<button class="nut phu2" data-lam="dg_moi">Thôi</button></div>';
   return h;
@@ -512,11 +513,15 @@ function veTheoDoi(q) {
       + (rieng(t) ? '<div class="phu">Tin gửi riêng — không báo vào nhóm Zalo chung.</div>' : t.zalo && t.zalo !== 'da_gui' ? '<div class="bao cam">⚠️ Zalo chưa báo được.</div>' : '')
       + (cd ? (cd.length ? cd.map(function (g) { return '<div class="dong"><b>Nhóm ' + e(g.nhom) + ':</b> ' + e(g.ten.join(', ')) + '</div>'; }).join('') : '<div class="phu">Mọi người đã đọc.</div>') : '')
       + '<div class="nut-hang"><button class="nut phu2" data-lam="ai_chua" data-ma="' + e(t.ma_tin) + '">👀 Ai chưa đọc</button>'
-      + (t.so_da_hieu < t.so_nhan && !rieng(t) ? '<button class="nut phu2" data-lam="nhac_tin" data-ma="' + e(t.ma_tin) + '">🔔 Nhắc vào nhóm</button>' : '')
-      + (t.zalo && t.zalo !== 'da_gui' && !rieng(t) ? '<button class="nut phu2" data-lam="gui_lai" data-ma="' + e(t.ma_tin) + '">📤 Gửi lại Zalo</button>' : '')
       + (q.sua_tin ? '<button class="nut phu2" data-lam="dinh_chinh" data-ma="' + e(t.ma_tin) + '">✏️ Đính chính</button><button class="nut nguy" data-lam="thu_hoi" data-ma="' + e(t.ma_tin) + '">🗑️ Thu hồi</button>' : '')
-      + '</div></div>';
+      + '</div>' + hangGuiNhom(t) + '</div>';
   }).join('');
+}
+/** Nút gửi ra nhóm đứng hàng riêng, cách xa "👀 Ai chưa đọc" để khỏi bấm nhầm. */
+function hangGuiNhom(t) {
+  var h = (t.so_da_hieu < t.so_nhan && !rieng(t) ? '<button class="nut phu2" data-lam="nhac_tin" data-ma="' + e(t.ma_tin) + '">🔔 Nhắc vào nhóm</button>' : '')
+    + (t.zalo && t.zalo !== 'da_gui' && !rieng(t) ? '<button class="nut phu2" data-lam="gui_lai" data-ma="' + e(t.ma_tin) + '">📤 Gửi lại Zalo</button>' : '');
+  return h ? '<div class="nut-hang hang-gui">' + h + '</div>' : '';
 }
 function taiTheoDoi() { goi('tt_theo_doi').then(function (kq) { st.theo = kq; if (st.man === 'theo') ve(); }); }
 
@@ -687,10 +692,17 @@ document.addEventListener('click', function (ev) {
         canh: ai.zalo ? 'Máy báo thêm một dòng vào nhóm Zalo.' : '', lam: ai.so ? '📤 Gửi cho ' + ai.so + ' người' : '📤 Gửi tin', thoi: 'Thôi' })
         .then(function (co) { st.dang_hoi = false; if (co) gui(); });
     },
-    gui_lai: function () { cho(n, 'Đang gửi…'); goi('tt_gui_lai', { ma_tin: ma }).then(function (kq) {
-      baoNhanh(kq.ok ? '📤 Đã báo vào nhóm Zalo' : '⚠️ ' + kq.loi); if (kq.ok && st.dg && st.dg.ket) st.dg.ket.zalo = { ok: true }; if (st.man === 'theo') taiTheoDoi(); ve(); }); },
+    gui_lai: function () {
+      hoiGuiNhom('Gửi lại tin này vào nhóm Zalo?', function () { cho(n, 'Đang gửi…'); goi('tt_gui_lai', { ma_tin: ma }).then(function (kq) {
+        baoNhanh(kq.ok ? '📤 Đã báo vào nhóm Zalo' : '⚠️ ' + kq.loi); if (kq.ok && st.dg && st.dg.ket) st.dg.ket.zalo = { ok: true }; if (st.man === 'theo') taiTheoDoi(); ve(); }); });
+    },
     ai_chua: function () { cho(n, 'Đang xem…'); goi('tt_theo_doi', { ma_tin: ma }).then(function (kq) { if (!kq.ok) { baoNhanh('⚠️ ' + kq.loi); ve(); return; } st.chuaDoc[ma] = kq.chua_doc; ve(); }); },
-    nhac_tin: function () { cho(n, 'Đang gửi…'); goi('tt_nhac', { ma_tin: ma }).then(function (kq) { baoNhanh(kq.ok ? '🔔 Đã nhắc vào nhóm: còn ' + kq.so_chua_doc + ' người chưa đọc' : '⚠️ ' + kq.loi); ve(); }); },
+    nhac_tin: function () {
+      var t = ((st.theo && st.theo.tin) || []).filter(function (x) { return x.ma_tin === ma; })[0], con = t ? t.so_nhan - t.so_da_hieu : 0;
+      hoiGuiNhom('Nhắc ' + (con > 0 ? con + ' ' : '') + 'người chưa đọc vào nhóm Zalo?', function () {
+        cho(n, 'Đang gửi…'); goi('tt_nhac', { ma_tin: ma }).then(function (kq) { baoNhanh(kq.ok ? '🔔 Đã nhắc vào nhóm: còn ' + kq.so_chua_doc + ' người chưa đọc' : '⚠️ ' + kq.loi); ve(); });
+      });
+    },
     dinh_chinh: function () {
       var t = st.theo.tin.filter(function (x) { return x.ma_tin === ma; })[0]; if (!t) return;
       st.dg = dgMoi('dinh_chinh'); st.dg.dinh_chinh = t; st.dg.ban = {}; Object.keys(banTrong()).forEach(function (k) { st.dg.ban[k] = t[k] || ''; }); nhanBan(st.dg.ban);
@@ -707,6 +719,14 @@ document.addEventListener('input', function (ev) {
   if (ev.target.id === 'hmTim') { st.tim = ev.target.value; var vt = ev.target.selectionStart; ve(); var o = $('hmTim'); if (o) { o.focus(); o.setSelectionRange(vt, vt); } return; }
   if (ev.target.id) dongBo(ev.target);
 });
+/** Gửi ra nhóm Zalo không rút lại được → hỏi trước. Đang mở hộp hỏi thì bấm thêm không mở hộp nữa. */
+function hoiGuiNhom(tieu, gui) {
+  if (!window.Chung) { if (window.confirm(tieu + ' Gửi rồi không rút lại được.')) gui(); return; }
+  if (st.dang_hoi) return;
+  st.dang_hoi = true;
+  window.Chung.hoi({ tieu: tieu, noi: 'Gửi rồi không rút lại được.', lam: '📤 Gửi 1 tin vào nhóm', thoi: 'Thôi' })
+    .then(function (co) { st.dang_hoi = false; if (co) gui(); });
+}
 /** Khoá nút vừa bấm + đổi chữ, để người dùng biết đang chạy và không bấm hai lần. */
 function cho(n, chu) { n.disabled = true; n.textContent = chu; }
 

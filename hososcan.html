@@ -112,7 +112,7 @@
   <div class="khong-ho-tro">Trình duyệt này không ghi được vào thư mục trên máy.<br>
     👉 Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b> trên <b>máy tính</b> (máy có thư mục máy scan gửi về).
     Điện thoại và trình duyệt trong Zalo không dùng được trang này.</div>
-  <a class="ve-chu" href="trangchu.html"><span aria-hidden="true">←</span>Về Trang chủ</a>
+  <a class="ve-chu" href="trangchu.html"><span aria-hidden="true">◀</span> Trang chủ</a>
 </div>
 
 <!-- ĐĂNG NHẬP -->
@@ -135,15 +135,19 @@
 <div id="man_chinh" class="an">
   <a class="ve-chu" href="trangchu.html">◀ Trang chủ</a>
   <div class="dinh"><h1>🗂️ Hồ sơ scan căn cước</h1><div class="phu" id="ai">—</div></div>
-  <div class="goi-y" id="goi_y">👉 Scan xong thì bấm "Đọc bản scan mới". Máy tự đọc thẻ, đặt tên và xếp vào thư mục hồ sơ.</div>
+  <div class="goi-y" id="goi_y">👉 Scan xong thì bấm "Đọc bản scan mới".</div>
 
   <div class="ke">📥 Đọc bản scan</div>
   <div class="khoi">
     <button type="button" class="c-nut" id="nut_doc">Đọc bản scan mới</button>
-    <div class="cho" id="doc_ghi">Đọc mọi bản PDF mới trong thư mục máy scan và hộp thư máy scan — mỗi bản khoảng 1–5 giây; lấy
-      thư mỗi lượt 5 bản, có khi 10–30 giây. Lần đầu mở trang phải tải bộ đọc mã QR (vài giây). Bản gốc trong thư mục được chuyển
-      vào thư mục con <b>_da-xep</b>, thư không bị xoá.<br>🖨️ Bản lưu là <b>1 tờ A4</b>: mặt trước ở trên, mặt sau ở dưới, đúng cỡ
-      thật. Khi in chọn <b>"Kích thước thực tế"</b> (Actual size).</div>
+    <div class="cho" id="doc_ghi">Chờ một chút: mỗi bản khoảng 1–5 giây.</div>
+    <details class="c-cach-lam"><summary>Cách làm?</summary>
+      <p>Máy tự đọc thẻ, đặt tên và xếp vào thư mục hồ sơ.</p>
+      <p>Đọc mọi bản PDF mới trong thư mục máy scan và hộp thư máy scan; lấy thư mỗi lượt 5 bản, có khi 10–30 giây.
+      Lần đầu mở trang phải tải bộ đọc mã QR (vài giây). Bản gốc trong thư mục được chuyển vào thư mục con <b>_da-xep</b>,
+      thư không bị xoá.</p>
+      <p>🖨️ Bản lưu là <b>1 tờ A4</b>: mặt trước ở trên, mặt sau ở dưới, đúng cỡ thật. Khi in chọn
+      <b>"Kích thước thực tế"</b> (Actual size).</p></details>
     <div class="tien-do an" id="tien_do"></div>
     <div class="loi an" id="doc_loi"></div>
     <div id="ket_qua" class="an"><div class="tom" id="tom"></div><div id="ds_kq"></div></div>
@@ -163,11 +167,13 @@
     <div class="tm">
       <div class="noi">📧 <b>Hộp thư máy scan</b> — khi máy scan gửi qua email<br><span id="hop_thu" class="chua">Đang kiểm tra…</span></div>
     </div>
+    <details class="c-cach-lam"><summary>Cách làm?</summary>
     <ol class="huong-dan">
       <li>Bấm <b>Chọn</b> → hộp chọn thư mục của Windows hiện ra.</li>
       <li>Dán đường dẫn thư mục vào <b>ô địa chỉ trên cùng</b> của hộp đó → Enter → bấm <b>Chọn thư mục</b>.</li>
       <li>Chrome hỏi quyền → bấm <b>Cho phép</b> (hoặc <b>Lưu thay đổi</b>).</li>
     </ol>
+    <p>Chưa có thư mục máy scan thì nhờ quản trị nối hộp thư máy scan.</p></details>
     <div class="loi an" id="tm_loi"></div>
   </div>
 </div>
@@ -342,9 +348,9 @@ function veCaiDat() {
   var du = TM.hoso && (TM.scan || mailSan());
   $('nut_doc').disabled = !du;
   $('goi_y').textContent = du
-    ? '👉 Scan xong thì bấm "Đọc bản scan mới". Máy tự đọc thẻ, đặt tên và xếp vào thư mục hồ sơ.'
-    : (TM.hoso ? '👉 Chọn "Thư mục máy scan gửi về" ở phần "Cài đặt" bên dưới (hoặc nhờ quản trị nối hộp thư máy scan).'
-               : '👉 Lần đầu trên máy này: chọn "Thư mục lưu hồ sơ" ở phần "Cài đặt" bên dưới, rồi bấm "Đọc bản scan mới".');
+    ? '👉 Scan xong thì bấm "Đọc bản scan mới".'
+    : (TM.hoso ? '👉 Chọn "Thư mục máy scan gửi về" ở phần Cài đặt.'
+               : '👉 Lần đầu: chọn "Thư mục lưu hồ sơ" ở bên dưới.');
 }
 
 async function chonThuMuc(loai) {

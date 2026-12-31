@@ -532,7 +532,7 @@
 
 <!-- ===== DANH SÁCH ĐƠN VỊ ===== -->
 <div id="man_ds" class="an">
-  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
+  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">◀</span>Trang chủ</a>
   <div class="man-dau">
     <h1 class="c-ten-man">Báo quân số</h1>
     <button type="button" class="c-nut phu" id="tab_th">Tổng hợp</button>
@@ -620,7 +620,7 @@
     <button type="button" class="c-nut chu" id="kq_ve_ds">◀ Danh sách ca</button>
   </div>
   <div class="dinh man-dinh">
-    <b id="kq_tieu">Đã chốt</b>
+    <b id="kq_tieu">✅ Đã lưu số</b>
     <div class="phu" id="kq_phu">—</div>
   </div>
   <div id="kq_noi"></div>
@@ -1153,7 +1153,7 @@ function veDanhSach() {
   dsDonVi.forEach(function (d) {
     if (d.ma_ct !== ctCu) { h += dongCongTy(d); ctCu = d.ma_ct; }
     var tt = d.hien_hanh
-      ? '<span class="nhan-tt xanh">' + (d.hien_hanh.phien_ban > 1 ? 'Tin sửa' : 'Đã chốt') + '</span>' +
+      ? '<span class="nhan-tt xanh">' + (d.hien_hanh.phien_ban > 1 ? 'Tin sửa' : 'Đã lưu số') + '</span>' +
         'Đi làm trên tổng số ' + soSL(d.hien_hanh.cuoi) + ' · ' + thoat(d.hien_hanh.nguoi_bao) + ' ' + thoat((d.hien_hanh.thoi_gian || '').slice(11, 16))
       : '<span class="nhan-tt xam">Chưa báo</span>';
     if (d.can_ra_nen) tt += ' <span class="nhan-tt vang">Nên xem lại số đầu ngày</span>';
@@ -2985,7 +2985,7 @@ function baoChuaRo(cau) {
   luot.chuaRo = true;
   $('nut_gui').disabled = false;
   $('nut_gui').textContent = 'Hỏi lại';
-  $('dy_tt').textContent = '⚠ Chưa biết đã tới chưa — CHƯA RÕ đã chốt hay chưa: ' + cau + ' Bấm "Hỏi lại" — máy chủ nhận ra lượt cũ nếu đã chốt. ' +
+  $('dy_tt').textContent = '⚠ Chưa biết đã tới chưa — CHƯA RÕ đã lưu số hay chưa: ' + cau + ' Bấm "Hỏi lại" — nếu đã lưu thì không lưu lần hai. ' +
     'Đừng quay lại sửa trước khi bấm.';
 }
 
@@ -3002,9 +3002,9 @@ function veKetQua(r) {
     dsDonVi.forEach(function (d) { if (d.khoa === x.khoa) d.__daBao = true; });
   });
   luot = null; duyet = null; chon = {};
-  $('kq_tieu').textContent = 'Đã chốt';
+  $('kq_tieu').textContent = '✅ Đã lưu số';
   $('kq_phu').textContent = 'Ngày ' + ngayVN(ngay) + ' · ' + r.don_vi.length + ' ca' +
-    (r.lap_lai ? ' · máy chủ đã nhận lượt này từ trước, không chốt lần hai' : '');
+    (r.lap_lai ? ' · lượt này đã lưu từ trước, không lưu lần hai' : '');
   veTin();
   hien('man_kq');
 }
@@ -3017,7 +3017,7 @@ function veTin() {
                  khong_ro: '<span class="c-dau canh">⚠ Chưa biết đã tới chưa</span>',
                  chua_xep: '<span class="c-dau loi">❌ Chưa gửi được</span>' }[tt] || thoat(tt);
     if (tt === 'da_gui') dem.da_gui++; else if (tt === 'loi' || tt === 'chua_xep') dem.loi++; else if (tt === 'khong_ro') dem.khong_ro++; else dem.cho++;
-    var nhanChot = '<span class="c-dau khoa">🔒 ' + (d.phien_ban > 1 ? 'Đã sửa lần ' + (d.phien_ban - 1) : 'Đã chốt') + '</span>';
+    var nhanChot = '<span class="c-dau xong">✅ ' + (d.phien_ban > 1 ? 'Đã sửa lần ' + (d.phien_ban - 1) : 'Đã lưu số') + '</span>';
     var tieuKq = thoat(tenDuyet(d));
     if (r.don_vi.length > 1) tieuKq = 'Ca ' + (i + 1) + ' trên ' + r.don_vi.length + ' · ' + tieuKq;
     h += '<div class="kq"><div class="dong"><b>' + tieuKq + '</b>' + nhanChot + nhan + '</div>' +

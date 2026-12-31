@@ -372,7 +372,7 @@
 
 <!-- ===== DANH SÁCH ===== -->
 <div id="man_ds" class="an">
-  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">🏠</span>Về Trang chủ</a>
+  <a class="ve-chu" href="trangchu.html"><span class="ve-chu-ic" aria-hidden="true">◀</span>Trang chủ</a>
   <div class="dinh">
     <b>DANH SÁCH GỌI</b>
     <div class="phu" id="tom">—</div>
@@ -2267,6 +2267,8 @@ function moThem() {
     { ma: 'cai', chu: 'Thêm vào màn hình chính', phu: 'Mở nhanh, khỏi đăng nhập lại' },
     { ma: 'thoat', chu: 'Đăng xuất', phu: 'Xoá danh sách lưu trong máy này' }
   ];
+  // Thanh trên có 👤 thì đăng xuất ở mục Tài khoản, ở đây khỏi bày.
+  if (typeof document !== 'undefined' && document.getElementById('vp_tk')) ds.pop();
   if (typeof Chung !== 'undefined' && Chung && typeof Chung.hoiChon === 'function') {
     Chung.hoiChon({ tieu: 'Thêm…', ds: ds, thoi: 'Thôi' }).then(function (chon) {
       if (chon === 'xuat' && $('nut_xuat')) $('nut_xuat').click();
@@ -2705,13 +2707,15 @@ function thanXemLai() {
   });
   h += '</div>';
   var tinLe = demTin(ds, false), tinGop = demTin(ds, true);
-  h += '<fieldset class="xl-kieu">' +
+  // Hai cách ra cùng số tin thì không có gì để chọn: chỉ ghi số, vẫn gửi theo cách đang nhớ trong máy.
+  if (tinLe === tinGop) h += '<p class="xl-so-tin">Sẽ gửi tối đa <b>' + tinLe + '</b> tin</p>';
+  else h += '<fieldset class="xl-kieu">' +
     '<label class="xl-chon"><input type="radio" name="xl_kieu" value="le"' + (kieuDangChon !== 'gop' ? ' checked' : '') + '>' +
       '<span>Mỗi người một tin: tối đa <b>' + tinLe + '</b> tin</span></label>' +
     '<label class="xl-chon"><input type="radio" name="xl_kieu" value="gop"' + (kieuDangChon === 'gop' ? ' checked' : '') + '>' +
       '<span>Gộp theo nhà máy: tối đa <b>' + tinGop + '</b> tin</span></label>' +
-    '</fieldset>' +
-    '<p class="xl-nhac">Tin đã gửi thì không rút lại được.</p>';
+    '</fieldset>';
+  h += '<p class="xl-nhac">Tin đã gửi thì không rút lại được.</p>';
   return h;
 }
 function capNhatThanXemLai(tam) {

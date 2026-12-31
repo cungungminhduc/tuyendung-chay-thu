@@ -64,6 +64,8 @@
   .an { display: none !important; }
   small { font-size: 1rem; }   /* luật giao diện 20/11: chữ phụ cũng ≥ 16px */
   .bao { padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
+  .bao ul { padding-left: 20px; }
+  .gl-ht span { display: block; margin-bottom: 8px; }
   .bao.do { background: #fef2f2; border: 1px solid #fecaca; color: var(--do); }
   .bao.xanh { background: #f0fdf4; border: 1px solid #bbf7d0; color: var(--xanh); }
   .bao.cho { background: var(--vang); border: 1px solid #fde68a; }
@@ -114,10 +116,10 @@
   .ky .nhom-ky h4 { font-size: 1rem; margin-bottom: 4px; }
   .ky .nhom-ky ul { margin-bottom: 6px; }
   .ky .viec-ke { background: #eff6ff; border-radius: 8px; padding: 8px 10px; font-size: 1rem; margin-bottom: 4px; }
-  .hop-hoi textarea { width: 100%; min-height: 72px; padding: 10px 12px; font-size: 1rem; font-family: inherit;
+  .c-hop textarea { width: 100%; min-height: 72px; padding: 10px 12px; font-size: 1rem; font-family: inherit;
          border: 1.5px solid var(--vien); border-radius: 8px; }
-  .hop-hoi textarea.sai { border-color: var(--do); }
-  .hop-hoi .loi-o { margin-bottom: 8px; }
+  .c-hop textarea.sai { border-color: var(--do); }
+  .c-hop .loi-o { margin-bottom: 8px; }
   /* 2.4.0 vé 02 — ô số công tối thiểu trong hộp 📤 Gửi lên bảng công */
   .nhom-nguong { margin: 10px 0; padding: 10px 12px; border: 1.5px solid #e0c060; background: #fffbea; border-radius: 8px; }
   .nhom-nguong label { font-weight: 600; display: block; margin-bottom: 6px; }
@@ -193,9 +195,9 @@
   .bang-nm th, .bang-nm td { border-bottom: 1px solid #e2e8f0; padding: 6px 4px; text-align: right; }
   .bang-nm th:first-child, .bang-nm td:first-child { text-align: left; }
   .cuon-ngang { overflow-x: auto; }
-  .lop-phu { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-  .hop-hoi { background: #fff; border-radius: 12px; padding: 18px 16px; max-width: 460px; width: 100%; }
-  .hop-hoi p { margin-bottom: 10px; }
+  .lop-phu p { margin-bottom: 10px; }
+  .lop-phu .c-hop-nut { flex-wrap: wrap; }
+  .lop-phu .bang-chot { display: block; overflow-x: auto; }
   /* 1.4 — 💬 phản hồi công nhân */
   .loc-ph { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
   .loc-ph button { flex: 1 1 140px; }
@@ -346,6 +348,7 @@
   #luoi .vt-tin span { display: block; color: var(--c-phu); margin-bottom: 2px; }
   #luoi .vt-lam:empty { display: none; }
   #luoi .vt-lam .c-nut { width: 100%; }
+  #luoi .vt-lam .c-nut + .c-nut { margin-top: 8px; }
   #luoi .vt-hang .dau-ct { width: 100%; border: 1px solid var(--c-vien); border-radius: 10px; justify-content: center; align-items: center; font-weight: 600; padding: 10px 14px; color: var(--c-chinh); }
   #luoi .ct.mo .dau-ct { background: var(--c-chinh-nhat); }
   #luoi .vt-tuan { border-top: 1px solid var(--c-vien); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
@@ -390,7 +393,7 @@
 <div class="khung">
   <header>
     <h1>📒 Công–lương nội bộ</h1>
-    <a class="nut" href="trangchu.html">🏠 Về Trang chủ</a>
+    <a class="nut" href="trangchu.html">◀ Trang chủ</a>
     <div id="thanhTK" class="an"><span class="ai" id="ai"></span> <button id="nutThoat">🚪 Đăng xuất</button></div>
   </header>
   <nav id="clThanhMuc" class="c-thanh-muc an" aria-label="Thanh mục"></nav>
@@ -517,6 +520,7 @@
       <details class="c-cach-lam cl-cach"><summary>Cách làm?</summary><div class="chi">👉 Chọn công ty và tháng, bấm <b>Hiện mã QR để chuyển</b> từng người. Máy để riêng khoản này cho anh/chị rồi mới hiện QR — chuyển trên app ngân hàng xong thì bấm <b>✅ Đã chuyển</b>.</div></details>
       <label for="ckChon">Công ty và tháng</label>
       <select id="ckChon"></select>
+      <div id="ckTom" class="ai"></div>
       <div id="ckBao"></div>
       <button id="nutDC" type="button">💸 So với lương tháng</button>
     </div>
@@ -547,11 +551,12 @@
 
   <!-- LƯỚI CÔNG TY × THÁNG -->
   <section id="mLuoi" class="an">
-    <details class="c-cach-lam cl-cach"><summary>Cách làm?</summary><div class="chi" id="chiLuoi">👉 Bấm vào <b>tên công ty</b> để mở, chọn đúng tháng, bấm <b>📤 Tải file tháng</b> (hoặc <b>🧮 Tính lương</b>) ngay trong ô tháng đó. Máy tự nhận file có
+    <details class="c-cach-lam cl-cach"><summary>Cách làm?</summary><div class="chi" id="chiLuoi">👉 Bấm vào <b>tên công ty</b> để mở, chọn đúng tháng, bấm <b>📤 Gửi file tháng</b> (hoặc <b>🧮 Tính lương</b>) ngay trong ô tháng đó. Máy tự nhận file có
       bảng công, bảng lương hay cả hai. Kiểm xong bấm <b>📤 Gửi lên</b> — công nhân xem được ngay.</div></details>
     <div id="vtDau"></div>
     <div id="xemTre"></div>
     <div id="luoiBao"></div>
+    <div id="vtHoanTac"></div>
     <div id="xemBao"></div>
     <button id="nutNhieu" class="chinh rong an" style="margin-bottom:12px">📤 Gửi nhiều file lương một lượt</button>
     <div class="c-tab-so" id="vtTab" role="group" aria-label="Lọc công ty"></div>
@@ -564,6 +569,7 @@
   <!-- phiếu L3: Xem lại một công ty, một tháng -->
 <section id="mXL" class="an">
   <div id="xlDau"></div>
+  <div id="xlHoanTac"></div>
   <div id="xlBao"></div>
   <div id="xlTom"></div>
   <div class="c-tab-so" id="xlTab" role="group" aria-label="Lọc người"></div>
@@ -597,7 +603,7 @@
       <div id="qtBao" style="margin-top:12px"></div>
     </div>
     <div class="thanh-duoi">
-      <button id="nutQTVe">↩ Quay lại danh sách</button>
+      <button id="nutQTVe">◀ Việc tháng</button>
       <button id="nutLuuQT" class="chinh">💾 Lưu cách tính</button>
     </div>
   </section>
@@ -606,8 +612,8 @@
   <section id="mNhieu" class="an">
     <div class="the">
       <h2 style="font-size:1.1rem">📤 Gửi nhiều file lương một lượt</h2>
-      <div class="chi" style="margin-top:10px">👉 Chọn cùng lúc nhiều file lương của các nhà máy. Máy tự nhận file của nhà máy nào, tháng nào, tuần nào, rồi kiểm giúp.
-        Chưa gửi gì cho tới khi anh/chị bấm <b>📤 Gửi</b>.</div>
+      <div class="chi" style="margin-top:10px">👉 Chọn cùng lúc nhiều file lương của các nhà máy.</div>
+      <details class="c-cach-lam cl-cach"><summary>Cách làm?</summary><div class="chi">Máy tự nhận file của nhà máy nào, tháng nào, tuần nào, rồi kiểm giúp. Chưa gửi gì cho tới khi anh/chị bấm <b>📤 Gửi</b>.</div></details>
       <div class="nhieu-chon">
         <label class="nut chinh" id="nhieuNut" for="chonNhieu">🗓 Chọn file lương tháng</label>
         <label class="nut chinh" id="nhieuNutTuan" for="chonNhieuTuan">📅 Chọn file lương tuần</label>
@@ -618,7 +624,7 @@
     </div>
     <div id="nhieuDs"></div>
     <div class="thanh-duoi">
-      <button id="nutNhieuVe">↩ Quay lại danh sách</button>
+      <button id="nutNhieuVe">◀ Việc tháng</button>
       <button id="nutNhieuGui" class="chinh an">📤 Gửi</button>
     </div>
   </section>
@@ -655,7 +661,7 @@
       </div>
     </div>
     <div class="thanh-duoi">
-      <button id="nutQuayLai">↩ Quay lại danh sách</button>
+      <button id="nutQuayLai">◀ Việc tháng</button>
       <button id="nutXuatMay" class="chinh an">⬇ Tải Excel</button>
       <button id="nutLuu" class="chinh an">📤 Gửi lên</button>
     </div>
@@ -702,7 +708,7 @@ function hien(id) {
   if (kl && id === 'mLuoi' && (typeof ViecThang === 'undefined' || ViecThang.dangBang() || KieuLuoi.giuTrang())) id = 'mKL';
   if (id !== 'mTai' && typeof ManSoat !== 'undefined') ManSoat.datLai();
   ['mDangNhap', 'mLuoi', 'mTai', 'mQT', 'mGio', 'mPH', 'mThangN', 'mSo', 'mKL', 'mCK', 'mNhieu', 'mXL'].forEach(function (m) { $(m).classList.toggle('an', m !== id); });
-  if (id !== 'mTai') nhieu.mo = null;                                 // 2.17.0: rời màn xem riêng thì thôi nối với lượt nhiều file
+  if (id !== 'mTai') { nhieu.mo = null; $('nutQuayLai').textContent = '◀ Việc tháng'; }   // 2.17.0: rời màn xem riêng thì thôi nối với lượt nhiều file
   var viec = { mLuoi: 'luong', mTai: 'luong', mNhieu: 'luong', mQT: 'luong', mGio: 'gio', mPH: 'ph', mThangN: 'thangn', mSo: 'so', mCK: 'ck' }[id];   // mXL không có: màn Xem lại ẩn menu cho thấy ngay chỗ cần xem, về bằng ◀ Việc tháng
   // vé 08: quản lý / trưởng nhóm thuần vẫn không có menu (vào thẳng 💬); có thêm chức vụ Chuyển tiền thì có menu 💬 + 💸
   $('menuViec').classList.toggle('an', !viec || !trangThai.tk || (chiXuLyPH() && !coCV('chuyen_tien') && !chiLuongTuan()) || kl);   // 2.14.0: quản lý có menu 📅 Lương tuần + 💬 + 💸
@@ -802,7 +808,7 @@ function dangXuat() {
   ['dsPH', 'phBao', 'phCanh', 'phLoc', 'locHM'].forEach(function (id) { $(id).innerHTML = ''; });
   ck = ckMoi();                                        // vé 08: bỏ mọi số tài khoản đầy đủ đang nằm trong trang
   dc = dcMoi(); $('dcCK').innerHTML = ''; dongDC();    // vé 10: bỏ bảng đối chiếu tháng
-  ['dsCK', 'ckBao', 'ckLoc', 'ckChon'].forEach(function (id) { $(id).innerHTML = ''; });
+  ['dsCK', 'ckBao', 'ckLoc', 'ckChon', 'ckTom'].forEach(function (id) { $(id).innerHTML = ''; });
   $('timCK').value = '';
   $('timPH').value = '';
   demMenuPH(null);
@@ -830,8 +836,8 @@ function vaoViec() {
   });
   $('chiLuoi').innerHTML = chiLuongTuan() ? CHI_QL
     : coCV('ke_toan', 'quan_tri') ? chiLuoiGoc
-    : coCV('hanh_chinh', 'nhap_cong') ? '👉 Bấm vào <b>tên công ty</b>, chọn tháng, bấm <b>📤 Tải file tháng</b> ngay trong ô tháng đó. Kiểm xong bấm ' +
-      '<b>📤 Gửi lên</b>: công nhân xem được ngay, kế toán tính lương được ngay. Sai thì tải file đã sửa rồi gửi lại.' +
+    : coCV('hanh_chinh', 'nhap_cong') ? '👉 Bấm vào <b>tên công ty</b>, chọn tháng, bấm <b>📤 Gửi file tháng</b> ngay trong ô tháng đó. Kiểm xong bấm ' +
+      '<b>📤 Gửi lên</b>: công nhân xem được ngay, kế toán tính lương được ngay. Sai thì sửa file rồi gửi lại.' +
       (coCV('xem_luong') ? ' Có phiếu lương thì bấm <b>👁 Xem bảng lương</b> (chỉ xem).' : '')
     : coCV('xem_luong') ? '👉 Bấm vào <b>tên công ty</b>, chọn tháng, bấm <b>👁 Xem bảng lương</b>. Anh/chị chỉ xem được, không sửa được gì.'
     : '👉 Bấm vào <b>tên công ty</b> để xem tình trạng từng tháng.';
@@ -865,6 +871,7 @@ function taiLuoi() {
     if (!kq.ok) { bao('luoiBao', 'do', e(kq.loi) + ' <button onclick="taiLuoi()">Thử lại</button>'); return; }
     chuanLuoi(kq);
     trangThai.luoi = kq;
+    if (typeof GuiLuong !== 'undefined') GuiLuong.veHoanTac();          // kiểu lưới không vẽ lại qua ViecThang.ve
     $('nutNhieu').classList.toggle('an', !coNhieu());                   // 2.17.0
     daiXemTre(kq);                                                      // máy chủ xem vé 05: dải đỏ khi nhịp đồng bộ trễ
     demMenuPH(kq.ph_can_lam);
@@ -873,7 +880,7 @@ function taiLuoi() {
     var canhTD = [];                                                    // 2.12.0 vé 05: công ty tự sang từ hệ tuyển dụng
     if (kq.dong_bo && kq.dong_bo.ok === false && kq.dong_bo.loi) canhTD.push(e(kq.dong_bo.loi));
     if (Array.isArray(kq.ct_chua_nguoi_cong) && kq.ct_chua_nguoi_cong.length)
-      canhTD.push('👉 Chưa có ai nhập bảng công cho: ' + e(kq.ct_chua_nguoi_cong.join(', ')) + '. Giao người ở trang ⚙ Tài khoản (ô Công ty phụ trách).');
+      canhTD.push('👉 Chưa có ai nhập bảng công cho: ' + e(kq.ct_chua_nguoi_cong.map(function (m) { var c = (kq.cong_ty || []).filter(function (x) { return x.ma_ct === m; })[0]; return (c && c.ten) || m; }).join(', ')) + '. Giao người ở trang ⚙ Tài khoản (ô Công ty phụ trách).');
     if (coCV('hanh_chinh', 'nhap_cong') && !coCV('ke_toan', 'quan_tri')) kq.cong_ty.forEach(function (c) {
       if (c.ten_tam_lay === true) canhTD.push('🏷 Tên công ty ' + e(c.ma_ct) + ' vừa đổi theo file thành "' + e(c.ten) + '". ' +
         '<button type="button" onclick="hoanTacTenCT(\'' + e(c.ma_ct) + '\')">↩ Hoàn tác (về tên cũ "' + e(c.ten_tam_goc) + '")</button>');
@@ -932,9 +939,9 @@ function nutKyNgan(c, i) {
   return '<button class="rong nut-qt" onclick="moKyNgan(' + i + ')">➕ Lương tuần</button>';
 }
 // ---------------- 2.14.0 — QUẢN LÝ ĐIỂM: CHỈ GỬI LƯƠNG TUẦN ----------------
-var CHI_QL = '👉 <b>🕒 Bảng công</b>: gửi trước để công nhân kiểm tra giờ, chưa cần có lương.<br>👉 <b>💵 Lương</b>: mỗi công ty anh/chị quản lý có nút <b>📤 Tải bảng lương tuần lên</b> và nút tải lương từng tháng. Chọn file Excel kế toán gửi (bảng công + bảng lương), ' +
+var CHI_QL = '👉 <b>🕒 Bảng công</b>: gửi trước để công nhân kiểm tra giờ, chưa cần có lương.<br>👉 <b>💵 Lương</b>: mỗi công ty anh/chị quản lý có nút <b>📤 Gửi bảng lương tuần</b> và nút gửi lương từng tháng. Chọn file Excel kế toán gửi (bảng công + bảng lương), ' +
   'xem lại, bấm <b>📤 Gửi lên</b>: công nhân tra là thấy phiếu ngay, người chuyển tiền thấy luôn tiền cần chuyển; lương tháng thì máy tự chốt, giờ sang hệ tuyển dụng. ' +
-  'Sai thì sửa file rồi tải lại. Kế toán đã gửi bản của mình thì bản đó là bản cuối, anh/chị không cần gửi nữa.';
+  'Sai thì sửa file rồi gửi lại. Kế toán đã gửi bản của mình thì bản đó là bản cuối, anh/chị không cần gửi nữa.';
 /** Chỉ có chức vụ Quản lý (có thể kèm Trưởng nhóm / Chuyển tiền), không kiêm việc lương, bảng công, xem lương → màn gọn gửi file lương. Máy chủ: laChiLuongTuan_. */
 function chiLuongTuan() { return !!trangThai.tk && coCV('quan_ly') && !coCV('hanh_chinh', 'nhap_cong', 'xem_luong', 'ke_toan', 'quan_tri'); }
 /** Ai tải được file lương tuần: kế toán, quản trị, quản lý (máy chủ kiểm lại đúng công ty quản lý). */
@@ -948,7 +955,7 @@ function veLuoiQL() {
     return '<div class="the ct ql" data-ma="' + e(c.ma_ct) + '" data-tim="' + e(DocFileLuong.chuanTenTra(c.ten + ' ' + c.ma_ct)) + '">' +
       '<h2 class="ql-ten">' + e(c.ten) + '</h2><p class="phu">Mã ' + e(c.ma_ct) + (c.dia_ban ? ' · ' + e(c.dia_ban) : '') + '</p>' +
       mucCongKT(c, x.i) + '<div class="ql-muc"><h3>💵 Lương</h3>' +
-      '<button class="chinh ql-tai" onclick="moKyNgan(' + x.i + ')">📤 Tải bảng lương tuần lên</button>' +
+      '<button class="chinh ql-tai" onclick="moKyNgan(' + x.i + ')">📤 Gửi bảng lương tuần</button>' +
       '<button class="rong ql-chuyen" data-ma="' + e(c.ma_ct) + '" onclick="moCKct(this)">💸 Chuyển lương cho công nhân</button>' +
       '<p class="phu">Xem số tài khoản, mã QR của từng người để chuyển tiền.</p>' +
       (n.length ? '<h3 class="ql-h">Các đợt lương tuần (mới nhất trước)</h3>' + n.slice(0, 6).map(function (k, jn) { return dongQL(k, x.i, jn); }).join('')
@@ -993,8 +1000,8 @@ function kyCongKT(kq) {
 }
 function hoiCongKT() {
   var kq = trangThai.kqDoc, dt = trangThai.dangTai;
-  hoi('<p><b>Gửi bảng công ' + e(tenKyBatKy(kyCongKT(kq))) + '</b> của ' + e(dt.ten) + '?</p><p>' + kq.nguoi.length + ' người. Gửi xong công nhân xem được ngay.</p>' +
-      '<p>Đã gửi bảng công của những ngày này rồi thì bản mới thay bản cũ.</p>', NUT_CONG_KT, 'Thôi, chưa gửi', guiCongKT,
+  hoi('<h2 class="c-hop-ten">Gửi bảng công ' + e(tenKyBatKy(kyCongKT(kq))) + ' của ' + e(dt.ten) + '?</h2><p>' + kq.nguoi.length + ' người. Gửi xong công nhân xem được ngay.</p>' +
+      '<p>Đã gửi bảng công của những ngày này rồi thì bản mới thay bản cũ.</p>', NUT_CONG_KT, 'Thôi', guiCongKT,
       function () { bao('taiBao', 'cho', 'Chưa gửi gì. Muốn gửi thì bấm ' + NUT_CONG_KT + '.'); });
 }
 function guiCongKT() {
@@ -1017,12 +1024,12 @@ function ttQL(k) {
   var gui = daGui(k, 'luong');
   return '<p>' + (k.co_luong ? k.so_nguoi + ' người' + (k.tong_thuc_linh == null ? '' : ' · ' + tien(k.tong_thuc_linh) + ' đ') : 'Chưa có phiếu lương') + '</p>' +
     (k.co_luong ? '<p>' + (gui ? '✅ Công nhân đã tra được — gửi lúc ' + e(lucNgan(k.cb_luong_luc)) + (k.cb_luong_boi ? ' · ' + e(k.cb_luong_boi) : '')
-                              : '⏳ Chưa gửi lên — công nhân chưa thấy. Tải lại file rồi bấm 📤 Gửi lên.') + '</p>' : '') +
+                              : '⏳ Chưa gửi lên — công nhân chưa thấy. Gửi lại file rồi bấm 📤 Gửi lên.') + '</p>' : '') +
     (banKT(k) ? '<p>✅ Đây là bản kế toán gửi — bản cuối, anh/chị không cần gửi nữa. Thấy sai thì báo kế toán.</p>' : '');
 }
 function dongQL(k, i, jn) {
   return '<div class="ky-ngan"><h4>' + e(nhanKyNgan(k)) + '</h4>' + ttQL(k) +
-    (banKT(k) ? '' : '<button class="rong" onclick="moKyNgan(' + i + ',' + jn + ')">⬆ Tải lại file đợt này</button>') + '</div>';
+    (banKT(k) ? '' : '<button class="rong" onclick="moKyNgan(' + i + ',' + jn + ')">📤 Gửi lại file đợt này</button>') + '</div>';
 }
 /** Một tháng trên màn quản lý: trạng thái + đã chốt / giờ sang tuyển dụng chưa + nút tải (khoá khi kế toán đã gửi bản của mình). */
 function thangQL(k, i, j) {
@@ -1030,17 +1037,17 @@ function thangQL(k, i, j) {
   return '<div class="ky-ngan"><h4>Tháng ' + thangNam(k.ky) + '</h4>' + (k.co_luong || k.co_file ? ttQL(k) : '<p>Chưa có file lương tháng này.</p>') +
     (chot ? '<p>🔒 Đã chốt tháng lúc ' + e(lucNgan(k.thang_chot_luc)) + ' — số này dùng để tính tuyển dụng.</p>' : '') +
     (banKT(k) ? '' : '<button class="' + (k.co_luong ? '' : 'chinh ') + 'rong" onclick="moTai(' + i + ',' + j + ',\'luong\')">' +
-                     (k.co_luong ? '⬆ Tải lại lương tháng ' : '📤 Tải lương tháng ') + thangNam(k.ky) + ' lên</button>') + '</div>';
+                     (k.co_luong ? '📤 Gửi lại lương tháng ' : '📤 Gửi lương tháng ') + thangNam(k.ky) + '</button>') + '</div>';
 }
 /** Một dòng lương tuần: chỉ việc của file lương — xem, tải lại, gửi lên. Không tính máy, chốt tháng, khoản trừ, giờ tuyển dụng, tải bảng công. */
 function oKyNgan(n, i, jn) {
   var j = "'n" + jn + "'";
   return '<div class="ky-ngan"><h4>' + e(nhanKyNgan(n)) + '</h4><ul>' + (n.co_luong
-      ? '<li class="roi">📄 File lương tải ' + e(lucNgan(n.nhap_luc)) + ' · ' + e(n.nhap_boi) + '<br>' + n.so_nguoi + ' người' + (n.tong_thuc_linh == null ? '' : ' · ' + tien(n.tong_thuc_linh) + ' đ') + '</li>'
+      ? '<li class="roi">📄 File lương gửi ' + e(lucNgan(n.nhap_luc)) + ' · ' + e(n.nhap_boi) + '<br>' + n.so_nguoi + ' người' + (n.tong_thuc_linh == null ? '' : ' · ' + tien(n.tong_thuc_linh) + ' đ') + '</li>'
       : '<li class="chua">📄 Chưa có phiếu lương</li>') + '</ul>' +
     (n.co_luong ? oPhan(n, i, 'n' + jn, 'luong') : '') +
     (n.co_luong && coCV('xem_luong', 'ke_toan', 'quan_tri') ? '<button class="rong" onclick="moXem(' + i + ',' + j + ',this)">👁 Xem bảng lương</button><div class="loi-o an"></div>' : '') +
-    (lamLuongTuan() ? '<button class="rong nut-tai" onclick="moKyNgan(' + i + ',' + jn + ')">⬆ Tải lại file lương</button>' : '') + '</div>';
+    (lamLuongTuan() ? '<button class="rong nut-tai" onclick="moKyNgan(' + i + ',' + jn + ')">📤 Gửi lại file lương</button>' : '') + '</div>';
 }
 /** Các dòng lương tuần của một tháng tính lương (để ngay dưới ô tháng đó). */
 function kyNganCua(c, thang, i) {
@@ -1070,7 +1077,7 @@ function kyLienTruoc(ky) {
 function nutThangCu(c, i) {
   if (!lamPhan('cong') && !lamPhan('luong')) return '';
   if (c.ky.filter(function (k) { return k.co_file; }).length >= GIU_KY) return '';
-  return '<button class="rong nut-thang-cu" onclick="moThangCu(' + i + ')">📅 Tải file tháng cũ hơn: mở Tháng ' + thangNam(kyLienTruoc(c.ky[c.ky.length - 1].ky)) + '</button>';
+  return '<button class="rong nut-thang-cu" onclick="moThangCu(' + i + ')">📤 Gửi file tháng cũ hơn: mở Tháng ' + thangNam(kyLienTruoc(c.ky[c.ky.length - 1].ky)) + '</button>';
 }
 /** Thêm một ô tháng rỗng ở cuối công ty này. Chỉ ở trên trang; lưu file xong máy chủ mới ghi tháng đó. */
 function moThangCu(i) {
@@ -1210,7 +1217,7 @@ function daGui(k, phan) {
 function viecKe(k, i) {
   var ds = [], chot = (k.cong_chot_phien || 0) > 0, xongCong = daGui(k, 'cong');
   if (lamPhan('cong')) {
-    if (!k.co_file) ds.push('Tải bảng công tháng này — bấm <b>📤 Tải file tháng</b> ngay dưới, kiểm rồi bấm <b>📤 Gửi lên</b>.');
+    if (!k.co_file) ds.push('Gửi bảng công tháng này — bấm <b>📤 Gửi file tháng</b> ngay dưới, kiểm rồi bấm <b>📤 Gửi lên</b>.');
     else if (k._ct) {                                                  // 2.12.0 vé 04: nhà máy chính thức — gửi lên để giờ sang tuyển dụng
       if (!xongCong) ds.push('Bảng công mới nhất chưa gửi lên — bấm <b>📤 Gửi lên bảng công</b> ngay dưới để giờ sang tuyển dụng.');
       else if (!gioDaSang(k)) ds.push('Giờ chưa sang tuyển dụng — bấm <b>📤 Gửi lên bảng công</b> lần nữa; vẫn vậy thì báo kế toán.');
@@ -1218,8 +1225,8 @@ function viecKe(k, i) {
     else if (!xongCong) ds.push('Bản bảng công mới nhất chưa gửi tới công nhân — bấm <b>📤 Gửi lên bảng công</b> ngay dưới.');
   }
   if (lamPhanK(k, 'luong')) {
-    if (!k.co_luong) ds.push(!k.co_file ? 'Bấm <b>📤 Tải file tháng</b> để tải file lương tháng này, hoặc chờ hành chính gửi lên bảng công.'
-      : chot ? 'Bảng công đã gửi lên — bấm <b>🧮 Tính lương</b>, hoặc bấm <b>📤 Tải file tháng</b> để tải file lương của mình.' : 'Chờ hành chính gửi lên bảng công (vẫn tải được file lương: bấm <b>📤 Tải file tháng</b>).');
+    if (!k.co_luong) ds.push(!k.co_file ? 'Bấm <b>📤 Gửi file tháng</b> để gửi file lương tháng này, hoặc chờ hành chính gửi lên bảng công.'
+      : chot ? 'Bảng công đã gửi lên — bấm <b>🧮 Tính lương</b>, hoặc bấm <b>📤 Gửi file tháng</b> để gửi file lương của mình.' : 'Chờ hành chính gửi lên bảng công (vẫn gửi được file lương: bấm <b>📤 Gửi file tháng</b>).');
     else if (soMayCu(k)) ds.push('Số máy đã cũ — bấm <b>🧮 Tính lại lương</b> rồi mới gửi lên.');
     else if (!daGui(k, 'luong')) ds.push('Phiếu lương mới nhất chưa gửi tới công nhân — kiểm rồi bấm <b>📤 Gửi lên phiếu lương</b>.');
     else if (!k.thang_chot_luc) ds.push('Công nhân xem xong, sửa hết rồi thì bấm <b>🔒 Chốt tháng</b> để số vào sổ lưu trữ.');
@@ -1230,7 +1237,7 @@ function viecKe(k, i) {
   // 2.15.0 (ADR 0007, A1): ai đổi giờ đang thấy "phiếu lương chờ tính lại" cho tới khi kế toán gửi file mới
   if (k.cong_sau_luong === true && coCV('xem_luong', 'ke_toan', 'quan_tri')) {
     ds.push('⚠ Hành chính gửi lại bảng công sau khi gửi lương. Ai bị đổi giờ đang thấy "phiếu lương đang chờ kế toán tính lại"' +
-            (lamPhanK(k, 'luong') ? ' — tính lại rồi bấm <b>📤 Tải lại file tháng</b> để gửi phiếu mới.' : ' — báo kế toán tính lại.'));
+            (lamPhanK(k, 'luong') ? ' — tính lại rồi bấm <b>📤 Gửi lại file tháng</b> để gửi phiếu mới.' : ' — báo kế toán tính lại.'));
   }
   return ds.length ? '<p class="viec-ke">👉 ' + ds.join('<br>👉 ') + '</p>' : '';
 }
@@ -1241,14 +1248,14 @@ function oKy(k, i, j) {
   var coNhomLuong = !k._ct && coCV('xem_luong', 'ke_toan', 'quan_tri');
   var nutXL = typeof XemLai === 'undefined' ? '' : '<button class="rong xlai-mo" onclick="XemLai.moTu(' + i + ',' + j + ')">Xem lại</button>';
   var cong = '<div class="nhom-ky"><h4>🗓 Bảng công</h4><ul>' + (k.co_file
-      ? '<li class="roi">Đã tải ' + e(lucNgan(k.cong_luc)) + ' · ' + e(k.cong_boi) + '<br>' + k.cong_so_nguoi + ' người' + (k.cong_ten_file ? ' · ' + e(k.cong_ten_file) : '') + '</li>'
+      ? '<li class="roi">Đã gửi file ' + e(lucNgan(k.cong_luc)) + ' · ' + e(k.cong_boi) + '<br>' + k.cong_so_nguoi + ' người' + (k.cong_ten_file ? ' · ' + e(k.cong_ten_file) : '') + '</li>'
       : '<li class="chua">Chưa có bảng công</li>') + '</ul>' + (k.co_file ? oPhan(k, i, j, 'cong') + (coNhomLuong && k.co_luong ? '' : nutXL) : '') +
     (dongThang && lamPhan('cong') ? '<div class="phan"><span class="roi">🔒 Kế toán đã chốt tháng ' + e(lucNgan(k.thang_chot_luc)) + ' — muốn sửa bảng công thì báo kế toán mở khoá tháng trước</span></div>' : '') +
     '</div>';
   // Hành chính không thấy tiền, không làm lương → không cần nhóm này (máy chủ cũng không gửi số tiền)
   var laMay = k.nguon_luong === 'may';
   var luong = k._ct || !coCV('xem_luong', 'ke_toan', 'quan_tri') ? '' : '<div class="nhom-ky"><h4>💵 Lương</h4><ul>' + (k.co_luong
-      ? '<li class="roi">' + (laMay ? '🧮 Số máy tính ' : '📄 File lương tải ') + e(lucNgan(k.nhap_luc)) + ' · ' + e(k.nhap_boi) + '<br>' + k.so_nguoi + ' người' +
+      ? '<li class="roi">' + (laMay ? '🧮 Số máy tính ' : '📄 File lương gửi ') + e(lucNgan(k.nhap_luc)) + ' · ' + e(k.nhap_boi) + '<br>' + k.so_nguoi + ' người' +
         (k.tong_thuc_linh == null ? '' : ' · ' + tien(k.tong_thuc_linh) + ' đ') + '</li>'
       : '<li class="chua">📄 Chưa có phiếu lương</li>') + '</ul>' + (k.co_luong ? oPhan(k, i, j, 'luong') +
         '<button class="rong" onclick="moXem(' + i + ',' + j + ',this)">👁 Xem bảng lương</button><div class="loi-o an"></div>' + nutXL + oChotThang(k, i, j) : '') +
@@ -1256,7 +1263,7 @@ function oKy(k, i, j) {
   // 2.15.0 (ADR 0007): MỘT chỗ tải file tháng — máy tự nhận file có bảng công / bảng lương (nhanLoaiFile), không còn hai nút ở hai nơi
   var laiLuong = lamPhanK(k, 'luong'), coTai = !dongThang && (lamPhan('cong') || laiLuong);
   var nutFile = !coTai ? '' : '<div class="nhom-ky tai-file"><button class="' + (k.co_file || k.co_luong ? '' : 'chinh ') + 'rong nut-tai" onclick="moTai(' + i + ',' + j + ',\'tu_nhan\')">' +
-    (laMay && laiLuong ? '📤 Tải file lương của tôi (thay số máy)' : (k.co_file || k.co_luong ? '📤 Tải lại file tháng ' : '📤 Tải file tháng ') + thangNam(k.ky)) + '</button>' +
+    (laMay && laiLuong ? '📤 Gửi file lương của tôi (thay số máy)' : (k.co_file || k.co_luong ? '📤 Gửi lại file tháng ' : '📤 Gửi file tháng ') + thangNam(k.ky)) + '</button>' +
     '<p class="ai">' + (laiLuong ? 'Máy tự nhận: file chỉ có bảng công → thay bảng công; file có cả bảng lương → thay cả bảng công lẫn phiếu lương theo file.'
                                   : 'Máy lấy phần bảng công trong file (kể cả file lương có cả hai).') + '</p></div>';
   return '<div class="ky"><h3>Tháng ' + thangNam(k.ky) + '</h3>' + viecKe(k, i) + cong + (k._ct ? '' : oTamUng(k, i, j) + oMay(k, i, j)) + luong + nutFile +
@@ -1276,10 +1283,10 @@ function oChotThang(k, i, j) {
 }
 function chotThang(i, j, nut) {
   var c = trangThai.luoi.cong_ty[i], k = c.ky[j];
-  hoi('<p><b>Chốt THÁNG ' + thangNam(k.ky) + '</b> — ' + e(c.ten) + '?</p><p>' + k.so_nguoi + ' người, tổng thực lĩnh ' + tien(k.tong_thuc_linh) + ' đ vào <b>sổ lưu trữ</b>, không bị xoá khi hết 2 tháng.</p>' +
+  hoi('<h2 class="c-hop-ten">Chốt THÁNG ' + thangNam(k.ky) + ' — ' + e(c.ten) + '?</h2>' + (k.so_ph ? '<p class="c-hop-canh">⚠ Còn ' + k.so_ph + ' thắc mắc chưa trả lời.</p>' : '') + '<p>' + k.so_nguoi + ' người, tổng thực lĩnh ' + tien(k.tong_thuc_linh) + ' đ vào <b>sổ lưu trữ</b>, không bị xoá khi hết 2 tháng.</p>' +
       '<p>Chốt rồi không sửa được số nào nữa; muốn sửa phải 🔓 Mở khoá tháng, ghi lý do.</p>' +
       (daCB(k, 'cong') ? '' : '<p class="ai">Công nhân chưa xem bảng công mới nhất (hành chính chưa 📤 gửi lên). Vẫn chốt được, hành chính gửi sau cũng được.</p>'),
-      '🔒 Chốt tháng', 'Thôi, chưa chốt', function () { guiChotThang(c, k, false, nut); });
+      '🔒 Chốt tháng', 'Thôi', function () { guiChotThang(c, k, false, nut); });
 }
 /**
  * 2.4.0 vé 05 — dòng công ty × tháng đã đủ để ✅ Chốt tháng chưa: '' = đủ, hoặc câu ngắn nói thiếu gì (chữ xám trên lưới).
@@ -1356,14 +1363,14 @@ function nhacGioCu() {
 /** ✅ Chốt tháng ngay trên dòng Việc tháng: một hộp hỏi (số người, tổng, phản hồi còn mở) → chốt. */
 function hoiChotDong(i, j) {
   var c = trangThai.luoi.cong_ty[i], k = c.ky[j], ten = e(c.ten) + ' tháng ' + thangNam(k.ky);
-  hoi('<p><b>✅ Chốt tháng ' + thangNam(k.ky) + '</b> — ' + e(c.ten) + '?</p>' +
+  hoi('<h2 class="c-hop-ten">✅ Chốt tháng ' + thangNam(k.ky) + ' — ' + e(c.ten) + '?</h2>' +
       '<p>' + k.so_nguoi + ' người, tổng thực lĩnh <b>' + tien(k.tong_thuc_linh) + ' đ</b> vào <b>sổ lưu trữ</b>.</p>' +
-      (k.so_ph ? '<p class="viec-ke">⚠ Còn ' + k.so_ph + ' phản hồi của công nhân chưa xong. Bấm ✅ Chốt là vẫn chốt; sau này muốn sửa số phải 🔓 Mở khoá, ghi lý do.</p>' : '') +
+      (k.so_ph ? '<p class="c-hop-canh">⚠ Còn ' + k.so_ph + ' thắc mắc chưa trả lời. Bấm ✅ Chốt là vẫn chốt; sau này muốn sửa số phải 🔓 Mở khoá, ghi lý do.</p>' : '') +
       '<p class="ai">Chốt rồi không đổi số được nữa.</p>',
       '✅ Chốt', 'Thôi', function () {
         bao('luoiBao', 'cho', '⏳ Đang chốt ' + ten + ', ghi sổ lưu trữ… (10–30 giây)');
         chotMot(c, k).then(function (r) {
-          if (!r.ok) { bao('luoiBao', 'do', '<b>Chưa chốt ' + ten + '.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Tải lại</button>' : '')); return; }
+          if (!r.ok) { bao('luoiBao', 'do', '<b>Chưa chốt ' + ten + '.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Làm mới</button>' : '')); return; }
           bao('luoiBao', r.thieu_phieu || (r.gio && !r.gio.ok) ? 'cho' : 'xanh', cauDaChot(c, k, r) + cauGio(r.gio));
           taiLuoiGiuBao($('luoiBao').innerHTML);
           if (!r.da_co) doiChieuSauChot(k.ky);                          // 2.11.0: kế toán thấy đối chiếu người tuyển ngay sau chốt
@@ -1382,7 +1389,7 @@ function cauDaChot(c, k, r) {
 function chotHet(ds) {
   var dong = ds.map(function (x) { var c = trangThai.luoi.cong_ty[x.i]; return { c: c, k: c.ky[x.j] }; });
   if (!dong.length) return;
-  hoi('<p><b>✅ Chốt hết ' + dong.length + ' công ty đã đủ?</b></p><table class="bang-chot"><tr><th>Công ty</th><th>Tháng</th><th>Người</th><th>Thực lĩnh</th><th>Phản hồi mở</th></tr>' +
+  hoi('<h2 class="c-hop-ten">✅ Chốt hết ' + dong.length + ' công ty đã đủ?</h2><table class="bang-chot"><tr><th>Công ty</th><th>Tháng</th><th>Người</th><th>Thực lĩnh</th><th>Phản hồi mở</th></tr>' +
       dong.map(function (d) { return '<tr><td>' + e(d.c.ten) + '</td><td>' + thangNam(d.k.ky) + '</td><td>' + d.k.so_nguoi + '</td><td>' + tien(d.k.tong_thuc_linh) + ' đ</td><td>' + (d.k.so_ph ? '⚠ ' + d.k.so_ph : '—') + '</td></tr>'; }).join('') +
       '</table><p class="ai">Máy chốt lần lượt từng công ty (mỗi công ty vài giây), có tiến độ. Công ty còn phản hồi mở vẫn chốt. Một công ty lỗi thì máy ghi lại và chốt tiếp. Đừng đóng trang khi đang chốt.</p>',
       '✅ Chốt ' + dong.length + ' công ty', 'Thôi', function () { chayChotHet(dong); });
@@ -1422,12 +1429,12 @@ function guiChotThang(c, k, dongY, nut) {
   goi({ hanh_dong: 'kt_chot_thang', phien: trangThai.phien, ma_ct: c.ma_ct, ky: k.ky, phien_ban_ky: k.phien_ban, dong_y_phan_hoi: dongY }, 120).then(function (r) {
     nut.disabled = false; nut.textContent = chu;
     if (r.ma === 'CON_PHAN_HOI') {
-      hoi('<p><b>Còn ' + r.so + ' phản hồi</b> của công nhân chưa xong ở ' + e(c.ten) + ' tháng ' + thangNam(k.ky) + '.</p><p>Bấm <b>💬 Phản hồi công nhân</b> ở trên để xem. Vẫn chốt thì sau này phải mở khoá tháng mới sửa được số.</p>',
-          '🔒 Vẫn chốt', 'Thôi, xem phản hồi trước', function () { guiChotThang(c, k, true, nut); });
+      hoi('<h2 class="c-hop-ten">Còn ' + r.so + ' thắc mắc chưa trả lời — vẫn chốt?</h2><p>' + e(c.ten) + ', tháng ' + thangNam(k.ky) + '. Bấm <b>Thôi</b> rồi mở <b>💬 Thắc mắc</b> để xem. Vẫn chốt thì sau này phải mở khoá tháng mới sửa được số.</p>',
+          '🔒 Vẫn chốt', 'Thôi', function () { guiChotThang(c, k, true, nut); });
       return;
     }
     if (!r.ok) {
-      if (loi) { loi.innerHTML = '<b>Chưa chốt.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Tải lại</button>' : ''); loi.classList.remove('an'); }
+      if (loi) { loi.innerHTML = '<b>Chưa chốt.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Làm mới</button>' : ''); loi.classList.remove('an'); }
       return;
     }
     trangThai.moCT = c.ma_ct;
@@ -1438,9 +1445,9 @@ function guiChotThang(c, k, dongY, nut) {
 }
 function moChotThang(i, j, nut) {
   var c = trangThai.luoi.cong_ty[i], k = c.ky[j], lyDo = '';
-  hoi('<p><b>Mở khoá THÁNG ' + thangNam(k.ky) + '</b> — ' + e(c.ten) + '?</p><p>Mở rồi mới sửa được số. Trong lúc mở, file giờ Tháng N coi công ty này là chưa chốt. Sửa xong bấm 🔒 Chốt tháng lần nữa, sổ lưu trữ sẽ được thay.</p>' +
+  hoi('<h2 class="c-hop-ten">Mở khoá THÁNG ' + thangNam(k.ky) + ' — ' + e(c.ten) + '?</h2><p>Mở rồi mới sửa được số. Trong lúc mở, file giờ Tháng N coi công ty này là chưa chốt. Sửa xong bấm 🔒 Chốt tháng lần nữa, sổ lưu trữ sẽ được thay.</p>' +
       '<label for="thangLyDo">Lý do mở khoá (bắt buộc)</label><textarea id="thangLyDo" maxlength="300" placeholder="Ví dụ: sửa tạm ứng của An"></textarea><div class="loi-o an" id="loiThang"></div>',
-      '🔓 Mở khoá tháng', 'Thôi, giữ chốt', function () {
+      '🔓 Mở khoá tháng', 'Thôi', function () {
         var loi = nut.nextElementSibling, chu = nut.textContent;
         nut.disabled = true; nut.textContent = '⏳ Đang mở khoá… (vài giây)'; if (loi) loi.classList.add('an');
         goi({ hanh_dong: 'kt_mo_chot_thang', phien: trangThai.phien, ma_ct: c.ma_ct, ky: k.ky, phien_ban_ky: k.phien_ban, ly_do: lyDo }).then(function (r) {
@@ -1512,8 +1519,8 @@ function hangExcelSo(kq) {
 function tinhLuong(i, j, nut) {
   var c = trangThai.luoi.cong_ty[i], k = c.ky[j];
   if (k.tu) { guiTinhLuong(c, k, nut); return; }
-  hoi('<p><b>Chưa tải file tạm ứng</b> của ' + e(c.ten) + ' tháng ' + thangNam(k.ky) + '.</p><p>Máy sẽ tính như tháng này không có tạm ứng, lưu động, giảm trừ khác. Có khoản nào thì bấm 📎 tải file trước.</p>',
-      '🧮 Vẫn tính', 'Thôi, chưa tính', function () { guiTinhLuong(c, k, nut); });
+  hoi('<p><b>Chưa gửi file tạm ứng</b> của ' + e(c.ten) + ' tháng ' + thangNam(k.ky) + '.</p><p>Máy sẽ tính như tháng này không có tạm ứng, lưu động, giảm trừ khác. Có khoản nào thì bấm <b>📤 Gửi file tạm ứng</b> trước.</p>',
+      '🧮 Vẫn tính', 'Thôi', function () { guiTinhLuong(c, k, nut); });
 }
 function guiTinhLuong(c, k, nut) {
   var chu = nut.textContent, loi = nut.nextElementSibling;
@@ -1523,7 +1530,7 @@ function guiTinhLuong(c, k, nut) {
     nut.disabled = false; nut.textContent = chu;
     if (!r.ok) {
       if (loi) {
-        if (r.ma === 'DA_DOI') loi.innerHTML = e(r.loi) + ' <button onclick="taiLuoi()">🔄 Tải lại</button>'; else loi.textContent = r.loi;
+        if (r.ma === 'DA_DOI') loi.innerHTML = e(r.loi) + ' <button onclick="taiLuoi()">🔄 Làm mới</button>'; else loi.textContent = r.loi;
         loi.classList.remove('an');
       }
       return;
@@ -1585,11 +1592,11 @@ function oTamUng(k, i, j) {
   if (!lamPhan('luong') || !k.co_file || k.thang_chot_luc) return '';
   var chot = (k.cong_chot_phien || 0) > 0, tu = k.tu;
   return '<div class="nhom-ky"><h4>📎 Tạm ứng, khoản trừ</h4><ul>' + (tu
-      ? '<li class="roi">Đã tải ' + e(lucNgan(tu.luc)) + ' · ' + e(tu.boi) + '<br>' + tu.so_nguoi + ' người · tạm ứng ' + tien(tu.tam_ung) + ' đ · lưu động ' + tien(Math.round(tu.luu_dong)) + ' đ · giảm trừ ' + tien(tu.giam_tru) + ' đ</li>'
-      : '<li class="chua">Chưa tải file tạm ứng</li>') + '</ul>' +
+      ? '<li class="roi">Đã gửi file ' + e(lucNgan(tu.luc)) + ' · ' + e(tu.boi) + '<br>' + tu.so_nguoi + ' người · tạm ứng ' + tien(tu.tam_ung) + ' đ · lưu động ' + tien(Math.round(tu.luu_dong)) + ' đ · giảm trừ ' + tien(tu.giam_tru) + ' đ</li>'
+      : '<li class="chua">Chưa gửi file tạm ứng</li>') + '</ul>' +
     (chot
-      ? '<button class="rong" onclick="moTamUng(' + i + ',' + j + ',this)">' + (tu ? '📎 Tải lại file tạm ứng' : '📎 Tải file tạm ứng') + '</button><div class="loi-o an"></div>'
-      : '<button class="rong" disabled>📎 Tải file tạm ứng</button><p class="viec-ke">👉 Chờ hành chính gửi lên bảng công.</p>') + '</div>';
+      ? '<button class="rong" onclick="moTamUng(' + i + ',' + j + ',this)">' + (tu ? '📤 Gửi lại file tạm ứng' : '📤 Gửi file tạm ứng') + '</button><div class="loi-o an"></div>'
+      : '<button class="rong" disabled>📤 Gửi file tạm ứng</button><p class="viec-ke">👉 Chờ hành chính gửi lên bảng công.</p>') + '</div>';
 }
 function moTamUng(i, j, nut) {
   var c = trangThai.luoi.cong_ty[i], k = c.ky[j], chu = nut.textContent, loi = nut.nextElementSibling;
@@ -1609,7 +1616,7 @@ function moTamUng(i, j, nut) {
     $('chonFile').value = ''; $('xemTruoc').classList.add('an'); $('nutLuu').classList.add('an');
     $('phieuXem').innerHTML = ''; $('taiBao').innerHTML = '';
     if (kieuLuoi()) KieuLuoi.xoaTai();
-    if (k.tu) bao('taiBao', 'cho', 'Tháng này đã có file tải lúc ' + e(lucNgan(k.tu.luc)) + ' (' + e(k.tu.boi) + '). Lưu file mới sẽ <b>thay toàn bộ</b> khoản trừ của tháng này.');
+    if (k.tu) bao('taiBao', 'cho', 'Tháng này đã có file gửi lúc ' + e(lucNgan(k.tu.luc)) + ' (' + e(k.tu.boi) + '). Lưu file mới sẽ <b>thay toàn bộ</b> khoản trừ của tháng này.');
     hien('mTai');
   });
 }
@@ -1667,21 +1674,21 @@ function guiBan(i, j, phan, nut) {
   var c = trangThai.luoi.cong_ty[i], k = kyCua(c, j), t = TEN_PHAN[phan], cb = k['cb_' + phan + '_phien'] || 0, soMay = phan === 'luong' && k.nguon_luong === 'may';
   var canNg = phan === 'cong' && !k._ct && !((k.cb_luong_phien || 0) > 0), ngGui = null;   // vé 02: công nhân chưa có phiếu lương → xác nhận ngưỡng ngay đây
   if (k._ct && phan === 'cong') {                                      // 2.12.0 vé 04: nhà máy chính thức — không ngưỡng, không tới công nhân
-    hoi('<p><b>📤 Gửi lên BẢNG CÔNG</b> ' + nhanKy(k.ky) + ' — ' + e(c.ten) + '?</p>' +
+    hoi('<h2 class="c-hop-ten">📤 Gửi lên BẢNG CÔNG ' + nhanKy(k.ky) + ' — ' + e(c.ten) + '?</h2>' +
         '<p>' + k.cong_so_nguoi + ' người. Giờ của họ tự sang hệ tuyển dụng để tính tuyển dụng cho nhân viên.</p>' +
         '<p>Nhà máy chính thức: công nhân KHÔNG xem bảng công này, không có phiếu lương.</p>' +
         '<p class="ai">Không cần ghi lý do: máy tự ghi ai gửi, lúc nào.</p>',
-        '📤 Gửi lên', 'Thôi, chưa gửi', function () { guiBanDi(c, k, phan, nut, null); });
+        '📤 Gửi lên', 'Thôi', function () { guiBanDi(c, k, phan, nut, null); });
     return;
   }
-  hoi('<p><b>📤 Gửi lên ' + t.HOA + '</b> ' + nhanKy(k.ky) + ' — ' + e(c.ten) + '?</p>' +
-      '<p>' + (phan === 'cong' ? k.cong_so_nguoi : k.so_nguoi) + ' người xem được ' + t.ten + ' của mình <b>ngay</b> bằng số CCCD + họ tên (' + (soMay ? 'máy tính lúc ' : 'file tải ') +
+  hoi('<h2 class="c-hop-ten">📤 Gửi lên ' + t.HOA + ' ' + nhanKy(k.ky) + ' — ' + e(c.ten) + '?</h2>' +
+      '<p>' + (phan === 'cong' ? k.cong_so_nguoi : k.so_nguoi) + ' người xem được ' + t.ten + ' của mình <b>ngay</b> bằng số CCCD + họ tên (' + (soMay ? 'máy tính lúc ' : 'file gửi ') +
       e(lucNgan(phan === 'cong' ? k.cong_luc : k.nhap_luc)) + ').</p>' +
       (soMay ? '<p class="ai"><b>Số này do máy tính</b>, chưa có file kế toán để so. Tổng thực lĩnh ' + tien(k.tong_thuc_linh) + ' đ. Công nhân sẽ thấy đúng số máy.</p>' : '') +
       (cb ? '<p>Bản này <b>thay</b> bản công nhân đang xem (gửi ' + e(lucNgan(k['cb_' + phan + '_luc'])) + ').</p>' : '') +
       (canNg ? khoiNguong(false) : '') +
       '<p class="ai">Không cần ghi lý do: máy tự ghi ai gửi, lúc nào.</p>',
-      '📤 Gửi lên', 'Thôi, chưa gửi', function () { guiBanDi(c, k, phan, nut, ngGui); }, null,
+      '📤 Gửi lên', 'Thôi', function () { guiBanDi(c, k, phan, nut, ngGui); }, null,
       canNg ? function () { ngGui = xemNguoiAn(); return ngGui != null; } : null);
   if (canNg) moNguong(c.nguong, null, k.ma_an);
 }
@@ -1692,7 +1699,7 @@ function guiBanDi(c, k, phan, nut, ng) {
     if (r.huy) { nut.disabled = false; nut.textContent = chu; return; }   // kế toán chọn "Thôi" ở hộp công chưa chốt
     if (!r.ok) {
       nut.disabled = false; nut.textContent = chu;
-      loi.innerHTML = '<b>Chưa gửi.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Tải lại</button>' : '');
+      loi.innerHTML = '<b>Chưa gửi.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="taiLuoi()">🔄 Làm mới</button>' : '');
       loi.classList.remove('an');
       return;
     }
@@ -1718,8 +1725,8 @@ function guiBanDi(c, k, phan, nut, ng) {
 function congBoGuiLen(ma, ky, phan, pb, ng) {
   if (phan === 'luong' && congChuaChot(ma, ky)) {
     return new Promise(function (xong) {
-      hoi('<p><b>⚠ Bảng công ' + e(ma) + ' tháng ' + thangNam(ky) + ' chưa chốt trên hệ thống. Nếu công đã chốt ngoài hệ thống (số chuẩn) thì vẫn gửi lương được. Gửi lương?</b></p>',
-          '📤 Vẫn gửi lương', 'Thôi, chưa gửi', function () { xong(congBoGuiLenDi(ma, ky, phan, pb, ng)); },
+      hoi('<h2 class="c-hop-ten">⚠ Bảng công chưa chốt</h2><p>Bảng công ' + e(ma) + ' tháng ' + thangNam(ky) + ' chưa chốt trên hệ thống. Nếu công đã chốt ngoài hệ thống (số chuẩn) thì vẫn gửi lương được. Gửi lương?</p>',
+          '📤 Vẫn gửi lương', 'Thôi', function () { xong(congBoGuiLenDi(ma, ky, phan, pb, ng)); },
           function () { xong({ ok: false, huy: true, loi: 'Chưa gửi lương.' }); });
     });
   }
@@ -1806,7 +1813,7 @@ function moTai(i, j, loai, tuNhan) {
                         ky_xoa: k.co_file ? [] : kySeXoa(c, k.ky), cb: (k['cb_' + loai + '_phien'] || 0) > 0 ? k['cb_' + loai + '_luc'] || '' : '',
                         can_nguong: loai === 'cong' && !k._ct && !((k.cb_luong_phien || 0) > 0), nguong: c.nguong, ma_an: k.ma_an || null,
                         ct: k._ct === true,                            // 2.12.0 vé 04: nhà máy chính thức — không ngưỡng, hộp gửi lên nói giờ sang tuyển dụng
-                        i: i, j: j, tu_nhan: tuNhan === true };       // 2.15.0: mở từ 📤 Tải file tháng → chọn file khác thì máy nhận lại
+                        i: i, j: j, tu_nhan: tuNhan === true };       // 2.15.0: mở từ 📤 Gửi file tháng → chọn file khác thì máy nhận lại
   trangThai.kqDoc = null; trangThai.oSua = [];
   $('taiTieuDe').textContent = (loai === 'cong' ? '📥 Bảng công ' : '⬆ File lương ') + c.ten + ' — Tháng ' + thangNam(k.ky);
   $('nhanNguoi').textContent = 'Xem phiếu từng người (bấm tên)';
@@ -1820,17 +1827,17 @@ function moTai(i, j, loai, tuNhan) {
   if (typeof ManSoat !== 'undefined') ManSoat.datLai();
   if (kieuLuoi()) KieuLuoi.xoaTai();
   if (k.co_file && loai === 'cong') {
-    bao('taiBao', 'cho', 'Tháng này đã có bảng công tải lúc ' + e(lucNgan(k.cong_luc)) + ' (' + e(k.cong_boi) + '). Gửi lên file mới sẽ <b>thay</b> bảng công' +
-      (k.nguon_luong === 'may' ? '; phiếu máy đã tính bị bỏ, kế toán phải tính lại' : k.co_luong ? '; phiếu lương kế toán đã tải <b>giữ nguyên</b>' : '') +
+    bao('taiBao', 'cho', 'Tháng này đã có bảng công gửi lúc ' + e(lucNgan(k.cong_luc)) + ' (' + e(k.cong_boi) + '). Gửi lên file mới sẽ <b>thay</b> bảng công' +
+      (k.nguon_luong === 'may' ? '; phiếu máy đã tính bị bỏ, kế toán phải tính lại' : k.co_luong ? '; phiếu lương kế toán đã gửi <b>giữ nguyên</b>' : '') +
       (k.cb_cong_phien ? ' — công nhân thấy bản mới ngay khi gửi.' : '.'));
   } else if (k.nguon_luong === 'may') {
     bao('taiBao', 'cho', 'Tháng này đang dùng số máy tính lúc ' + e(lucNgan(k.nhap_luc)) + '. Gửi lên file của anh/chị sẽ <b>thay số máy</b>: từ đó file làm chủ, máy chỉ để so' +
       (k.cb_luong_phien ? '; công nhân thấy số file ngay khi gửi.' : '.'));
   } else if (k.co_file) {
     var chotCong = (k.cong_chot_phien || 0) > 0;
-    bao('taiBao', 'cho', 'Tháng này đã có ' + (k.co_luong ? 'file lương tải lúc ' + e(lucNgan(k.nhap_luc)) + '. Gửi lên file mới sẽ <b>thay</b> phiếu lương đó' : 'bảng công') +
+    bao('taiBao', 'cho', 'Tháng này đã có ' + (k.co_luong ? 'file lương gửi lúc ' + e(lucNgan(k.nhap_luc)) + '. Gửi lên file mới sẽ <b>thay</b> phiếu lương đó' : 'bảng công') +
       (chotCong ? ' — giờ trong file phải khớp bảng công hành chính đã gửi (' + e(k.cong_boi) + ' · ' + e(lucNgan(k.cong_luc)) + '); khác thì máy hỏi lại trước khi gửi'
-                : k.cong_luc && k.cong_luc !== k.nhap_luc ? ' — bảng công (' + e(k.cong_boi) + ' tải ' + e(lucNgan(k.cong_luc)) + ') sẽ lấy theo trang Chấm công của file này' : '') + '.');
+                : k.cong_luc && k.cong_luc !== k.nhap_luc ? ' — bảng công (' + e(k.cong_boi) + ' gửi ' + e(lucNgan(k.cong_luc)) + ') sẽ lấy theo trang Chấm công của file này' : '') + '.');
   } else if (trangThai.dangTai.ky_xoa.length) {
     bao('taiBao', 'cho', 'Công ty này đã có ' + GIU_KY + ' tháng. Gửi lên tháng ' + thangNam(k.ky) + ' sẽ <b>xoá ' +
       chuXoa(trangThai.dangTai.ky_xoa) + '</b> khỏi trang công nhân — máy hỏi lại trước khi gửi.');
@@ -1838,7 +1845,7 @@ function moTai(i, j, loai, tuNhan) {
   hien('mTai');
 }
 /**
- * 2.15.0 (ADR 0007) — 📤 Tải file tháng: MỘT màn tải cho cả bảng công lẫn file lương. Chưa biết file có gì nên chưa chọn bộ đọc;
+ * 2.15.0 (ADR 0007) — 📤 Gửi file tháng: MỘT màn tải cho cả bảng công lẫn file lương. Chưa biết file có gì nên chưa chọn bộ đọc;
  * chọn file xong docWorkbook gọi nhanLoaiFile rồi mở lại đúng màn (moTai 'cong' / 'luong', giữ cờ tu_nhan).
  */
 function moTaiTuNhan(i, j) {
@@ -1859,8 +1866,8 @@ function moTaiTuNhan(i, j) {
   if (typeof ManSoat !== 'undefined') ManSoat.datLai();
   if (kieuLuoi()) KieuLuoi.xoaTai();
   var co = [];
-  if (k.co_file) co.push('bảng công tải lúc ' + e(lucNgan(k.cong_luc)) + (k.cong_boi ? ' (' + e(k.cong_boi) + ')' : ''));
-  if (k.co_luong) co.push((k.nguon_luong === 'may' ? 'phiếu lương máy tính lúc ' : 'phiếu lương tải lúc ') + e(lucNgan(k.nhap_luc)));
+  if (k.co_file) co.push('bảng công gửi lúc ' + e(lucNgan(k.cong_luc)) + (k.cong_boi ? ' (' + e(k.cong_boi) + ')' : ''));
+  if (k.co_luong) co.push((k.nguon_luong === 'may' ? 'phiếu lương máy tính lúc ' : 'phiếu lương gửi lúc ') + e(lucNgan(k.nhap_luc)));
   if (co.length) bao('taiBao', 'cho', 'Tháng này đã có ' + co.join(' và ') + '. Gửi file mới thì máy <b>thay phần có trong file</b>, phần khác giữ nguyên.');
   hien('mTai');
 }
@@ -1911,7 +1918,7 @@ function moKyNgan(i, jn) {
   if (typeof ManSoat !== 'undefined') ManSoat.datLai();
   if (kieuLuoi()) KieuLuoi.xoaTai();
   if (n) {
-    bao('taiBao', 'cho', 'Kỳ ' + e(tenKyBatKy(n.ky)) + ' đã có file lương tải lúc ' + e(lucNgan(n.nhap_luc)) + ' (' + e(n.nhap_boi) + '). Gửi lên file mới sẽ <b>thay</b> phiếu lương đó.');
+    bao('taiBao', 'cho', 'Kỳ ' + e(tenKyBatKy(n.ky)) + ' đã có file lương gửi lúc ' + e(lucNgan(n.nhap_luc)) + ' (' + e(n.nhap_boi) + '). Gửi lên file mới sẽ <b>thay</b> phiếu lương đó.');
   }
   hien('mTai');
 }
@@ -2022,7 +2029,7 @@ function cauNghiKyNgan(kq, dt) {
   }
   return tenFile.indexOf('luu dong') >= 0 ? 'Tên file có chữ "lưu động"' + hoi_ : '';
 }
-/** Nút "Thôi, chưa gửi" trong phần html của hộp tải nhầm: đóng hộp, không gọi máy chủ (hoi() chỉ có hai nút Có / Không). */
+/** Nút "Thôi" trong phần html của hộp tải nhầm: đóng hộp, không gọi máy chủ (hoi() chỉ có hai nút Có / Không). */
 function thoiGuiLen(nut) {
   var lop = nut.closest('.lop-phu');
   if (lop) document.body.removeChild(lop);
@@ -2054,7 +2061,7 @@ function moXem(i, j, nut) {
     // 2.17.1: dọn hết dấu vết file vừa chọn trước đó (lưới xem trước, khung so người tuyển, nút Tải Excel) — không thì hiện nhầm số công ty khác
     if (kieuLuoi()) KieuLuoi.xoaTai();
     $('nutXuatMay').classList.add('an'); $('tuyenBao').innerHTML = ''; trangThai.kiemTuyen = null; trangThai.doiTuyen = [];
-    bao('taiBao', kq.canh_bao ? 'do' : 'xanh', kq.canh_bao ? e(kq.canh_bao) : '👉 Bấm tên một người để xem phiếu. Màn này chỉ để xem, không sửa được gì. ' + (kq.nguon_luong === 'may' ? 'Số máy tính lúc ' : 'Bản tải lúc ') + e(lucNgan(kq.nhap_luc)) + '.');
+    bao('taiBao', kq.canh_bao ? 'do' : 'xanh', kq.canh_bao ? e(kq.canh_bao) : '👉 Bấm tên một người để xem phiếu. Màn này chỉ để xem, không sửa được gì. ' + (kq.nguon_luong === 'may' ? 'Số máy tính lúc ' : 'File gửi lúc ') + e(lucNgan(kq.nhap_luc)) + '.');
     var tong = kq.nguoi.reduce(function (t, n) { return t + n.luong.thuc_linh; }, 0);
     $('tom').innerHTML = '<div>Số người<b>' + kq.nguoi.length + '</b></div><div>Tổng thực lĩnh<b>' + tien(tong) + ' đ</b></div>';
     $('phieuXem').innerHTML = ''; $('timNguoi').value = '';
@@ -2084,8 +2091,8 @@ function hoiGuiLen() {
   // vé 02: file lương lưu vào ô THÁNG mà trông như file lương tuần → hỏi trước (không chặn cứng). Hỏi một lần: SE_XOA_KY hỏi lại thì không hỏi nữa.
   var nghi = dt.loai === 'luong' && !dt.laKyNgan && !dt.sua_luoi && !dt.daHoiNham ? cauNghiKyNgan(kq, dt) : '';
   var kyNgan = !!dt.laKyNgan, nhanDt = kyNgan ? 'kỳ ' + tenKyBatKy(dt.kyGui) + ' (tính vào ' + thangNam(dt.thang_qt) + ')' : 'tháng ' + thangNam(dt.ky);
-  hoi((nghi ? '<p class="viec-ke">❓ ' + e(nghi) + '</p><button type="button" class="rong" onclick="thoiGuiLen(this)">Thôi, chưa gửi</button>' : '') +
-      '<p><b>📤 Gửi lên ' + (laCong ? 'BẢNG CÔNG' : 'PHIẾU LƯƠNG') + '</b> ' + nhanDt + ' — ' + e(dt.ten) + '?</p>' +
+  hoi((nghi ? '<p class="viec-ke">❓ ' + e(nghi) + '</p><button type="button" class="rong" onclick="thoiGuiLen(this)">Thôi</button>' : '') +
+      '<h2 class="c-hop-ten">📤 Gửi lên ' + (laCong ? 'BẢNG CÔNG' : 'PHIẾU LƯƠNG') + ' ' + nhanDt + ' — ' + e(dt.ten) + '?</h2>' +
       (laCong && dt.ct ? '<p>' + kq.nguoi.length + ' người. Giờ của họ tự sang hệ tuyển dụng để tính tuyển dụng cho nhân viên.</p>' +   // 2.12.0 vé 04: nhà máy chính thức
         '<p>Nhà máy chính thức: công nhân KHÔNG xem bảng công này, không có phiếu lương.</p>'
       : '<p>' + kq.nguoi.length + ' người' + (laCong ? '' : ', tổng thực lĩnh <b>' + tien(kq.tong.tong_thuc_linh) + ' đ</b>') +
@@ -2096,12 +2103,12 @@ function hoiGuiLen() {
       }).join(' · ') + (dt.gio_sua.length > 6 ? '…' : '') + '</p>' : '') +
       (ktt.length ? '<p class="ai">⚠ ' + ktt.length + ' người có chữ <b>KTT</b> ở cột Ký nhận sẽ bị ẩn khỏi trang công nhân: ' + ktt.slice(0, 8).map(e).join(', ') + (ktt.length > 8 ? '…' : '') + '</p>' : '') +
       (canh ? '<ul class="loi-ds" style="color:#92400e">' + canh + '</ul>' : '') +
-      (trangThai.kiemTuyen && lechTuyen().khac.length ? '<p class="viec-ke">⚠ ' + lechTuyen().khac.length + ' người ghi người tuyển khác hệ tuyển dụng. Muốn sửa trước khi gửi: bấm <b>Thôi, chưa gửi</b> rồi <b>✅ Lấy theo hệ tuyển dụng</b>.</p>' : '') +
+      (trangThai.kiemTuyen && lechTuyen().khac.length ? '<p class="viec-ke">⚠ ' + lechTuyen().khac.length + ' người ghi người tuyển khác hệ tuyển dụng. Muốn sửa trước khi gửi: bấm <b>Thôi</b> rồi <b>✅ Lấy theo hệ tuyển dụng</b>.</p>' : '') +
       (xoa.length ? '<p class="viec-ke">⚠ Mỗi công ty chỉ giữ ' + GIU_KY + ' tháng: gửi tháng ' + thangNam(dt.ky) + ' sẽ <b>XOÁ ' + tenXoa +
                     '</b> — công nhân không tra được tháng đó nữa, phản hồi của tháng đó cũng mất. File Excel gốc vẫn ở máy anh/chị.</p>' : '') +
       (laCong && dt.can_nguong ? khoiNguong(true) : '') +
       '<p class="ai">Không cần ghi lý do: máy tự ghi ai gửi, lúc nào, bao nhiêu người đổi.</p>',
-      nghi ? '📅 Lưu làm lương tuần' : xoa.length ? '📤 Gửi lên và xoá ' + tenXoa : '📤 Gửi lên', nghi ? 'Vẫn lưu làm tháng' : 'Thôi, chưa gửi',
+      nghi ? '📅 Lưu làm lương tuần' : xoa.length ? '📤 Gửi lên và xoá ' + tenXoa : '📤 Gửi lên', nghi ? 'Vẫn lưu làm tháng' : 'Thôi',
       nghi ? chuyenKyNgan : function () { guiLenFile(xoa, false); },
       nghi ? function () { dt.daHoiNham = true; guiLenFile(xoa, false); } : function () {
         if (dt.tu_xem_lai) { XemLai.chuaGui(); return; }
@@ -2325,7 +2332,7 @@ function doiThangTai(ky) {
 /** Workbook (đã đọc bằng thư viện) → soát → hiện xem trước. Tách riêng để thử được không cần chọn file thật. */
 function docWorkbook(wb, tenFile) {
   var dt = trangThai.dangTai, coFile = '';
-  if (dt.tu_nhan) {                                                   // 2.15.0: 📤 Tải file tháng — xem file có gì rồi mới chọn bộ đọc
+  if (dt.tu_nhan) {                                                   // 2.15.0: 📤 Gửi file tháng — xem file có gì rồi mới chọn bộ đọc
     var nh = nhanLoaiFile(wb, dt);
     if (nh.loi) {
       $('xemTruoc').classList.add('an'); $('nutLuu').classList.add('an');
@@ -2509,7 +2516,7 @@ function guiLenFile(xoaKy, dongYGio) {
     if (!r.ok && r.ma === 'SE_XOA_KY') { dt.ky_xoa = r.ky_xoa; hoiGuiLen(); return; }   // danh sách tháng xoá trên trang đã cũ
     if (!r.ok && r.ma === 'TRUNG_NGAY_LUONG' && r.hoi_chua_tra) {
       bao('taiBao', 'cho', '<b>Chưa gửi gì.</b> Có người đã có lương đợt trước cho cùng ngày. Bấm 📤 Gửi lên để trả lời câu hỏi lần nữa.');
-      hoi(cauChuaTra(r), '✅ Chưa nhận, trả gộp lần này', 'Đã nhận hoặc chưa rõ', function () {
+      hoi(cauChuaTra(r) + '<p>Đã nhận hoặc chưa rõ thì bấm <b>Thôi</b>.</p>', '✅ Chưa nhận, trả gộp lần này', 'Thôi', function () {
         dt.xnChuaTra = (dt.xnChuaTra || []).concat(r.nguoi.map(function (n) { return n.khoa; })); guiLenFile(xoaKy, dongYGio);
       }, function () { bao('taiBao', 'cho', '<b>Chưa gửi gì.</b> ' + CAU_DA_NHAN); });
       return;
@@ -2526,7 +2533,7 @@ function guiLenFile(xoaKy, dongYGio) {
     if (!r.ok) {
       // máy chủ cũ còn chặn gửi lại bảng công đã chốt, mà trang mới không còn nút 🔓 Mở khoá → nói thẳng việc phải làm
       var loi = r.ma === 'DA_CHOT' ? 'Máy chủ chưa lên bản 2.4.0 nên chưa nhận gửi lại bảng công đã chốt. Báo người quản trị cập nhật máy chủ, rồi gửi lại. Chưa gửi gì.' : r.loi;
-      bao(oBao, 'do', '<b>Chưa gửi.</b> ' + e(loi) + (r.ma === 'DA_DOI' || r.da_luu ? ' <button onclick="' + (dt.tu_xem_lai ? 'XemLai.lamMoi()' : 'taiLuoi()') + '">🔄 Tải lại</button>' : ''));
+      bao(oBao, 'do', '<b>Chưa gửi.</b> ' + e(loi) + (r.ma === 'DA_DOI' || r.da_luu ? ' <button onclick="' + (dt.tu_xem_lai ? 'XemLai.lamMoi()' : 'taiLuoi()') + '">🔄 Làm mới</button>' : ''));
       return;
     }
     if (dt.sua_luoi && !dt.tu_xem_lai && typeof KieuLuoi !== 'undefined' && KieuLuoi.xongSuaGio) KieuLuoi.xongSuaGio();   // vé 07: ra khỏi chế độ sửa, lưới lấy bản mới
@@ -2542,7 +2549,7 @@ function guiLenFile(xoaKy, dongYGio) {
       bao('luoiBao', r.bo_luong ? 'cho' : 'xanh', '✅ Đã gửi lên bảng công ' + e(dt.ten) + ' ' + nhanDt + ' lúc ' + e(lucNgan(r.nhap_luc)) + ': ' + r.so_nguoi +
           ' người — công nhân tra CCCD + họ tên là xem được ngay.' +
           (r.so_nguoi_doi != null ? ' ' + r.so_nguoi_doi + ' người đổi giờ so với bản trước.' : '') +
-          (r.giu_luong ? ' Phiếu lương kế toán đã tải giữ nguyên cho ' + r.giu_luong + ' người.' : '') +
+          (r.giu_luong ? ' Phiếu lương kế toán đã gửi giữ nguyên cho ' + r.giu_luong + ' người.' : '') +
           (r.cho_tinh_lai ? ' <b>⚠ ' + r.cho_tinh_lai + ' người có phiếu lương mà giờ vừa đổi</b> (' + e((r.ten_cho_tinh_lai || []).join(', ')) +
             (r.cho_tinh_lai > (r.ten_cho_tinh_lai || []).length ? '…' : '') + '): công nhân thấy dòng "phiếu lương đang chờ kế toán tính lại" — báo kế toán gửi lại file tháng.' : '') +
           (r.bo_luong ? ' <b>⚠ ' + r.bo_luong + ' người có phiếu lương nhưng không còn trong bảng công mới</b> — phiếu của họ không còn trong bản mới (phiếu đang hiện chưa đổi); báo kế toán.' : '') +
@@ -2584,16 +2591,16 @@ function hoiGioKhac(r, xoaKy) {
   if (typeof Chung !== 'undefined') {
     Chung.hoi({ tieu: 'Gửi theo giờ trong file?', noi: dau + '.',
       ds: { muc: r.khac.slice(0, 5).map(function (x) { return x.ten + ': ' + x.o + (x.chot !== '' ? ' · bảng công ' + x.chot + ' · file ' + x.file : ''); })
-              .concat(r.tong_khac > 5 ? ['… xem đủ ở màn tải sau khi đóng hộp này'] : []) },
+              .concat(r.tong_khac > 5 ? ['… xem đủ ở màn xem file sau khi đóng hộp này'] : []) },
       canh: 'Gửi lên thì công nhân thấy cả bảng công lẫn phiếu lương theo file này. Giờ trong file sai thì bấm Thôi, sửa file rồi chọn lại.',
       lam: '📤 Gửi theo file này', thoi: 'Thôi' }).then(function (co) { if (co) guiLenFile(xoaKy, true); });
     return;
   }
   hoi('<p><b>' + dau + '.</b></p><ul class="loi-ds">' + r.khac.slice(0, 5).map(dong).join('') +
-      (r.tong_khac > 5 ? '<li>… xem đủ ở màn tải sau khi đóng hộp này</li>' : '') + '</ul>' +
-      '<p>Gửi lên thì công nhân thấy <b>cả bảng công lẫn phiếu lương theo file này</b> (file cuối là chuẩn). Giờ trong file sai thì bấm <b>Thôi, chưa gửi</b>, sửa file rồi tải lại.</p>' +
+      (r.tong_khac > 5 ? '<li>… xem đủ ở màn xem file sau khi đóng hộp này</li>' : '') + '</ul>' +
+      '<p>Gửi lên thì công nhân thấy <b>cả bảng công lẫn phiếu lương theo file này</b> (file cuối là chuẩn). Giờ trong file sai thì bấm <b>Thôi</b>, sửa file rồi gửi lại.</p>' +
       '<p class="ai">Không cần ghi lý do: máy tự ghi số chỗ đổi vào nhật ký.</p>',
-      '📤 Gửi theo file này', 'Thôi, chưa gửi', function () { guiLenFile(xoaKy, true); });
+      '📤 Gửi theo file này', 'Thôi', function () { guiLenFile(xoaKy, true); });
 }
 /** Tải lại lưới, giữ câu báo đang hiện. 2.11.0: câu thêm sau (đối chiếu người tuyển sau chốt) gộp vào bằng themBaoGiu, lưới tải xong trước hay sau đều còn. */
 function themBaoGiu(cau) {
@@ -2780,9 +2787,10 @@ function luuQT() {
 /** `kiemCo` (tuỳ chọn): chạy khi bấm nút Có, trả false thì hộp vẫn mở (vd ô bắt buộc còn trống). */
 function hoi(html, chuCo, chuKhong, khiCo, khiKhong, kiemCo) {
   var lop = document.createElement('div');
-  lop.className = 'lop-phu';
-  lop.innerHTML = '<div class="hop-hoi" role="dialog">' + html + '<div class="nhom-nut"><button class="chinh" data-tl="co">' + e(chuCo) +
-                  '</button><button data-tl="khong">' + e(chuKhong) + '</button></div></div>';
+  lop.className = 'c-lop lop-phu';
+  // cùng dáng, cùng thứ tự nút với Chung.hoi: máy tính "Thôi" trái, điện thoại nút làm ở trên
+  lop.innerHTML = '<div class="c-hop" role="dialog" aria-modal="true">' + html + '<div class="c-hop-nut"><button type="button" class="c-nut phu" data-tl="khong">' + e(chuKhong) +
+                  '</button><button type="button" class="c-nut" data-tl="co">' + e(chuCo) + '</button></div></div>';
   lop.addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-tl]');
     if (!b) return;
@@ -3137,8 +3145,8 @@ function luuGio(dongY, dongYChot) {
     .then(function (r) {
       nut.disabled = false; nut.textContent = '💾 Lưu tháng ' + thangNam(gio.thang);
       if (r.ma === 'DANG_LAY_TU_CHOT') {                               // vé 06: tháng đã có công ty chốt → giờ đang tự lấy từ chốt tháng
-        hoi('<p><b>Tháng ' + thangNam(gio.thang) + ' đang lấy giờ từ chốt tháng</b> (' + r.so_cong_ty + ' công ty đã chốt).</p><p>Tải file này sẽ <b>thay</b> giờ đó; lần chốt tháng sau lại thay bằng số chốt.</p>',
-            'Vẫn dùng file này', 'Thôi, giữ giờ từ chốt tháng', function () { luuGio(dongY, true); },
+        hoi('<p><b>Tháng ' + thangNam(gio.thang) + ' đang lấy giờ từ chốt tháng</b> (' + r.so_cong_ty + ' công ty đã chốt).</p><p>Lưu file này sẽ <b>thay</b> giờ đó; lần chốt tháng sau lại thay bằng số chốt.</p>',
+            'Vẫn dùng file này', 'Thôi', function () { luuGio(dongY, true); },
             function () { bao('gioBao', 'cho', 'Chưa lưu gì. Giờ tháng này vẫn lấy từ chốt tháng.'); });
         bao('gioBao', 'cho', 'Chưa lưu — đang chờ anh/chị trả lời.');
         return;
@@ -3146,13 +3154,13 @@ function luuGio(dongY, dongYChot) {
       if (r.ma === 'THIEU_NHA_MAY') {
         hoi('<p><b>File này thiếu ' + r.thieu.length + ' nhà máy so với lần lưu trước:</b></p><p>' + e(r.thieu.join(', ')) +
             '</p><p>Lưu thì các nhà máy đó <b>không còn số</b> tháng ' + thangNam(gio.thang) + '.</p>',
-            'Vẫn lưu', 'Không, chọn lại file', function () { luuGio(true, dongYChot); },
+            'Vẫn lưu', 'Thôi', function () { luuGio(true, dongYChot); },
             function () { bao('gioBao', 'cho', 'Chưa lưu gì. Bấm 📂 Chọn file giờ để chọn file đủ cả hai vùng.'); });
         bao('gioBao', 'cho', 'Chưa lưu — đang chờ anh/chị trả lời.');
         return;
       }
       if (!r.ok) {
-        bao('gioBao', 'do', '<b>Chưa lưu.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="moGio()">🔄 Tải lại</button>' : ''));
+        bao('gioBao', 'do', '<b>Chưa lưu.</b> ' + e(r.loi) + (r.ma === 'DA_DOI' ? ' <button onclick="moGio()">🔄 Làm mới</button>' : ''));
         return;
       }
       var thang = gio.thang;
@@ -3229,13 +3237,13 @@ function vePH() {
   $('locHM').value = ph.hm;
   var ctLoc = ph.ct && ph.ds.cong_ty.filter(function (c) { return c.ma_ct === ph.ct; })[0];
   $('phDangLoc').classList.toggle('an', !ph.ct);
-  $('phDangLoc').innerHTML = ph.ct ? 'Đang lọc: ' + e(ph.tim) + ' · ' + e(ctLoc ? ctLoc.ten : ph.ct) + ' <button type="button" onclick="boLocPH()">Bỏ lọc</button>' : '';
+  $('phDangLoc').innerHTML = ph.ct ? 'Đang lọc: ' + (ph.tim ? e(ph.tim) + ' · ' : '') + e(ctLoc ? ctLoc.ten : ph.ct) + ' <button type="button" onclick="boLocPH()">Bỏ lọc</button>' : '';
   if (!ph.ds.cong_ty.length) { $('dsPH').innerHTML = '<div class="bao cho">Tài khoản chưa được giao công ty nào — báo người quản trị.</div>'; return; }
   var coViec = [], khong = [];
   ph.ds.cong_ty.forEach(function (c) {
     if (ph.ct && c.ma_ct !== ph.ct) return;
     var vs = c.viec.filter(function (v) { return dungLocPH(v) && (!ph.hm || v.hm === ph.hm) && khopTimPH(v); });
-    if (vs.length) coViec.push({ c: c, vs: vs }); else khong.push(c.ma_ct);
+    if (vs.length) coViec.push({ c: c, vs: vs }); else khong.push(c.ten || c.ma_ct);
   });
   if (!coViec.length) {
     $('dsPH').innerHTML = '<div class="the">' + (ph.tim ? 'Không thấy ai tên / số "' + e(ph.tim) + '".' : ph.hm ? 'Không có phiếu nào ở hạng mục này.' :
@@ -3392,14 +3400,14 @@ function moCK() {
     kq.chon.forEach(function (c) { c.ky.forEach(function (k) { co.push(c.ma_ct + '|' + k.ky); }); });
     $('ckChon').innerHTML = co.length ? kq.chon.map(function (c) {
       return '<optgroup label="' + e(c.ten) + '">' + c.ky.map(function (k) {
-        return '<option value="' + e(c.ma_ct + '|' + k.ky) + '">' + e(c.ma_ct) + ' · ' + e(k.ten_ky) + ' · ' + k.so + ' người · ' + tien(k.tong) + ' đ</option>';
+        return '<option value="' + e(c.ma_ct + '|' + k.ky) + '">' + e(c.ten) + ' · ' + e(k.ten_ky) + '</option>';
       }).join('') + '</optgroup>';
     }).join('') : '';
     if (!co.length) { bao('ckBao', 'cho', 'Chưa có tiền cần chuyển nào ở công ty anh/chị phụ trách — kế toán 📤 Gửi lên phiếu lương thì tiền cần chuyển tự có.'); ck.kq = null; veCK(); return; }
     var muon = ck.ma_ct, cungCT = co.filter(function (x) { return x.split('|')[0] === muon; });
     if (muon && !ck.ky && !cungCT.length) {                             // từ thẻ công ty chưa có tiền cần chuyển: nói rõ, không tự mở công ty khác
-      ck.ma_ct = ''; ck.kq = null; $('ckChon').innerHTML = '<option value="">— Chọn công ty và tháng —</option>' + $('ckChon').innerHTML; $('ckChon').value = '';
-      bao('ckBao', 'cho', 'Công ty <b>' + e(muon) + '</b> chưa có tiền cần chuyển. Bảng lương được 📤 Gửi lên thì danh sách tự có.'); veCK(); return;
+      ck.ma_ct = ''; ck.kq = null; veTomCK(); $('ckChon').innerHTML = '<option value="">— Chọn công ty và tháng —</option>' + $('ckChon').innerHTML; $('ckChon').value = '';
+      bao('ckBao', 'cho', 'Công ty <b>' + e(tenCtyCK(muon)) + '</b> chưa có tiền cần chuyển. Bảng lương được 📤 Gửi lên thì danh sách tự có.'); veCK(); return;
     }
     var giu = co.indexOf(ck.ma_ct + '|' + ck.ky) >= 0 ? ck.ma_ct + '|' + ck.ky : cungCT[0] || co[0];
     $('ckChon').value = giu;
@@ -3411,7 +3419,19 @@ function chonCK(v) {
   var p = String(v || '').split('|');
   if (p[0] !== ck.ma_ct || p[1] !== ck.ky) { ck.qr = {}; ck.form = {}; ck.bao = {}; ck.loc = 'chua'; }
   ck.ma_ct = p[0] || ''; ck.ky = p[1] || '';
+  veTomCK();
   taiCK();
+}
+/** Tên công ty theo mã (không có thì đành ghi mã) — người chuyển tiền không nhớ mã. */
+function tenCtyCK(ma) {
+  var c = [].concat(ck.chon || [], (trangThai.luoi && trangThai.luoi.cong_ty) || []).filter(function (x) { return x.ma_ct === ma; })[0];
+  return (c && c.ten) || ma;
+}
+/** Dòng ngay dưới ô chọn: số người, tổng tiền của đúng công ty, đúng đợt đang chọn (ô chọn chỉ ghi tên + đợt cho khỏi bị cắt). */
+function veTomCK() {
+  var c = (ck.chon || []).filter(function (x) { return x.ma_ct === ck.ma_ct; })[0];
+  var k = c && c.ky.filter(function (x) { return x.ky === ck.ky; })[0];
+  $('ckTom').textContent = k ? c.ten + ' · ' + k.ten_ky + ': ' + k.so + ' người · ' + tien(k.tong) + ' đ' : '';
 }
 function taiCK(cauGiu) {
   if (!ck.ma_ct) return;
@@ -3452,7 +3472,7 @@ function theCK(r) {
   if (r.ghi_chu) h += '<div class="canh-ck">⚠ ' + e(r.ghi_chu) + '</div>';
   var nutKq = function (kiem) {
     return '<div class="nhom-nut"><button class="chinh"' + tat + ' data-ma="' + ma + '" onclick="moFormCK(this,\'xong\')">✅ Đã chuyển</button>' +
-      '<button' + tat + ' data-ma="' + ma + '" onclick="moFormCK(this,\'tra\')">↩ Chưa chuyển, trả lại</button>' +
+      '<button' + tat + ' data-ma="' + ma + '" onclick="moFormCK(this,\'tra\')">Chưa chuyển, trả lại</button>' +
       (kiem ? '' : '<button' + tat + ' data-ma="' + ma + '" onclick="khongChacCK(this)">❓ Không chắc đã chuyển</button>') + '</div>';
   };
   if (r.tt === 'chua' && r.khong_con) h += '<div class="tt-dong">⛔ Không chuyển — người này không còn trong phiếu lương. Hỏi kế toán.</div>';
@@ -3553,7 +3573,7 @@ function formCK(r) {
   if (f === 'tra') {
     return '<div class="form-ck"><label for="ckLy-' + ma + '">Lý do chưa chuyển (bắt buộc)</label><input type="text" id="ckLy-' + ma + '" maxlength="200" autocomplete="off" placeholder="Ví dụ: sai số, hỏi lại công nhân">' +
       (r.tt === 'kiem' ? '<label class="tich"><input type="checkbox" id="ckLs-' + ma + '"> Tôi ' + CAU_TRA_LS_TRANG + '</label>' : '') +
-      '<div class="nhom-nut"><button class="chinh"' + tat + ' data-ma="' + ma + '" onclick="traLaiCK(this)">↩ Trả lại (Chưa chuyển)</button><button data-ma="' + ma + '" onclick="moFormCK(this,\'\')">Thôi</button></div></div>';
+      '<div class="nhom-nut"><button class="chinh"' + tat + ' data-ma="' + ma + '" onclick="traLaiCK(this)">Trả lại (Chưa chuyển)</button><button data-ma="' + ma + '" onclick="moFormCK(this,\'\')">Thôi</button></div></div>';
   }
   return '<div class="form-ck nguy-ck"><p><b>⚠ Mở lại khoản đã chuyển.</b> Khoản sang <b>Chưa rõ đã chuyển</b> (không về Chưa chuyển): người giữ tra lịch sử ngân hàng rồi bấm lại. Chỉ làm khi ghi nhầm.</p>' +
     '<label for="ckMo-' + ma + '">Lý do mở lại (bắt buộc)</label><input type="text" id="ckMo-' + ma + '" maxlength="200" autocomplete="off">' +
@@ -3578,14 +3598,14 @@ function ghiCK(ma, goiTin, khiXong, cauMang) {
     ck.bao[ma] = '<div class="bao do">' + e(r.loi || 'Chưa làm được — thử lại sau ít giây.') + '</div>';
     if (r.ma === 'DA_DOI' || r.ma === 'DA_XONG' || r.ma === 'DANG_GIU' || r.ma === 'CAN_KIEM' || r.ma === 'KHONG_GIU' || r.ma === 'CHUA_GIU' || r.ma === 'KHONG_CO_KHOAN') {
       var giu = ck.bao[ma];
-      taiCK(['do', e(r.loi) + ' — đã tải lại danh sách.']);              // dòng có thể đã sang nhóm khác: câu báo cả ở đầu màn
+      taiCK(['do', e(r.loi) + ' — đã lấy lại danh sách.']);              // dòng có thể đã sang nhóm khác: câu báo cả ở đầu màn
       ck.bao[ma] = giu;
     }
     veCK();
   });
 }
 function hoiKhacChu(ma, cau) {
-  hoi('<p><b>' + e(cau) + '</b></p><p class="ai">Máy ghi lại người xác nhận và giờ xác nhận.</p>', 'Xác nhận chuyển vào tài khoản không đúng tên công nhân', 'Thôi, chưa nhận',
+  hoi('<p><b>' + e(cau) + '</b></p><p class="ai">Máy ghi lại người xác nhận và giờ xác nhận.</p>', 'Xác nhận chuyển vào tài khoản không đúng tên công nhân', 'Thôi',
       function () { ghiNhanCK(ma, true, true); });
 }
 /** Nhận khoản mới: luôn hỏi xác nhận ĐÚNG CHỦ TÀI KHOẢN trước khi ra QR (cảnh báo không đúng tên công nhân / mã QR ẩn nằm đầu hộp). Mở lại QR của khoản đang giữ: không hỏi. */
@@ -3600,7 +3620,7 @@ function nhanCK(nut) {
       '<dt>Tài khoản</dt><dd>' + e(r.ngan_hang) + ' ••••' + e(r.so4) + '</dd>' +
       '<dt>Chủ tài khoản</dt><dd><b>' + e(r.ten_chu_tk) + '</b></dd>' +
       '<dt>Số tiền</dt><dd><b>' + tien(r.so_tien) + ' đ</b></dd></dl><p class="ai">Máy ghi lại người xác nhận và giờ xác nhận.</p>',
-      r.khac_chu ? 'Xác nhận chuyển vào tài khoản không đúng tên công nhân' : 'Đúng chủ tài khoản — hiện QR', 'Thôi, chưa nhận',
+      r.khac_chu ? 'Xác nhận chuyển vào tài khoản không đúng tên công nhân' : 'Đúng chủ tài khoản — hiện QR', 'Thôi',
       function () { ghiNhanCK(ma, !!r.khac_chu, true); });
 }
 function ghiNhanCK(ma, xn, xnChu) {
@@ -3642,7 +3662,7 @@ function traLaiCK(nut) {
     delete ck.qr[ma]; delete ck.form[ma];
     var x = timCK(ma);
     if (x) { x.tt = 'chua'; x.cua_toi = false; x.giu_boi = ''; x.giu_luc = ''; x.doi_so = false; }
-    ck.bao[ma] = '<div class="bao xanh">↩ Đã trả lại — khoản về Chưa chuyển. Lỡ tay thì bấm 💸 Hiện mã QR để chuyển lại (nếu chưa ai khác nhận).</div>';
+    ck.bao[ma] = '<div class="bao xanh">Đã trả lại — khoản về Chưa chuyển. Lỡ tay thì bấm 💸 Hiện mã QR để chuyển lại (nếu chưa ai khác nhận).</div>';
     taiCK();
   });
 }
@@ -3742,7 +3762,7 @@ function htmlDC() {
     '<label for="dcThang">Tháng</label><select id="dcThang" onchange="doiDC(\'thang\', this.value)">' + thg + '</select>' +
     '<div class="nhom-nut"><button type="button" onclick="taiDC()">🔄 Xem lại</button>' +
     '<button type="button" class="chinh"' + (dc.kq ? '' : ' disabled') + ' onclick="xuatExcelDC()">⬇ Tải Excel</button>' +
-    (kieuLuoi() ? '' : '<button type="button" onclick="dongDC()">↩ Về chuyển lương</button>') + '</div>' +
+    (kieuLuoi() ? '' : '<button type="button" onclick="dongDC()">◀ Chuyển lương</button>') + '</div>' +
     '<label class="dc-loc"><input type="checkbox"' + (dc.lech ? ' checked' : '') + ' onchange="locDC(this.checked)"> Chỉ dòng lệch</label></div>' + dc.bao;
   var kq = dc.kq;
   if (!kq) return h;

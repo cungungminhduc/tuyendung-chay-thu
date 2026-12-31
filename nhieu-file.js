@@ -309,7 +309,7 @@ function chonCTNhieu(id, ma) {
   r.ma_ct = ma; docNhieu(r);
   xetNhieu(); veNhieu(); kiemTuyenNhieu();
 }
-/** 👁 Mở xem riêng: đúng màn gửi một file (sửa ô lỗi, "Lấy tên này", xem phiếu từng người, chuyển lương tuần). Xong bấm ↩ là về lại lượt này. */
+/** 👁 Mở xem riêng: đúng màn gửi một file (sửa ô lỗi, "Lấy tên này", xem phiếu từng người, chuyển lương tuần). Xong bấm ◀ là về lại lượt này. */
 function moRiengNhieu(id) {
   var r = fileNhieu(id);
   if (!r || nhieu.dang || !r.wb || !r.ma_ct) return;
@@ -323,13 +323,14 @@ function moRiengNhieu(id) {
   trangThai.oSua = r.oSua.slice();
   trangThai.wbDoc = null;
   nhieu.mo = id;
+  $('nutQuayLai').textContent = '◀ Gửi nhiều file';   // nút về ghi đúng nơi sẽ tới
   docWorkbook(r.wb, r.ten_file);
   if (r.tuan && r.suaTay && trangThai.kqDoc && trangThai.kqDoc.ok) {   // ngày đã sửa ở lượt nhiều file thì mang theo
     $('kyTu').value = r.tu; $('kyDen').value = r.den; $('kyThang').value = r.thang;
     kyNganDoi();
   }
 }
-/** ↩ ở màn gửi một file. Trả true nếu đang xem riêng từ lượt nhiều file (đưa về lượt đó, mang theo ô vừa sửa / file vừa chọn lại). */
+/** ◀ ở màn gửi một file. Trả true nếu đang xem riêng từ lượt nhiều file (đưa về lượt đó, mang theo ô vừa sửa / file vừa chọn lại). */
 function veTuRiengNhieu() {
   var r = nhieu.mo == null ? null : fileNhieu(nhieu.mo), dt = trangThai.dangTai;
   if (!r) return false;
@@ -363,18 +364,75 @@ function nhacNhieu() {
 }
 
 // ---------------- GỬI ----------------
+/** Cùng khuôn `dangTai` của màn gửi một file, để dùng lại đúng phần so bản cũ + hoàn tác của gui-luong.js. */
+function dtNhieu(r) {
+  var c = ctNhieu(r.ma_ct);
+  return { ma_ct: r.ma_ct, ten: c.ten, ky: r.tuan ? '' : r.ky, kyGui: r.tuan ? r.ky : undefined, laKyNgan: r.tuan, thang_qt: r.tuan ? r.thang : '', phien_ban_ky: r.pb, ky_xoa: r.tuan ? [] : r.xoa || [] };
+}
+/** Trước khi hỏi: lấy bản công nhân đang xem (và lương tháng trước) của từng nhà máy để nói ai mất phiếu — như màn gửi một file. Chỉ đọc. */
 function hoiGuiNhieu() {
-  var ds = nhieu.ds.filter(function (r) { return r.tt === 'gui'; }), nguoi = 0, tong = 0, thay = 0;
+  var ds = nhieu.ds.filter(function (r) { return r.tt === 'gui'; }), luot = nhieu;
   if (!ds.length || nhieu.dang || nhieu.dangKiem) return;
-  ds.forEach(function (r) { var k = kyNhieu(r); nguoi += r.kq.nguoi.length; tong += r.kq.tong.tong_thuc_linh; if (k && k.co_luong) thay++; });
-  hoi('<p><b>📤 Gửi ' + ds.length + ' file lương lên?</b></p><table class="bang-chot"><tr><th>Nhà máy</th><th>Lương</th><th>Người</th><th>Thực lĩnh</th></tr>' +
-      ds.map(function (r) {
-        return '<tr><td>' + e(ctNhieu(r.ma_ct).ten) + '</td><td>' + tenKyNhieu(r) + '</td><td>' + r.kq.nguoi.length + '</td><td>' + tien(r.kq.tong.tong_thuc_linh) + ' đ</td></tr>';
-      }).join('') + '<tr><td colspan="2"><b>Cộng</b></td><td><b>' + nguoi + '</b></td><td><b>' + tien(tong) + ' đ</b></td></tr></table>' +
-      (thay ? '<p class="viec-ke">⚠ ' + thay + ' file của nhà máy đã có phiếu lương đợt đó: file mới sẽ <b>thay</b> phiếu cũ.</p>' : '') +
-      '<p>Gửi xong công nhân xem được ngay. Máy gửi lần lượt; anh/chị làm việc khác được, chỉ cần <b>đừng đóng trang này</b>. File nào lỗi thì máy ghi lại rồi gửi tiếp file sau.</p>' +
-      (!chiLuongTuan() && ds.some(function (r) { return !r.tuan; }) ? '<p class="ai">Chưa chốt tháng: kiểm xong thì chốt sau.</p>' : ''),
-      '📤 Gửi ' + ds.length + ' file', 'Thôi, chưa gửi', function () { chayNhieu(ds); });
+  var so = ds.map(function (r) { return { r: r, cu: null, truoc: null, loiCu: false }; }), viec = [];
+  so.forEach(function (x) {
+    var r = x.r, k = kyNhieu(r);
+    if (k && k.co_luong) viec.push(GuiLuong.docBanCu(r.ma_ct, r.ky).then(function (o) { if (o) x.cu = o; else x.loiCu = true; }));
+    var tr = r.tuan ? '' : kyLienTruoc(r.ky);
+    if (tr && ctNhieu(r.ma_ct).ky.some(function (y) { return y.ky === tr && y.co_luong; })) {
+      viec.push(GuiLuong.docBanCu(r.ma_ct, tr).then(function (o) { if (o) x.truoc = o; else x.loiCu = true; }));
+    }
+  });
+  if (!viec.length) { hopGuiNhieu(so); return; }
+  nhieu.dang = 'so'; veNhieu();
+  bao('nhieuBao', 'cho', '⏳ Đang so với bản công nhân đang xem…');
+  Promise.all(viec).then(function () {
+    if (luot !== nhieu) return;
+    nhieu.dang = ''; bao('nhieuBao', '', ''); veNhieu();
+    hopGuiNhieu(so);
+  });
+}
+/** Chỗ nên xem của một file: cùng bộ soát với màn gửi một file. Lỗi bộ soát thì coi như không có. */
+function soatNhieu(x) {
+  if (typeof SoatFile === 'undefined') return null;
+  var cacTrang = {};
+  try {
+    x.r.wb.SheetNames.forEach(function (t) { cacTrang[t] = bangTuTrang(x.r.wb.Sheets[t]); });
+    return SoatFile.soat({ kq: x.r.kq, cacTrang: cacTrang, thangTruoc: x.truoc ? x.truoc.nguoi : null, banCu: x.cu ? x.cu.nguoi : null });
+  } catch (loi) { return null; }
+}
+function hopGuiNhieu(so) {
+  var luot = nhieu, ds = so.map(function (x) { return x.r; });
+  var nguoi = 0, tong = 0, thay = 0, soMat = 0, xoa = false, muc = [], duoc = [], khong = [];
+  so.forEach(function (x) {
+    var r = x.r, c = ctNhieu(r.ma_ct), k = kyNhieu(r), dt = dtNhieu(r), ten = c.ten, ky = tenKyNhieu(r);
+    nguoi += r.kq.nguoi.length; tong += r.kq.tong.tong_thuc_linh; if (k && k.co_luong) thay++;
+    muc.push(ten + ', ' + ky + ': ' + r.kq.nguoi.length + ' người · ' + Chung.tien(r.kq.tong.tong_thuc_linh) +
+      (x.cu ? ' (bản đang xem: ' + x.cu.nguoi.length + ' người · ' + Chung.tien(GuiLuong.tongThucLinh(x.cu.nguoi)) + '). ' + GuiLuong.cauDoi(GuiLuong.soSanh(x.cu.nguoi, r.kq.nguoi)) : ''));
+    var soat = soatNhieu(x), mat = GuiLuong.nguoiMatPhieu(dt, r.kq, x.cu, soat);
+    if (mat.length) { soMat += mat.length; muc.push(ten + ' — ' + GuiLuong.cauMat(mat)); }
+    if (x.loiCu) muc.push('⚠ ' + ten + ': chưa so được với bản cũ. Muốn so thì bấm Thôi rồi gửi lại.');
+    var ktt = r.kq.nguoi.filter(function (n) { return n.ky_nhan === 'KTT'; });
+    if (ktt.length) muc.push('⚠ ' + ten + ': ' + ktt.length + ' người ghi KTT sẽ bị ẩn khỏi trang công nhân: ' + ktt.slice(0, 6).map(function (n) { return n.ten_hien; }).join(', ') + (ktt.length > 6 ? '…' : ''));
+    var xem = soat ? soat.phaiSua.concat(soat.nenXem).filter(function (m) { return !/^(chi_co_|thang_truoc_khong_co)/.test(m.ma); }) : [];
+    xem.slice(0, 3).forEach(function (m) { muc.push('⚠ ' + ten + ' — nên xem: ' + m.cau); });
+    if (xem.length > 3) muc.push('⚠ ' + ten + ': còn ' + (xem.length - 3) + ' chỗ nên xem. Bấm Thôi rồi 👁 Mở xem riêng.');
+    if (dt.ky_xoa.length) { xoa = true; muc.push('⚠ ' + ten + ': gửi sẽ XOÁ ' + chuXoa(dt.ky_xoa) + ', công nhân không tra được nữa.'); }
+    (GuiLuong.doanHoanTac(dt, r.kq, x.cu) && !(k && k.co_luong && !x.cu) ? duoc : khong).push(ten);
+  });
+  var cau = [!duoc.length ? 'Gửi loạt không hoàn tác được. Gửi nhầm thì gửi lại file đúng.'
+    : !khong.length ? 'Gửi nhầm thì hoàn tác được từng nhà máy, tới khi đóng trang.'
+    : 'Hoàn tác được tới khi đóng trang: ' + duoc.join(', ') + '. Không hoàn tác được: ' + khong.join(', ') + '.'];
+  if (thay) cau.push(thay + ' file của nhà máy đã có phiếu lương đợt đó: file mới sẽ thay phiếu cũ.');
+  if (!chiLuongTuan() && ds.some(function (r) { return !r.tuan; })) cau.push('Chưa chốt tháng: kiểm xong thì chốt sau.');
+  cau.push('Máy gửi lần lượt, đừng đóng trang.');
+  var hop = {
+    tieu: 'Gửi ' + ds.length + ' file lương lên?',
+    noi: nguoi + ' người · ' + Chung.tien(tong) + '. Công nhân xem được ngay.',
+    ds: { cau: cau.join(' '), muc: muc },
+    lam: '📤 Gửi ' + ds.length + ' file', thoi: 'Thôi', nguy: xoa
+  };
+  if (soMat) { hop.canh = '⚠ ' + soMat + ' người sẽ không có phiếu lương. Tên ở từng nhà máy bên dưới.'; hop.tich = 'Tôi đã xem'; }
+  Chung.hoi(hop).then(function (ok) { if (ok && luot === nhieu) chayNhieu(ds); });
 }
 function goiNhieu(r, lan) {
   return goi({ hanh_dong: 'kt_luu_nhap', phien: trangThai.phien, ma_ct: r.ma_ct, ky: r.ky, thang_qt: r.tuan ? r.thang : undefined, xn_chua_tra: r.tuan && r.xnChuaTra.length ? r.xnChuaTra : undefined, phien_ban_ky: r.pb, ten_file: r.ten_file, nguoi: r.kq.nguoi, xoa_ky: r.tuan ? [] : r.xoa || [],
@@ -395,14 +453,19 @@ function chayNhieu(ds) {
     nhieu.hien = r.id; nhieu.xong = i;
     veNhieu();
     bao('nhieuBao', 'cho', '⏳ Đang gửi ' + (i + 1) + '/' + ds.length + ': <b>' + e(ctNhieu(r.ma_ct).ten) + '</b>… Đừng đóng trang.');
-    goiNhieu(r, 0).then(function (x) {
-      if (luot !== nhieu) return;
+    var dt = dtNhieu(r), chup = null;
+    GuiLuong.chupTruocGui(dt).then(function (c) {                     // giữ bản công nhân đang xem, để còn hoàn tác
+      chup = c;
+      return luot === nhieu ? goiNhieu(r, 0) : null;
+    }).then(function (x) {
+      if (luot !== nhieu || !x) return;
       r.nhac = '';
-      if (x.ok) ghiXongNhieu(r, r.kq, x);
+      if (x.ok) { ghiXongNhieu(r, r.kq, x); GuiLuong.ghiHoanTac(dt, x, chup); }
+      else if (x.ma === 'TAM') { r.canDo = true; GuiLuong.boHoanTac(dt); }
       else if (x.ma === 'GIO_KHAC') r.gioKhac = { so_nguoi_lech: x.so_nguoi_lech, tong_khac: x.tong_khac, khac: x.khac || [] };
       else if (x.ma === 'TRUNG_NGAY_LUONG' && x.hoi_chua_tra) r.chuaTra = x;
       else if (x.ma === 'SE_XOA_KY') r.kyXoa = x.ky_xoa;
-      else if (x.ma === 'TAM' || x.ma === 'DA_DOI') r.canDo = true;   // chưa biết máy chủ đã ghi chưa → xem lại số trên máy chủ sau cả lượt
+      else if (x.ma === 'DA_DOI') r.canDo = true;                     // chưa biết máy chủ đã ghi chưa (cả TAM ở trên) → xem lại số trên máy chủ sau cả lượt
       else r.nhac = 'Chưa gửi được: ' + (x.loi || 'máy chủ không trả lời.');
       mot(i + 1);
     });
@@ -423,7 +486,7 @@ function chayNhieu(ds) {
 }
 function ghiXongNhieu(r, kq, x) {
   r.xong = true; r.tt = 'xong';
-  r.kqGui = { so_nguoi: x.so_nguoi || kq.nguoi.length, tong: x.tong_thuc_linh != null ? x.tong_thuc_linh : kq.tong ? kq.tong.tong_thuc_linh : null, luc: x.nhap_luc || '',
+  r.kqGui = { pb: x.phien_ban || 0, so_nguoi: x.so_nguoi || kq.nguoi.length, tong: x.tong_thuc_linh != null ? x.tong_thuc_linh : kq.tong ? kq.tong.tong_thuc_linh : null, luc: x.nhap_luc || '',
               them: cauTuChot(x.tu_chot) + khoiChi(x, r.ma_ct, r.ky) };
   r.wb = null; r.kq = null; r.doiTuyen = [];                           // nhả bộ nhớ: sổ Excel đã gửi không cần nữa
 }
@@ -468,7 +531,11 @@ function theNhieu(r) {
   var h = '<div class="the nhieu-f"><h3>' + (c ? e(c.ten) : '❓ Chưa rõ nhà máy') + '</h3>' +
     (r.ky || r.tuan ? '<p><b>' + (r.tuan ? '📅 ' : '🗓 ') + (tenKyNhieu(r) || 'Lương tuần, chưa rõ ngày') + '</b></p>' : '');
   if (r.xong) {
-    return h + '<p>' + r.kqGui.so_nguoi + ' người' + (r.kqGui.tong == null ? '' : ' · ' + tien(r.kqGui.tong) + ' đ') + (r.kqGui.luc ? ' · gửi lúc ' + e(lucNgan(r.kqGui.luc)) : '') + '</p><p class="ai">' + e(r.ten_file) + '</p>' + r.kqGui.them + '</div>';
+    var daHoan = typeof GuiLuong !== 'undefined' && !nhieu.dang && GuiLuong.daHoan(r.ma_ct, r.ky, r.kqGui.pb), ht = '';
+    if (typeof GuiLuong !== 'undefined' && !nhieu.dang) {
+      ht = daHoan ? '<p><b>↩ Đã hoàn tác lần gửi này.</b> Công nhân xem lại bản trước.</p>' : GuiLuong.htmlHoanTac(r.ma_ct, r.ky);
+    }
+    return h + '<p>' + r.kqGui.so_nguoi + ' người' + (r.kqGui.tong == null ? '' : ' · ' + tien(r.kqGui.tong) + ' đ') + (r.kqGui.luc ? ' · gửi lúc ' + e(lucNgan(r.kqGui.luc)) : '') + '</p><p class="ai">' + e(r.ten_file) + '</p>' + (daHoan ? '' : r.kqGui.them) + ht + '</div>';
   }
   var docDuoc = !!(r.kq && r.kq.ok), luuY = [];
   if (docDuoc) h += '<p><b>' + r.kq.tong.so_nguoi + ' người · ' + tien(r.kq.tong.tong_thuc_linh) + ' đ</b></p>';
@@ -502,7 +569,7 @@ function theNhieu(r) {
   h += '<div class="nhieu-nut">';
   if (r.lechTuyen && !r.daXem.tuyen) h += nut('layTuyenNhieu', '✅ Lấy theo hệ tuyển dụng', 'chinh');
   if (r.tt === 'xem' && !r.ly.some(function (l) { return l.chan; })) h += nut('daXemNhieu', '👍 Tôi đã xem, cho gửi file này');
-  if (r.tt === 'gui' && Object.keys(r.daXem).length) h += nut('xemLaiNhieu', '↩ Để lại, chưa gửi file này');
+  if (r.tt === 'gui' && Object.keys(r.daXem).length) h += nut('xemLaiNhieu', 'Để lại, chưa gửi file này');
   if (r.wb && c && !r.loi && !c.chinh_thuc && !(k && k.thang_chot_luc)) h += nut('moRiengNhieu', r.tt === 'loi' ? '👁 Mở để sửa' : '👁 Mở xem riêng');
   return h + nut('boFileNhieu', '✖ Bỏ file này') + '</div></div>';
 }
@@ -520,7 +587,7 @@ function veNhieu() {
   var so = (nhom.gui || []).length, nutGui = $('nutNhieuGui');
   nutGui.classList.toggle('an', !so && nhieu.dang !== 'gui');
   nutGui.disabled = !!nhieu.dang || doi || !so;
-  nutGui.textContent = nhieu.dang === 'gui' ? '⏳ Đang gửi ' + (nhieu.xong + 1) + '/' + nhieu.tong + '…' : nhieu.dang === 'doc' ? '⏳ Đang đọc file…' : doi ? '⏳ Đang so người tuyển…'
+  nutGui.textContent = nhieu.dang === 'gui' ? '⏳ Đang gửi ' + (nhieu.xong + 1) + '/' + nhieu.tong + '…' : nhieu.dang === 'doc' ? '⏳ Đang đọc file…' : nhieu.dang === 'so' ? '⏳ Đang so với bản cũ…' : doi ? '⏳ Đang so người tuyển…'
     : '📤 Gửi ' + (so > 1 ? 'hết ' : '') + so + ' file';
   $('nhieuNut').classList.toggle('an', !!nhieu.dang || !thangDuocNhieu());
   $('nhieuNutTuan').classList.toggle('an', !!nhieu.dang || !lamLuongTuan());

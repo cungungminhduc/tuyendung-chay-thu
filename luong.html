@@ -49,7 +49,7 @@
          line-height: 1.45; padding: 0 16px 60px; }
   .khung { max-width: 640px; margin: 0 auto; }
   header { padding: 16px 0 12px; }
-  header h1 { font-size: 22px; }
+  header h1 { font-size: 22px; margin-top: 10px; }
   h2 { font-size: 1.08rem; margin-bottom: 8px; }
   .the { background: var(--the); border-radius: 12px; box-shadow: 0 1px 8px rgba(0,0,0,.07); padding: 18px 16px; margin-bottom: 14px; }
   .chi { background: #eff6ff; border-left: 4px solid var(--chinh); padding: 10px 12px; border-radius: 8px; margin-bottom: 6px; }
@@ -229,7 +229,8 @@
 <body>
 <div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
 <div class="khung">
-  <header class="khong-in"><h1>Xem lương</h1></header>
+  <!-- đường về: rời trang là pagehide → xoaHet(), số lương đang hiện mất như "Tra người khác" -->
+  <header class="khong-in"><a class="c-nut phu" href="trangchu.html">◀ Trang chủ</a><h1>Xem lương</h1></header>
   <div id="daiCauHinh" class="dai-do an khong-in">Trang tra cứu chưa sẵn sàng — báo quản lý của công ty.</div>
 
   <!-- TRA -->
@@ -639,7 +640,7 @@ function dongYLuong(i) {
     if (sang) sangStk();
   });
 }
-/** Đồng ý lương xong → mở luôn thẻ 🏦 (chưa có số thì hiện ngay 📷 Tải ảnh QR / ✍️ Nhập tay) và cuộn tới đó. */
+/** Đồng ý lương xong → mở luôn thẻ 🏦 (chưa có số thì hiện ngay 📷 Chọn ảnh QR / ✍️ Nhập tay) và cuộn tới đó. */
 function sangStk() {
   if (typeof NGAN_HANG === 'undefined' || stk.tat || !stk.nguoi) return;
   if (!stk.mo) { stk.mo = true; if (!stk.tt && !stk.dang) guiXemStk(); else ve(); }
@@ -693,7 +694,7 @@ function trangThaiStk() {
   if (!t.co) {
     return h + '<p class="buoc">👉 Thêm số tài khoản để nhận lương chuyển khoản</p>' +
       (stk.qrDang ? '<div class="bao cho">⏳ Đang đọc ảnh…</div>' :
-        '<button class="rong gui-tk' + (coDocQR() ? '' : ' an') + '" id="stkQR" onclick="stkMoAnh()">📷 Tải ảnh QR</button>' +
+        '<button class="rong gui-tk' + (coDocQR() ? '' : ' an') + '" id="stkQR" onclick="stkMoAnh()">📷 Chọn ảnh QR</button>' +
         '<input type="file" accept="image/*" id="stkAnh" class="an" autocomplete="off" onchange="stkChonAnh(this)">' +
         '<button class="rong' + (coDocQR() ? '' : ' chinh') + '" onclick="stkNhapTay()">Nhập tay</button>');
   }

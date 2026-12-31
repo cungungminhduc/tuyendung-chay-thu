@@ -76,6 +76,7 @@
   .loi{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--c-loi-nen);color:var(--c-loi);font-size:16px;line-height:1.5}
   .loi button{min-height:48px;margin-left:8px;padding:6px 12px;border:1px solid var(--c-loi);border-radius:8px;background:var(--c-the);color:var(--c-loi);font-size:16px;font-weight:600;cursor:pointer}
   .nhac{margin:10px 16px 0;padding:12px 14px;border-radius:10px;background:var(--c-canh-nen);border:1px solid #f0dda0;color:var(--c-canh);font-size:16px;line-height:1.5}
+  .boc .c-cach-lam{margin:8px 16px 0}
   .mach{padding:4px 16px 18px;font-size:16px;color:var(--c-phu);line-height:1.55}
   .ve-chu{display:inline-flex;align-items:center;gap:7px;min-height:48px;margin:10px 0 0 16px;padding:8px 14px;border:1px solid var(--c-vien);
     border-radius:10px;background:var(--c-the);color:var(--c-chinh);font-size:16px;font-weight:700;text-decoration:none}
@@ -175,7 +176,8 @@
   </div>
   <div id="dn_loi" class="loi an" role="alert"></div>
   <button class="c-nut nut-rong" id="nut_dn" type="button">Đăng nhập</button>
-  <div class="mach">Dùng chung tài khoản với trang Người tôi tuyển. Đã đăng nhập ở trang đó trên máy này thì vào thẳng.</div>
+  <div class="mach">Tài khoản như trang Người tôi tuyển.</div>
+  <details class="c-cach-lam"><summary>Cách làm?</summary><p>Đã đăng nhập ở trang Người tôi tuyển trên máy này thì vào thẳng.</p></details>
 </div>
 
 <!-- TRANG CHÍNH -->
@@ -185,9 +187,13 @@
     <div class="ten-trang"><h1>Đăng ký người mới (nhập bù)</h1><div class="phu" id="ds_ai">—</div></div>
     <button type="button" class="nut-thoat" id="nut_thoat">Đăng xuất</button>
   </div>
-  <div class="nhac">Cho người <b>đã đi làm mà chưa kịp đăng ký</b>. Chọn công ty + <b>ngày đã qua</b> — ngày đó vừa là ngày đăng ký
-    vừa là ngày đi làm. <b>Không báo nhóm Zalo, không xét chống trùng.</b> Lưu xong người đó hiện ở Người tôi tuyển → bấm
-    <b>Vào làm</b> để chọn ngày vào làm. Người đi làm <b>hôm nay</b> thì đăng ký ở trang đăng ký thường.</div>
+  <div class="nhac">Cho người <b>đã đi làm</b> mà chưa đăng ký.</div>
+  <details class="c-cach-lam"><summary>Cách làm?</summary>
+    <p>Chọn công ty + <b>ngày đã qua</b> — ngày đó vừa là ngày đăng ký vừa là ngày đi làm.
+    <b>Không báo nhóm Zalo, không xét chống trùng.</b></p>
+    <p>Lưu xong người đó hiện ở Người tôi tuyển → bấm <b>Vào làm</b> để chọn ngày vào làm.
+    Người đi làm <b>hôm nay</b> thì đăng ký ở trang đăng ký thường.</p>
+    <p>Khi sửa phiếu: quét lại thẻ thì máy điền lại cả số căn cước, ngày cấp.</p></details>
   <div id="trang_loi" class="loi an" role="alert"></div>
 
   <div class="che-do" id="the">
@@ -204,7 +210,7 @@
         </button>
         <span class="giua"><b id="tieu_form">NHẬP BÙ NGƯỜI MỚI</b><span id="nhan_mang" class="an"></span></span>
       </div>
-      <div class="goiquet" id="goi_quet">Bấm <b>máy ảnh</b> rồi <b>chụp mặt thẻ có mã QR</b> — máy tự điền. Hoặc điền tay bên dưới.</div>
+      <div class="goiquet" id="goi_quet">Bấm <b>máy ảnh</b> chụp mã QR, hoặc điền tay.</div>
       <div class="canhbao" id="canh_bao"></div>
 
       <div class="khoi">
@@ -242,8 +248,9 @@
 
   <div id="khoi_ds" class="an">
     <div class="khoi"><div id="ds_noi"></div></div>
-    <div class="mach">Phiếu đã nhập bù của bạn, ngày đi làm mới nhất trước. Bấm <b>Sửa</b> nếu điền sai ngày, công ty, ca hay
-      thông tin người. Đổi sang công ty khác mảng thì không sửa được — nhập bù phiếu mới.</div>
+    <div class="mach">Điền sai thì bấm <b>Sửa</b>.</div>
+    <details class="c-cach-lam"><summary>Cách làm?</summary><p>Đây là phiếu nhập bù của bạn, ngày đi làm mới nhất đứng trước.
+      Sửa được ngày, công ty, ca và thông tin người. Đổi sang công ty khác mảng thì không sửa được — nhập bù phiếu mới.</p></details>
   </div>
 </div>
 
@@ -537,7 +544,7 @@ function moSua(p) {
   // CCCD đầy đủ không gửi xuống trang: để trống = giữ số cũ.
   $('so_cccd').placeholder = 'Giữ số cũ ' + p.cccd4 + ' — gõ số mới nếu sai';
   $('tieu_form').textContent = 'SỬA PHIẾU ' + p.ma_ld;
-  $('goi_quet').innerHTML = 'Sửa ô nào sai rồi bấm <b>Lưu sửa</b>. Quét lại thẻ thì máy điền lại cả CCCD, ngày cấp.';
+  $('goi_quet').innerHTML = 'Sửa ô sai rồi bấm <b>Lưu sửa</b>.';
   $('hang_ghi_chu').classList.add('an');
   $('khoi_dong_y').classList.add('an');
   $('nut_luu').textContent = 'Lưu sửa';
@@ -548,7 +555,7 @@ function thoiSua() {
   dangSua = null;
   xoaNguoi();
   $('tieu_form').textContent = 'NHẬP BÙ NGƯỜI MỚI';
-  $('goi_quet').innerHTML = 'Bấm <b>máy ảnh</b> rồi <b>chụp mặt thẻ có mã QR</b> — máy tự điền. Hoặc điền tay bên dưới.';
+  $('goi_quet').innerHTML = 'Bấm <b>máy ảnh</b> chụp mã QR, hoặc điền tay.';
   $('hang_ghi_chu').classList.remove('an');
   $('khoi_dong_y').classList.remove('an');
   $('nut_luu').textContent = 'Lưu nhập bù';
