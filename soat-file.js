@@ -66,6 +66,8 @@
       bc.cot_ngay = 0;
       for (var c = bc.ca + 1; c < bc.tong && !bc.cot_ngay; c++) if (laNgay(o(cc, bc.dong_ngay, c))) bc.cot_ngay = c;
       if (bc.cot_ngay) bc.so_ngay = bc.tong - bc.cot_ngay;
+      bc.ngay = [];
+      for (var d = 0; d < (bc.so_ngay || 0); d++) bc.ngay.push(o(cc, bc.dong_ngay, bc.cot_ngay + d));
     }
     bc.dau = bc.dong_ngay + 1;
     if (bc.ca) while (bc.dau <= cc.length && !laChuKhongSo(o(cc, bc.dau, bc.ca))) bc.dau++;
@@ -373,6 +375,26 @@
       return dsTen[0].rec;
     }
 
+    /** Ngày kiểu số của Excel → 'ngày 03/12'. */
+    function tenNgaySo(v) {
+      if (typeof v !== 'number' || !(v > 30000 && v < 80000)) return 'một ngày';
+      var d = new Date(Math.round((v - 25569) * 86400000));
+      return 'ngày ' + ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2);
+    }
+    /** Ô chấm công đầu tiên ghi quá 24 giờ một ngày của đúng người, đúng ca; không có thì null. coTong: file có sẵn cột tổng, sửa một ô trên trang không làm tổng đổi theo. */
+    function oQua24(cccd, caMa) {
+      var ds = cccd && bo.cc && bo.cc.theoCCCD ? bo.cc.theoCCCD[cccd] || [] : [];
+      for (var i = 0; i < ds.length; i++) {
+        if (caMa && ds[i].ca !== caMa.toUpperCase()) continue;
+        for (var j = 0; j < ds[i].gio.length; j++) {
+          var g = so(ds[i].gio[j]);
+          if (g === null || isNaN(g) || g <= 24) continue;
+          return { o: tenO(ds[i].dong, bo.cc.cot_ngay + j), gio: g, nhan: tenNgaySo(bo.cc.ngay[j]), coTong: ds[i].tong !== null && !isNaN(ds[i].tong) };
+        }
+      }
+      return null;
+    }
+
     // ----- xử lý lỗi chặn -----
     function xuLyGioLech(entry, L) {
       var m = /^(.*): ca ([^\s]+) bảng lương ghi (.+?) giờ, trang chấm công cộng được (.+?) giờ\.?$/.exec(L);
@@ -413,6 +435,19 @@
       }
       var tenNguoi = n ? tenCua(n) : (m ? m[1].trim() : '');
       if (n) danhDau(n, 'phai');
+      // Một ngày ghi quá 24 giờ ở Chấm công thì đó mới là chỗ sai: chỉ thẳng ô đó, đừng để người ta sửa ô giờ ở Bảng lương cho bằng số sai.
+      var qua = oQua24(blRec ? blRec.cccd : n && n.cccd_nha_may, caMa);
+      if (qua) {
+        them(phaiSua, daPhai, {
+          ma: qua.coTong ? 'gio_qua_24' : 'gio_lech',
+          ten: tenNguoi, ten_tra: n ? tenTraCua(n, tenNguoi) : bienTheTen(tenNguoi),
+          cau: 'Chấm công ' + qua.nhan + ' ghi ' + chuSo(qua.gio) + ' giờ, quá 24 giờ. Vì vậy chấm công cộng ra ' + chuSo(gCC) + ' giờ, bảng lương ghi ' + chuSo(gBL) + ' giờ.',
+          goiY: qua.coTong ? 'Sửa ô ' + qua.o + ' trang Chấm công trong Excel, lưu lại rồi bấm Đổi file.' : 'Gõ đúng số giờ của ngày đó vào ô dưới đây.',
+          trang: tCC, o: qua.o, giaTri: qua.gio,
+          cachSua: '', soTien: 0
+        }, n ? khoaNguoi(n) : '');
+        return;
+      }
       them(phaiSua, daPhai, {
         ma: 'gio_lech',
         ten: tenNguoi, ten_tra: n ? tenTraCua(n, tenNguoi) : bienTheTen(tenNguoi),

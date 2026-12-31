@@ -373,19 +373,21 @@ function dtNhieu(r) {
 function hoiGuiNhieu() {
   var ds = nhieu.ds.filter(function (r) { return r.tt === 'gui'; }), luot = nhieu;
   if (!ds.length || nhieu.dang || nhieu.dangKiem) return;
-  var so = ds.map(function (r) { return { r: r, cu: null, truoc: null, loiCu: false }; }), viec = [];
+  var so = ds.map(function (r) { return { r: r, cu: null, truoc: null, loiCu: false, loiTruoc: false }; }), viec = [];
   so.forEach(function (x) {
     var r = x.r, k = kyNhieu(r);
-    if (k && k.co_luong) viec.push(GuiLuong.docBanCu(r.ma_ct, r.ky).then(function (o) { if (o) x.cu = o; else x.loiCu = true; }));
+    if (k && k.co_luong) viec.push(function () { return GuiLuong.docBanCu(r.ma_ct, r.ky).then(function (o) { if (o) x.cu = o; else x.loiCu = true; }); });
     var tr = r.tuan ? '' : kyLienTruoc(r.ky);
     if (tr && ctNhieu(r.ma_ct).ky.some(function (y) { return y.ky === tr && y.co_luong; })) {
-      viec.push(GuiLuong.docBanCu(r.ma_ct, tr).then(function (o) { if (o) x.truoc = o; else x.loiCu = true; }));
+      viec.push(function () { return GuiLuong.docBanCu(r.ma_ct, tr).then(function (o) { if (o) x.truoc = o; else x.loiTruoc = true; }); });
     }
   });
   if (!viec.length) { hopGuiNhieu(so); return; }
   nhieu.dang = 'so'; veNhieu();
   bao('nhieuBao', 'cho', '⏳ Đang so với bản công nhân đang xem…');
-  Promise.all(viec).then(function () {
+  // mỗi lúc 3 cú đọc: hỏi cả chục nhà máy một lượt thì máy chủ dễ bận rồi trả lỗi
+  function lay() { var v = luot === nhieu && viec.shift(); return v ? v().then(lay) : null; }
+  Promise.all([lay(), lay(), lay()]).then(function () {
     if (luot !== nhieu) return;
     nhieu.dang = ''; bao('nhieuBao', '', ''); veNhieu();
     hopGuiNhieu(so);
@@ -402,21 +404,22 @@ function soatNhieu(x) {
 }
 function hopGuiNhieu(so) {
   var luot = nhieu, ds = so.map(function (x) { return x.r; });
-  var nguoi = 0, tong = 0, thay = 0, soMat = 0, xoa = false, muc = [], duoc = [], khong = [];
+  var nguoi = 0, tong = 0, thay = 0, soMat = 0, chuaSo = 0, xoa = false, muc = [], duoc = [], khong = [];
   so.forEach(function (x) {
     var r = x.r, c = ctNhieu(r.ma_ct), k = kyNhieu(r), dt = dtNhieu(r), ten = c.ten, ky = tenKyNhieu(r);
     nguoi += r.kq.nguoi.length; tong += r.kq.tong.tong_thuc_linh; if (k && k.co_luong) thay++;
-    muc.push(ten + ', ' + ky + ': ' + r.kq.nguoi.length + ' người · ' + Chung.tien(r.kq.tong.tong_thuc_linh) +
+    muc.push('🏭 ' + ten + ', ' + ky + ': ' + r.kq.nguoi.length + ' người · ' + Chung.tien(r.kq.tong.tong_thuc_linh) +
       (x.cu ? ' (bản đang xem: ' + x.cu.nguoi.length + ' người · ' + Chung.tien(GuiLuong.tongThucLinh(x.cu.nguoi)) + '). ' + GuiLuong.cauDoi(GuiLuong.soSanh(x.cu.nguoi, r.kq.nguoi)) : ''));
     var soat = soatNhieu(x), mat = GuiLuong.nguoiMatPhieu(dt, r.kq, x.cu, soat);
-    if (mat.length) { soMat += mat.length; muc.push(ten + ' — ' + GuiLuong.cauMat(mat)); }
-    if (x.loiCu) muc.push('⚠ ' + ten + ': chưa so được với bản cũ. Muốn so thì bấm Thôi rồi gửi lại.');
+    if (mat.length) { soMat += mat.length; muc.push(GuiLuong.cauMat(mat)); }
+    if (x.loiCu) { chuaSo++; muc.push('⚠ Chưa so được với bản công nhân đang xem, nên chưa biết ai mất phiếu. Muốn so thì bấm Thôi, rồi bấm nút Gửi lần nữa.'); }
+    else if (x.loiTruoc) muc.push('Chưa so được với tháng trước.');
     var ktt = r.kq.nguoi.filter(function (n) { return n.ky_nhan === 'KTT'; });
-    if (ktt.length) muc.push('⚠ ' + ten + ': ' + ktt.length + ' người ghi KTT sẽ bị ẩn khỏi trang công nhân: ' + ktt.slice(0, 6).map(function (n) { return n.ten_hien; }).join(', ') + (ktt.length > 6 ? '…' : ''));
+    if (ktt.length) muc.push('⚠ ' + ktt.length + ' người ghi KTT sẽ bị ẩn khỏi trang công nhân: ' + ktt.slice(0, 6).map(function (n) { return n.ten_hien; }).join(', ') + (ktt.length > 6 ? '…' : ''));
     var xem = soat ? soat.phaiSua.concat(soat.nenXem).filter(function (m) { return !/^(chi_co_|thang_truoc_khong_co)/.test(m.ma); }) : [];
-    xem.slice(0, 3).forEach(function (m) { muc.push('⚠ ' + ten + ' — nên xem: ' + m.cau); });
-    if (xem.length > 3) muc.push('⚠ ' + ten + ': còn ' + (xem.length - 3) + ' chỗ nên xem. Bấm Thôi rồi 👁 Mở xem riêng.');
-    if (dt.ky_xoa.length) { xoa = true; muc.push('⚠ ' + ten + ': gửi sẽ XOÁ ' + chuXoa(dt.ky_xoa) + ', công nhân không tra được nữa.'); }
+    xem.slice(0, 3).forEach(function (m) { muc.push('⚠ Nên xem: ' + (m.ten && m.cau.indexOf(m.ten) < 0 ? m.ten + ': ' : '') + m.cau); });
+    if (xem.length > 3) muc.push('⚠ Còn ' + (xem.length - 3) + ' chỗ nên xem. Bấm Thôi rồi 👁 Mở xem riêng.');
+    if (dt.ky_xoa.length) { xoa = true; muc.push('⚠ Gửi sẽ XOÁ ' + chuXoa(dt.ky_xoa) + ', công nhân không tra được nữa.'); }
     (GuiLuong.doanHoanTac(dt, r.kq, x.cu) && !(k && k.co_luong && !x.cu) ? duoc : khong).push(ten);
   });
   var cau = [!duoc.length ? 'Gửi loạt không hoàn tác được. Gửi nhầm thì gửi lại file đúng.'
@@ -431,7 +434,11 @@ function hopGuiNhieu(so) {
     ds: { cau: cau.join(' '), muc: muc },
     lam: '📤 Gửi ' + ds.length + ' file', thoi: 'Thôi', nguy: xoa
   };
-  if (soMat) { hop.canh = '⚠ ' + soMat + ' người sẽ không có phiếu lương. Tên ở từng nhà máy bên dưới.'; hop.tich = 'Tôi đã xem'; }
+  if (soMat || chuaSo) {
+    hop.canh = '⚠ ' + (soMat ? soMat + ' người sẽ không có phiếu lương. Tên ở từng nhà máy bên dưới.' : '') +
+      (chuaSo ? (soMat ? ' ' : '') + chuaSo + ' nhà máy chưa so được với bản đang xem: có thể có người mất phiếu mà máy chưa thấy.' : '');
+    hop.tich = 'Tôi đã xem';
+  }
   Chung.hoi(hop).then(function (ok) { if (ok && luot === nhieu) chayNhieu(ds); });
 }
 function goiNhieu(r, lan) {

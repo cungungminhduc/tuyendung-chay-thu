@@ -207,7 +207,7 @@
 
   function coOLanSua(m) {
     if (!m || !m.trang || !m.o) return false;
-    if (m.ma === 'sai_ky' || m.ma === 'sai_cong_ty') return false;
+    if (m.ma === 'sai_ky' || m.ma === 'sai_cong_ty' || m.ma === 'gio_qua_24') return false;
     if (m.ds && m.ds.length) return false;
     if (!state.wb || !state.wb.Sheets || !state.wb.Sheets[m.trang]) return false;
     return !!tachO(m.o);

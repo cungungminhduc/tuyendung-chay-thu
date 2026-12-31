@@ -498,7 +498,8 @@
       thoi: 'Thôi'
     };
     // lời "Tôi đồng ý" gắn với từng lần gửi: gửi lại (kể cả bản cũ) thì công nhân phải bấm lại
-    if (chup.tien.some(function (x) { return x.da_dong_y; })) hop.ds = { cau: 'Ai đã bấm “Tôi đồng ý” trước đó cần bấm lại.', muc: [] };
+    // nút sống tới khi đóng trang, có người bấm đồng ý sau lần gửi mà trang này không biết → luôn nhắc
+    hop.ds = { cau: 'Ai đã bấm “Tôi đồng ý” thì cần bấm lại.', muc: [] };
     function thoi() { state.dangHoanTac = false; }
     C().hoi(hop).then(function (ok) {
       if (!ok || dot !== state.dot) { thoi(); return; }
@@ -567,7 +568,9 @@
       thoat(info.ten) + ' ' + thoat(info.nhan) + ' — ' + soCu + ' người, ' + tien(tienCu) + '.');
     var bl = null;
     bl = hienBienLai({ cau: cau, dong: dong1, nut: [nutXemLai(info, function () { return bl; })] });
-    if (typeof goc.taiLuoiGiuBao === 'function') goc.taiLuoiGiuBao(goc.document.getElementById('luoiBao').innerHTML);
+    var mn = goc.document.getElementById('mNhieu');
+    if (mn && !mn.classList.contains('an') && goc.nhieu && goc.nhieu.ds.length) goc.veNhieu();   // đang ở lượt nhiều file: ở lại, còn nhà máy khác
+    else if (typeof goc.taiLuoiGiuBao === 'function') goc.taiLuoiGiuBao(goc.document.getElementById('luoiBao').innerHTML);
     if (typeof goc.lenTrangCongNhan === 'function') goc.lenTrangCongNhan();
   }
 
