@@ -1,3 +1,3 @@
 # Bản chạy thử
 
-Trang chạy thử của hệ tuyển dụng 3.93.0. Dữ liệu giả, không nối với hệ đang dùng. Đừng nhập thông tin người thật.
+Trang chạy thử của hệ tuyển dụng 3.93.1. Dữ liệu giả, không nối với hệ đang dùng. Đừng nhập thông tin người thật.

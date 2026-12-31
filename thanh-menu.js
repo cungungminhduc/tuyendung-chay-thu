@@ -42,7 +42,7 @@ var VP_MENU = [
     {"id":"nhap_bu","ten":"Nhập bù","bt":"➕","mt":"Người đã đi làm mà chưa đăng ký","cu":"nhapbu.html","can":"du_lieu_tuyen","cn":["nguoi_tuyen_ghi"]},
     {"id":"gio_lam","ten":"Giờ làm người tôi tuyển","bt":"⏱","mt":"Giờ từng tháng theo file kế toán","cu":"giotien.html","can":"xem_tuyen","cn":["nguoi_tuyen"]},
     {"id":"ho_so_scan","ten":"Hồ sơ scan","bt":"🗂️","mt":"Bản scan căn cước tự xếp thư mục (máy tính)","cu":"hososcan.html","can":"van_hanh","cn":["ho_so_scan"]}]},
-  {"id":"ke_toan","ten":"Kế toán","bt":"💰","ghi":"Chỉ dành cho kế toán: bảng giá, file giờ. Đăng nhập riêng bằng tài khoản công–lương, không dùng mật khẩu tuyển dụng.","viec":[
+  {"id":"ke_toan","ten":"Kế toán","bt":"💰","ghi":"Chỉ dành cho kế toán: bảng giá, file giờ. Ai được cấp mật khẩu công–lương riêng thì vào ở đây. Còn lại đăng nhập ở trên.","viec":[
     {"id":"cong_luong","ten":"Hệ công–lương","bt":"📒","mt":"Bảng giá · file giờ — đăng nhập riêng","cu":"noibo.html","cn":["bang_cong","nhap_cong","luong_xem","luong_lam","luong_quan_tri","chuyen_luong"]}]},
   {"id":"bao_cao","ten":"Báo cáo","bt":"📈","ghi":"Số liệu tuyển dụng — trưởng nhóm và quản trị.","viec":[
     {"id":"tong_hop_quan_so","ten":"Tổng hợp quân số","bt":"📊","mt":"Nơi nào chưa báo, số mới nhất bao nhiêu","cu":"quanso.html#tong-hop","can":"phan_cong","muc":"doi","cn":["quan_so"]},
