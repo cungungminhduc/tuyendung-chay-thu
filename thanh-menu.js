@@ -19,56 +19,76 @@
 //        'du_lieu_tuyen' = Vận hành đã được khai tên tuyển (cờ xem_du_lieu_tuyen) · 'quan_tri' = chỉ quản trị (3.65).
 //        Đầu mục không còn việc nào thì không hiện.
 // `cu`: việc có trang riêng (mở trang đó); không có `cu` = mục nằm trong khung trang chủ.
+// `cn` / `muc` / `chi_muc` / `trung`: mã chức năng và mức của mục (ADR 0013), để trang biết mục nào đã mở — chưa dùng tới.
+// Khối dưới đây DO MÁY SINH: sửa ở nguon/so-chuc-nang.json rồi chạy `node cong-cu/ghep.mjs`. Đừng sửa tay, đừng xoá hai dấu.
+/* SO-CHUC-NANG: BẮT ĐẦU, máy sinh */
 var VP_MENU = [
-  { id: 'cong_ty', ten: 'Công ty', bt: '🏢', ghi: 'Ai cũng xem được, không cần đăng nhập.', viec: [
-    { id: 'thong_tin_cong_ty', ten: 'Thông tin công ty', bt: '🏷️', mt: 'Tên, mã số thuế, địa chỉ, điện thoại' },
-    { id: 'nha_may_dang_tuyen', ten: 'Nhà máy đang tuyển', bt: '🏭', mt: 'Nơi đang nhận người' },
-    { id: 'thong_bao', ten: 'Thông báo chung', bt: '📢', mt: 'Tin mới cho mọi người' }] },
-  // 3.66: hộp thông báo là HỆ RIÊNG (trang trungtam.html, máy chủ riêng) — ở đây chỉ có đường sang + con số. `can: 'dang_nhap'` = ai đã
-  // đăng nhập cũng thấy, không kể phòng.
-  // 3.66.2: `thanh: false` = KHÔNG vẽ lên thanh menu (Dương 11/11/2026: "đã có thông báo ở góc vào trực tiếp thì bỏ luôn trên thanh chung").
-  // Vẫn giữ ở đây vì chuông 🔔 góc phải (vpVeChuong_) và ô ở trang chủ (vanphong.js) dùng chung luật ai thấy của mục này.
-  { id: 'hop_tb', ten: 'Thông báo', bt: '🔔', thanh: false, ghi: 'Tin của công ty, của phòng và việc đang chờ bạn. Cần đăng nhập.', viec: [
-    { id: 'hop_thong_bao', ten: 'Thông báo của tôi', bt: '🔔', mt: 'Tin gửi cho bạn · việc cần làm hôm nay', cu: 'trungtam.html', can: 'dang_nhap' }] },
-  { id: 'van_hanh', ten: 'Vận hành', bt: '🛠️', ghi: 'Không cần đăng nhập. Đăng ký = ghi người <b>sẽ</b> đến nhà máy (chụp thẻ là '
-    + 'tự điền). Quét thẻ đón = ở cổng nhà máy, đánh dấu người <b>đã</b> đến.', viec: [
-    { id: 'dang_ky', ten: 'Đăng ký lao động', bt: '📝', mt: 'Ghi người sẽ đến nhà máy', cu: 'index.html' },
-    { id: 'quet_the_don', ten: 'Quét thẻ đón', bt: '📷', mt: 'Đánh dấu người đã đến', cu: 'doncong.html' },
-    { id: 'danh_sach_goi', ten: 'Danh sách gọi', bt: '📞', mt: 'Gọi lao động · báo vào làm · lấy dữ liệu', cu: 'danhsach.html', can: 'van_hanh' },
-    // 3.69 — sang trang phản hồi của hệ công–lương, tự vào bằng vé này (công ty theo phân công đón). Quản trị không có (quyền bên lương khai tay).
-    { id: 'phan_hoi_cn', ten: 'Phản hồi công nhân', bt: '💬', mt: 'Công nhân báo sai bảng công, lương · trả lời', cu: 'noibo.html#phan-hoi', can: 'nguoi_don' },
-    { id: 'phan_cong_don', ten: 'Phân công đón', bt: '👥', mt: 'Ai phụ trách nhà máy nào', cu: 'phancong.html', can: 'phan_cong' },
-    // 3.68 — thêm / khoá người ngay trên trang: trưởng nhóm với đội mình, nhân viên với cộng tác viên của mình (mục trong khung)
-    { id: 'doi_cua_toi', ten: 'Đội của tôi', bt: '📇', mt: 'Thêm người vào đội · đặt lại mật khẩu · khoá', can: 'truong_nhom' },
-    { id: 'ctv_cua_toi', ten: 'Cộng tác viên của tôi', bt: '🤝', mt: 'Thêm CTV · đặt lại mật khẩu · khoá', can: 'nv_van_hanh' },
-    { id: 'bao_quan_so', ten: 'Báo quân số', bt: '📊', mt: 'Số người đi làm từng công ty', cu: 'quanso.html', can: 'van_hanh' },
-    // 3.68: 'xem_tuyen' = như 'du_lieu_tuyen' + cộng tác viên (Đối tác, chỉ xem — máy chủ chặn ghi). Nhập bù vẫn chỉ Vận hành.
-    { id: 'du_lieu_tuyen', ten: 'Người tôi tuyển', bt: '📁', mt: 'Người mình đã tuyển · đăng ký lại', cu: 'dulieutuyen.html', can: 'xem_tuyen' },
-    { id: 'nhap_bu', ten: 'Nhập bù', bt: '➕', mt: 'Người đã đi làm mà chưa đăng ký', cu: 'nhapbu.html', can: 'du_lieu_tuyen' },
-    { id: 'gio_lam', ten: 'Giờ làm người tôi tuyển', bt: '⏱', mt: 'Giờ từng tháng theo file kế toán', cu: 'giotien.html', can: 'xem_tuyen' },
-    { id: 'ho_so_scan', ten: 'Hồ sơ scan', bt: '🗂️', mt: 'Bản scan căn cước tự xếp thư mục (máy tính)', cu: 'hososcan.html', can: 'van_hanh' }] },
-  { id: 'ke_toan', ten: 'Kế toán', bt: '💰', ghi: 'Chỉ dành cho kế toán: bảng giá, file giờ. Đăng nhập riêng bằng tài khoản '
-    + 'công–lương, không dùng mật khẩu tuyển dụng.', viec: [
-    { id: 'cong_luong', ten: 'Hệ công–lương', bt: '📒', mt: 'Bảng giá · file giờ — đăng nhập riêng', cu: 'noibo.html' }] },
-  { id: 'bao_cao', ten: 'Báo cáo', bt: '📈', ghi: 'Số liệu tuyển dụng — trưởng nhóm và quản trị.', viec: [
-    { id: 'tong_hop_quan_so', ten: 'Tổng hợp quân số', bt: '📊', mt: 'Nơi nào chưa báo, số mới nhất bao nhiêu', cu: 'quanso.html#tong-hop', can: 'phan_cong' },
-    { id: 'bieu_do', ten: 'Biểu đồ tuyển dụng', bt: '📈', mt: 'Biến động tuyển dụng · quân số · nhân viên', cu: 'bieudo.html', can: 'phan_cong' },
-    { id: 'nguoi_toi_tuyen', ten: 'Người tôi tuyển', bt: '👥', mt: 'Người mình đã tuyển · đăng ký lại · báo nghỉ', cu: 'dulieutuyen.html', can: 'phan_cong' }] },
-  // 3.65 (vé 05): chỉ quản trị. Mục nằm trong khung trang chủ (không có `cu`).
-  // 3.68: 🏭 Nhà máy — thêm / sửa nhà máy ngay trên trang (không mở Sheet).
-  { id: 'quan_tri', ten: 'Quản trị', bt: '⚙️', ghi: 'Bảng nhà máy: bật / tắt tuyển, người đón — quản trị và trưởng nhóm (nhà máy đội mình). '
-    + 'Thêm nhà máy, tài khoản: chỉ quản trị.', viec: [
-    { id: 'quan_ly_nha_may', ten: 'Nhà máy', bt: '🏭', mt: 'Bật / tắt tuyển · người đón · thêm, sửa nhà máy', can: 'quan_ly_nm' },
-    { id: 'tai_khoan_quyen', ten: 'Tài khoản & quyền', bt: '🛡️', mt: 'Thêm · sửa · khoá tài khoản · đặt lại mật khẩu', can: 'quan_tri' },
-    // 3.83 — người đã nghỉ mà hệ vẫn ghi đang làm (đăng ký lại bị chặn): quản trị ghi nghỉ / cho đi làm lại / hoàn tác
-    { id: 'sua_tinh_trang', ten: 'Sửa tình trạng đi làm', bt: '🩹', mt: 'Ghi đã nghỉ · cho đi làm lại', cu: 'tinhtranglam.html', can: 'quan_tri' },
-    // Phiếu Q2 — điều khiển hệ ngay trên trang (quan-tri.js, trong khung trang chủ)
-    { id: 'suc_khoe_he', ten: 'Sức khoẻ hệ', bt: '🩺', mt: 'Còn việc gì cần làm để hệ chạy đủ', can: 'quan_ly_nm' },
-    { id: 'sua_thong_tin', ten: 'Thông tin công ty', bt: '🏷️', mt: 'Tên, địa chỉ, số gọi hiện trên trang', can: 'quan_tri' },
-    { id: 'ban_tin', ten: 'Bản tin và giờ gửi', bt: '⏰', mt: 'Bật, tắt, đổi giờ tin gửi vào nhóm', can: 'quan_tri' },
-    { id: 'khoa_bot', ten: 'Khoá Zalo, Telegram', bt: '🔑', mt: 'Thay khoá bot khi cần', can: 'quan_tri' },
-    { id: 'lich_su_sua', ten: 'Lịch sử sửa', bt: '🕘', mt: 'Ai đổi gì · hoàn tác', can: 'quan_tri' }] }
+  {"id":"cong_ty","ten":"Công ty","bt":"🏢","ghi":"Ai cũng xem được, không cần đăng nhập.","viec":[
+    {"id":"thong_tin_cong_ty","ten":"Thông tin công ty","bt":"🏷️","mt":"Tên, mã số thuế, địa chỉ, điện thoại"},
+    {"id":"nha_may_dang_tuyen","ten":"Nhà máy đang tuyển","bt":"🏭","mt":"Nơi đang nhận người"},
+    {"id":"thong_bao","ten":"Thông báo chung","bt":"📢","mt":"Tin mới cho mọi người"}]},
+  {"id":"hop_tb","ten":"Thông báo","bt":"🔔","thanh":false,"ghi":"Tin của công ty, của phòng và việc đang chờ bạn. Cần đăng nhập.","viec":[
+    {"id":"hop_thong_bao","ten":"Thông báo của tôi","bt":"🔔","mt":"Tin gửi cho bạn · việc cần làm hôm nay","cu":"trungtam.html","can":"dang_nhap"}]},
+  {"id":"van_hanh","ten":"Vận hành","bt":"🛠️","ghi":"Không cần đăng nhập. Đăng ký = ghi người <b>sẽ</b> đến nhà máy (chụp thẻ là tự điền). Quét thẻ đón = ở cổng nhà máy, đánh dấu người <b>đã</b> đến.","viec":[
+    {"id":"dang_ky","ten":"Đăng ký lao động","bt":"📝","mt":"Ghi người sẽ đến nhà máy","cu":"index.html"},
+    {"id":"quet_the_don","ten":"Quét thẻ đón","bt":"📷","mt":"Đánh dấu người đã đến","cu":"doncong.html","cn":["don"]},
+    {"id":"danh_sach_goi","ten":"Danh sách gọi","bt":"📞","mt":"Gọi lao động · báo vào làm · lấy dữ liệu","cu":"danhsach.html","can":"van_hanh","cn":["goi_don"]},
+    {"id":"phan_hoi_cn","ten":"Phản hồi công nhân","bt":"💬","mt":"Công nhân báo sai bảng công, lương · trả lời","cu":"noibo.html#phan-hoi","can":"nguoi_don","cn":["phu_trach_luong","thac_mac_doi","bang_cong","nhap_cong","luong_lam"]},
+    {"id":"phan_cong_don","ten":"Phân công đón","bt":"👥","mt":"Ai phụ trách nhà máy nào","cu":"phancong.html","can":"phan_cong","cn":["phan_cong"]},
+    {"id":"doi_cua_toi","ten":"Đội của tôi","bt":"📇","mt":"Thêm người vào đội · đặt lại mật khẩu · khoá","can":"truong_nhom","muc":"doi","cn":["tai_khoan"]},
+    {"id":"ctv_cua_toi","ten":"Cộng tác viên của tôi","bt":"🤝","mt":"Thêm CTV · đặt lại mật khẩu · khoá","can":"nv_van_hanh","chi_muc":"minh","cn":["tai_khoan"]},
+    {"id":"bao_quan_so","ten":"Báo quân số","bt":"📊","mt":"Số người đi làm từng công ty","cu":"quanso.html","can":"van_hanh","cn":["quan_so"]},
+    {"id":"du_lieu_tuyen","ten":"Người tôi tuyển","bt":"📁","mt":"Người mình đã tuyển · đăng ký lại","cu":"dulieutuyen.html","can":"xem_tuyen","cn":["nguoi_tuyen"]},
+    {"id":"nhap_bu","ten":"Nhập bù","bt":"➕","mt":"Người đã đi làm mà chưa đăng ký","cu":"nhapbu.html","can":"du_lieu_tuyen","cn":["nguoi_tuyen_ghi"]},
+    {"id":"gio_lam","ten":"Giờ làm người tôi tuyển","bt":"⏱","mt":"Giờ từng tháng theo file kế toán","cu":"giotien.html","can":"xem_tuyen","cn":["nguoi_tuyen"]},
+    {"id":"ho_so_scan","ten":"Hồ sơ scan","bt":"🗂️","mt":"Bản scan căn cước tự xếp thư mục (máy tính)","cu":"hososcan.html","can":"van_hanh","cn":["ho_so_scan"]}]},
+  {"id":"ke_toan","ten":"Kế toán","bt":"💰","ghi":"Chỉ dành cho kế toán: bảng giá, file giờ. Đăng nhập riêng bằng tài khoản công–lương, không dùng mật khẩu tuyển dụng.","viec":[
+    {"id":"cong_luong","ten":"Hệ công–lương","bt":"📒","mt":"Bảng giá · file giờ — đăng nhập riêng","cu":"noibo.html","cn":["bang_cong","nhap_cong","luong_xem","luong_lam","luong_quan_tri","chuyen_luong"]}]},
+  {"id":"bao_cao","ten":"Báo cáo","bt":"📈","ghi":"Số liệu tuyển dụng — trưởng nhóm và quản trị.","viec":[
+    {"id":"tong_hop_quan_so","ten":"Tổng hợp quân số","bt":"📊","mt":"Nơi nào chưa báo, số mới nhất bao nhiêu","cu":"quanso.html#tong-hop","can":"phan_cong","muc":"doi","cn":["quan_so"]},
+    {"id":"bieu_do","ten":"Biểu đồ tuyển dụng","bt":"📈","mt":"Biến động tuyển dụng · quân số · nhân viên","cu":"bieudo.html","can":"phan_cong","cn":["bieu_do"]},
+    {"id":"nguoi_toi_tuyen","ten":"Người tôi tuyển","bt":"👥","mt":"Người mình đã tuyển · đăng ký lại · báo nghỉ","cu":"dulieutuyen.html","can":"phan_cong","trung":true,"cn":["nguoi_tuyen"]}]},
+  {"id":"quan_tri","ten":"Quản trị","bt":"⚙️","ghi":"Bảng nhà máy: bật / tắt tuyển, người đón — quản trị và trưởng nhóm (nhà máy đội mình). Thêm nhà máy, tài khoản: chỉ quản trị.","viec":[
+    {"id":"quan_ly_nha_may","ten":"Nhà máy","bt":"🏭","mt":"Bật / tắt tuyển · người đón · thêm, sửa nhà máy","can":"quan_ly_nm","cn":["bang_nha_may"]},
+    {"id":"tai_khoan_quyen","ten":"Tài khoản & quyền","bt":"🛡️","mt":"Thêm · sửa · khoá tài khoản · đặt lại mật khẩu","can":"quan_tri","cn":["quyen"]},
+    {"id":"sua_tinh_trang","ten":"Sửa tình trạng đi làm","bt":"🩹","mt":"Ghi đã nghỉ · cho đi làm lại","cu":"tinhtranglam.html","can":"quan_tri","cn":["sua_tinh_trang"]},
+    {"id":"suc_khoe_he","ten":"Sức khoẻ hệ","bt":"🩺","mt":"Còn việc gì cần làm để hệ chạy đủ","can":"quan_ly_nm","cn":["suc_khoe"]},
+    {"id":"sua_thong_tin","ten":"Thông tin công ty","bt":"🏷️","mt":"Tên, địa chỉ, số gọi hiện trên trang","can":"quan_tri","cn":["cai_dat"]},
+    {"id":"ban_tin","ten":"Bản tin và giờ gửi","bt":"⏰","mt":"Bật, tắt, đổi giờ tin gửi vào nhóm","can":"quan_tri","cn":["cai_dat"]},
+    {"id":"khoa_bot","ten":"Khoá Zalo, Telegram","bt":"🔑","mt":"Thay khoá bot khi cần","can":"quan_tri","cn":["khoa_bot"]},
+    {"id":"lich_su_sua","ten":"Lịch sử sửa","bt":"🕘","mt":"Ai đổi gì · hoàn tác","can":"quan_tri","cn":["cai_dat"]}]}
 ];
+var VP_CHUC_NANG = {
+  don: {"ten":"Quét thẻ đón","bo_phan":"Tuyển dụng"},
+  goi_don: {"ten":"Danh sách gọi","bo_phan":"Tuyển dụng"},
+  quan_so: {"ten":"Báo quân số","bo_phan":"Tuyển dụng"},
+  ho_so_scan: {"ten":"Hồ sơ scan","bo_phan":"Tuyển dụng"},
+  nguoi_tuyen: {"ten":"Người tôi tuyển, giờ làm (xem)","bo_phan":"Tuyển dụng"},
+  nguoi_tuyen_ghi: {"ten":"Báo đi làm, báo nghỉ, nhập bù","bo_phan":"Tuyển dụng"},
+  phan_cong: {"ten":"Phân công đón","bo_phan":"Tuyển dụng","truong":true},
+  bang_nha_may: {"ten":"Bật, tắt tuyển và đổi người đón","bo_phan":"Tuyển dụng","truong":true},
+  bieu_do: {"ten":"Biểu đồ tuyển dụng","bo_phan":"Tuyển dụng","truong":true},
+  suc_khoe: {"ten":"Sức khoẻ hệ","bo_phan":"Tuyển dụng","truong":true},
+  tai_khoan: {"ten":"Thêm người, đặt lại mật khẩu","bo_phan":"Tuyển dụng"},
+  khai_nha_may: {"ten":"Thêm, sửa nhà máy","bo_phan":"Quản trị"},
+  chi_tieu: {"ten":"Đặt chỉ tiêu tuyển","bo_phan":"Quản trị"},
+  sua_tinh_trang: {"ten":"Sửa tình trạng đi làm","bo_phan":"Quản trị"},
+  cai_dat: {"ten":"Thông tin công ty, giờ gửi, lịch sử sửa","bo_phan":"Quản trị"},
+  khoa_bot: {"ten":"Khoá Zalo, Telegram","bo_phan":"Quản trị"},
+  quyen: {"ten":"Ai được làm gì","bo_phan":"Quản trị"},
+  tb_dang: {"ten":"Đăng thông báo","bo_phan":"Hành chính"},
+  tb_khan: {"ten":"Gắn dấu Khẩn","bo_phan":"Hành chính","truong":true},
+  tb_sua: {"ten":"Sửa, thu hồi thông báo","bo_phan":"Hành chính","truong":true},
+  bang_cong: {"ten":"Bảng công","bo_phan":"Hành chính"},
+  nhap_cong: {"ten":"Nhập công","bo_phan":"Hành chính"},
+  luong_xem: {"ten":"Xem lương","bo_phan":"Kế toán"},
+  luong_lam: {"ten":"Làm lương, gửi lương","bo_phan":"Kế toán"},
+  chuyen_luong: {"ten":"Chuyển lương","bo_phan":"Kế toán"},
+  phu_trach_luong: {"ten":"Lương tuần, thắc mắc của nhà máy","bo_phan":"Tuyển dụng"},
+  thac_mac_doi: {"ten":"Thắc mắc về người phụ trách","bo_phan":"Tuyển dụng"},
+  luong_quan_tri: {"ten":"Quản trị được xem mọi lương","bo_phan":"Quản trị"}
+};
+/* SO-CHUC-NANG: HẾT */
 var VP_KHOA_VE = 'phien_ds_v3';   // CHUNG vé với trang chủ + các trang có đăng nhập
 
 var vpMoDm = '';                  // đầu mục đang thả xuống ('' = không)
@@ -96,9 +116,60 @@ function vpTK_() {
   } catch (e) {}
   return { tk: (typeof tkTam !== 'undefined' && tkTam) || null, xemDlt: undefined };
 }
+/* ---------- Phiếu P5 — mục mở / 🔒 (ADR 0013 mục 5, 7) ----------
+ * Máy chủ KHÔNG gửi `quyen` → vpQuyen_() = null và mọi thứ chạy y như trước. Có `quyen` thì chỉ tin `quyen`, không xét phòng, chức vụ.
+ * Đây chỉ là bày cho gọn: máy chủ vẫn xét quyền lại ở mỗi lượt bấm. */
+var VP_BAC_QUYEN = ['minh', 'nha_may', 'doi', 'tat_ca'];
+var VP_CHU_TRANG_THAI = { khoa: 'Chưa mở', rieng: '⏳ Đăng nhập riêng', cho: 'Đang kiểm…', can_dn: 'Cần đăng nhập' };
+
+function vpGoiVe_() {
+  try {
+    var ve = localStorage.getItem(VP_KHOA_VE) || '';
+    if (!ve) return null;
+    var v = typeof layGoi_ === 'function' ? layGoi_(ve) : JSON.parse(localStorage.getItem('goi_dau_v1') || 'null');
+    return v && v.phien === ve && v.goi ? v.goi : null;
+  } catch (e) { return null; }
+}
+/** null = cách cũ · { q: quyen } · { q: null } = máy chủ có gửi quyền nhưng chưa có gói cho vé này. `khuon` khác 1 → cách cũ. */
+function vpQuyen_() {
+  var g = vpGoiVe_();
+  if (g) return g.quyen && g.quyen.khuon === 1 ? { q: g.quyen } : null;
+  try { return localStorage.getItem('vp_quyen_moi_v1') ? { q: null } : null; } catch (e) { return null; }
+}
+/**
+ * Một mục menu đang ở trạng thái nào: 'mo' | 'khoa' | 'rieng' | 'cho' | 'can_dn', hoặc '' = không vẽ.
+ * Mục không có `can` (Quét thẻ đón, Công–lương) có cửa riêng: chưa đăng nhập / chưa biết quyền thì vẫn vào thẳng.
+ */
+function vpTrangThai_(v, coVe, qy) {
+  if (v.trung) return '';
+  var cn = v.cn || [];
+  if (!cn.length) return 'mo';
+  if (coVe === undefined) coVe = vpCoVe_();
+  if (qy === undefined) qy = vpQuyen_();
+  if (!coVe) return v.chi_muc ? '' : (v.can ? 'can_dn' : 'mo');
+  var q = qy && qy.q;
+  if (!q) return v.chi_muc ? '' : (v.can ? 'cho' : 'mo');
+  var mo = q.mo || {}, rieng = q.rieng || [], can = VP_BAC_QUYEN.indexOf(v.muc || 'minh');
+  var co = function (ma) { return Object.prototype.hasOwnProperty.call(mo, ma); };
+  if (v.chi_muc && !(co(cn[0]) && mo[cn[0]] === v.chi_muc)) return '';
+  if (cn.some(function (ma) { return co(ma) && VP_BAC_QUYEN.indexOf(mo[ma]) >= can; })) return 'mo';
+  if (cn.every(function (ma) { return rieng.indexOf(ma) >= 0; })) return 'rieng';
+  return 'khoa';
+}
+/** Tên mục khi bày đủ: "Thông tin công ty" của quản trị trùng tên mục ai cũng xem → nói rõ là Sửa. */
+function vpTenMuc_(v) { return v.id === 'sua_thong_tin' && vpQuyen_() ? 'Sửa thông tin công ty' : v.ten; }
+function vpThang_(id) { return id.replace(/_/g, '-'); }
+function vpBoPhanMuc_(dm, v) {
+  if (v.id === 'cong_luong') return dm.ten;
+  var c = VP_CHUC_NANG[(v.cn || [])[0]];
+  return c ? c.bo_phan : dm.ten;
+}
+
 /** Việc này có hiện cho người đang xem không. Chưa biết quyền → hiện (trang tự kiểm), như trang chủ cũ.
  *  Máy chủ cũ không gửi `phong` → coi là Vận hành; phòng gõ lạ ('') → chỉ việc công khai. */
 function vpThayViec_(v, coVe, q) {
+  var qy = vpQuyen_();
+  if (qy) { var st = vpTrangThai_(v, coVe, qy); return st === 'mo' || st === 'rieng'; }
   if (!v.can) return true;
   if (!coVe) return false;
   var tk = q.tk;
@@ -269,9 +340,10 @@ function vpVeChuongVaThanhMuc_() { vpVeChuong_(); vpThanhMuc_(); }
 
 /** Các đầu mục kèm đúng những việc người này thấy; đầu mục rỗng bỏ đi. */
 function vpMenuCuaToi_() {
-  var coVe = vpCoVe_(), q = vpTK_();
+  var coVe = vpCoVe_(), q = vpTK_(), qy = vpQuyen_();
   return VP_MENU.map(function (d) {
-    return { d: d, viec: d.viec.filter(function (v) { return vpThayViec_(v, coVe, q); }) };
+    // Phiếu P5: có quyền mới thì menu bày ĐỦ (mục chưa mở có 🔒)
+    return { d: d, viec: d.viec.filter(function (v) { return qy ? !!vpTrangThai_(v, coVe, qy) : vpThayViec_(v, coVe, q); }) };
   }).filter(function (x) { return x.viec.length; });
 }
 
@@ -290,9 +362,12 @@ var vpMuc = (function () {
 })();
 
 function vpHtmlViec_(v) {
-  return '<a class="vp-viec' + (v.id === vpMuc ? ' vp-dang' : '') + '" href="' + (v.cu || vpVeChu_() + '#' + v.id.replace(/_/g, '-')) + '">' +
-    '<span class="vp-bt" aria-hidden="true">' + v.bt + '</span><span><b>' + vpThoat_(v.ten) + '</b>' +
-    '<span class="vp-mt">' + vpThoat_(v.mt) + '</span></span></a>';
+  var qy = vpQuyen_(), st = qy ? vpTrangThai_(v, vpCoVe_(), qy) : 'mo';
+  var thang = st === 'mo' || st === 'rieng';
+  var phu = st === 'mo' ? v.mt : VP_CHU_TRANG_THAI[st];
+  return '<a class="vp-viec' + (v.id === vpMuc ? ' vp-dang' : '') + '" href="' + ((thang && v.cu) || vpVeChu_() + '#' + vpThang_(v.id)) + '">' +
+    '<span class="vp-bt" aria-hidden="true">' + (st === 'khoa' ? '🔒' : v.bt) + '</span><span><b>' + vpThoat_(vpTenMuc_(v)) + '</b>' +
+    '<span class="vp-mt">' + vpThoat_(phu) + '</span></span></a>';
 }
 function vpVeThanh_() {
   var html = vpMenuCuaToi_().filter(function (x) { return x.d.thanh !== false; }).map(function (x) {
@@ -368,16 +443,24 @@ function vpLaManGocThanhMuc_() {
   return '';
 }
 function vpDsThanhMuc_() {
-  var coVe = vpCoVe_(), q = vpTK_(), tk = q.tk, ds = [];
+  var coVe = vpCoVe_(), q = vpTK_(), tk = q.tk, ds = [], qy = vpQuyen_();
+  // Phiếu P5: thanh đáy chỉ bày mục 'mo'
+  function laMo(v) { return qy ? vpTrangThai_(v, coVe, qy) === 'mo' : vpThayViec_(v, coVe, q); }
   function duoc(id) {
     if (!id) return true;
     var f = vpTimViec_(id);
-    return !!(f && vpThayViec_(f.v, coVe, q));
+    return !!(f && laMo(f.v));
+  }
+  function nhomDuoc(id) {
+    if (!qy) return vpNhomCoViec_(id, coVe, q);
+    var x = vpNhomCuaToi_(id);
+    return !!(x && x.viec.some(laMo));
   }
   function them(x) { if (ds.length < 5 && x) ds.push(x); }
   var vai = 'khac';
   if (tk && tk.la_quan_tri) vai = 'quan_tri';
-  else if (!tk || tk.phong === undefined || tk.phong === 'van_hanh') vai = 'van_hanh';
+  else if (qy ? (duoc('danh_sach_goi') || duoc('bao_quan_so') || duoc('quet_the_don'))
+              : (!tk || tk.phong === undefined || tk.phong === 'van_hanh')) vai = 'van_hanh';
   if (vai === 'van_hanh') {
     them({ ten: 'Nhà', hinh: '🏠', href: 'trangchu.html', man: 'nha' });
     if (duoc('danh_sach_goi')) them({ ten: 'Gọi', hinh: '📞', href: 'danhsach.html', man: 'goi' });
@@ -387,8 +470,8 @@ function vpDsThanhMuc_() {
   } else if (vai === 'quan_tri') {
     them({ ten: 'Nhà', hinh: '🏠', href: 'trangchu.html', man: 'nha' });
     if (duoc('hop_thong_bao')) them({ ten: 'Tin', hinh: '🔔', href: 'trungtam.html', man: 'tin', so: true });
-    if (vpNhomCoViec_('bao_cao', coVe, q)) them({ ten: 'Báo cáo', hinh: '📊', href: 'trangchu.html#bao-cao', man: 'bao_cao' });
-    if (vpNhomCoViec_('quan_tri', coVe, q)) them({ ten: 'Quản trị', hinh: '⚙️', href: 'trangchu.html#quan-tri', man: 'quan_tri' });
+    if (nhomDuoc('bao_cao')) them({ ten: 'Báo cáo', hinh: '📊', href: 'trangchu.html#bao-cao', man: 'bao_cao' });
+    if (nhomDuoc('quan_tri')) them({ ten: 'Quản trị', hinh: '⚙️', href: 'trangchu.html#quan-tri', man: 'quan_tri' });
     them({ ten: 'Tôi', hinh: '👤', href: 'trangchu.html#tai-khoan', man: 'toi' });
   } else {
     them({ ten: 'Nhà', hinh: '🏠', href: 'trangchu.html', man: 'nha' });
@@ -399,7 +482,7 @@ function vpDsThanhMuc_() {
       for (var j = 0; j < co[i].viec.length; j++) {
         var v = co[i].viec[j];
         if (!v.can || v.id === 'hop_thong_bao') continue;
-        if (!vpThayViec_(v, coVe, q)) continue;
+        if (!laMo(v)) continue;
         var href = v.cu || ('#' + v.id.replace(/_/g, '-'));
         if (trung[href]) continue;
         trung[href] = 1;

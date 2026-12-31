@@ -968,3 +968,18 @@ textarea.c-o {
     transition: none !important;
   }
 }
+
+/* ---------- Màn 🔒 chưa mở · dải ⚠ chưa kiểm được (phiếu P5) ---------- */
+.c-khoa-man { max-width: 520px; margin: 0 auto 12px; padding: 20px 16px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.c-khoa-man p { margin: 0 0 10px; }
+.c-khoa-ten { font-size: 22px; line-height: 1.3; margin: 0 0 12px; }
+.c-khoa-muc { font-size: 18px; font-weight: 700; }
+.c-khoa-nut { display: flex; flex-direction: column; gap: 10px; margin: 16px 0 10px; }
+.c-khoa-man .c-nut { width: 100%; max-width: 100%; }
+.c-khoa-man > .c-nut { margin-top: 8px; }
+.c-khoa-cu { border-top: 1px solid var(--c-vien); margin-top: 16px; padding-top: 14px; }
+.c-chua-kiem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 12px;
+  padding: 12px; border: 1px solid var(--c-canh); border-radius: 10px; background: var(--c-canh-nen); color: var(--c-canh);
+  font-size: 16px; font-weight: 600; line-height: 1.5; }
+/* P6: màn 🔒 và dải ⚠ thay cả trang con thì cách mép màn hình */
+.c-chua-kiem.c-mo-trang, #man_khoa:not(.an), #man_cam > .c-khoa-man { margin: 12px; }

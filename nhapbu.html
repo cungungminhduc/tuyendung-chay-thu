@@ -161,6 +161,8 @@
 </div>
 
 <div class="boc">
+<div id="dai_chua_kiem" class="an"></div>
+<div id="man_khoa" class="an"></div>
 
 <!-- ĐĂNG NHẬP -->
 <div id="man_dn" class="an">
@@ -325,14 +327,96 @@ function loiDeHieu_(s) {
 }
 function cauLoi(e) { return (e && e.message) || 'Không kết nối được hệ thống.'; }
 function hien(id) {
-  ['man_dn', 'man_chinh'].forEach(function (i) { $(i).classList.add('an'); });
+  ['man_dn', 'man_chinh', 'man_khoa', 'dai_chua_kiem'].forEach(function (i) { $(i).classList.add('an'); });
   $(id).classList.remove('an');
+}
+var KHOA_NHAP_NB = 'nhapbu_nhap_v1';
+function khoNhoNb_() { return typeof localStorage !== 'undefined' ? localStorage : null; }
+/** Nháp đi qua màn đăng nhập nằm ở bộ nhớ của THẺ (đóng thẻ là mất), không nằm lại trong máy dùng chung. */
+function khoNhapNb_() {
+  try { return { the: sessionStorage, may: localStorage }; } catch (e) { return null; }
+}
+function laQuyenMoiNb_() {
+  return typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung();
+}
+var daDiDn_ = false;
+function sangDangNhapNb_() {
+  if (daDiDn_) return false;
+  daDiDn_ = true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.diDangNhap === 'function') {
+    return Chung.diDangNhap(khoNhoNb_(), 'nhap_bu', typeof location !== 'undefined' ? location.hash : '');
+  }
+  return false;
+}
+function hienKhoaNb_(cn) {
+  var o = $('man_khoa');
+  if (!o) return;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoaMuc === 'function') o.innerHTML = Chung.manKhoaMuc(cn || 'nguoi_tuyen_ghi', { kho: khoNhoNb_() });
+  else if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoa === 'function') o.innerHTML = Chung.manKhoa({ ten: 'Nhập bù' });
+  hien('man_khoa');
+}
+function hienChuaKiemNb_(lam) {
+  var o = $('dai_chua_kiem');
+  if (!o) return;
+  o.innerHTML = (typeof Chung !== 'undefined' && Chung && typeof Chung.htmlChuaKiem === 'function')
+    ? Chung.htmlChuaKiem()
+    : '<div class="c-chua-kiem"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span><button type="button" class="c-nut phu" id="thu_lai_kiem">Thử lại</button></div>';
+  hien('dai_chua_kiem');
+  var b = $('thu_lai_kiem');
+  if (b && typeof b.addEventListener === 'function') b.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); lam(); });
+}
+/** Đang gõ dở thì cất lại để đi qua màn đăng nhập. Trả true = có và đã cất. Đang SỬA phiếu cũ thì không cất: phiếu còn nguyên trên máy chủ. */
+function luuNhapNb_() {
+  if (!laQuyenMoiNb_() || typeof Chung.luuNhap !== 'function') return false;
+  if (!duLieu || dangSua) return false;
+  var gt = document.querySelector('input[name=gt]:checked');
+  var d = {
+    ma_ct: $('ma_ct').value || '', ngay: $('ngay').value || '', ca: caDaChon || '',
+    ho_ten: $('ho_ten').value || '', ngay_sinh: $('ngay_sinh').value || '', sdt: $('sdt').value || '',
+    so_cccd: $('so_cccd').value || '', noi_thuong_tru: $('noi_thuong_tru').value || '', ghi_chu: $('ghi_chu').value || '',
+    gioi_tinh: gt ? gt.value : '', qr: qrTho || '', ngay_cap: ngayCap || '', cmnd_cu: cmndCu || ''
+  };
+  var co = d.ma_ct || d.ngay || String(d.ho_ten).trim() || String(d.so_cccd).trim() || String(d.sdt).trim() || String(d.noi_thuong_tru).trim() || String(d.ghi_chu).trim();
+  return !!co && Chung.luuNhap(khoNhapNb_(), KHOA_NHAP_NB, d, duLieu.ten_nguoi);
+}
+function xoaNhapNb_() {
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.xoaNhap === 'function') Chung.xoaNhap(khoNhapNb_(), KHOA_NHAP_NB);
+}
+function khoiPhucNhapNb_() {
+  if (!laQuyenMoiNb_() || typeof Chung.moNhap !== 'function' || !duLieu || dangSua) return;
+  var d = Chung.moNhap(khoNhapNb_(), KHOA_NHAP_NB);
+  if (!d) return;
+  veCongTy();
+  if (d.ma_ct && congTy(d.ma_ct)) { $('ma_ct').value = d.ma_ct; doiMang(); }
+  $('ngay').value = d.ngay || '';
+  caDaChon = d.ca || ''; veNutCa();
+  $('ho_ten').value = d.ho_ten || '';
+  $('ngay_sinh').value = d.ngay_sinh || '';
+  $('sdt').value = d.sdt || '';
+  $('so_cccd').value = d.so_cccd || '';
+  $('noi_thuong_tru').value = d.noi_thuong_tru || '';
+  $('ghi_chu').value = d.ghi_chu || '';
+  qrTho = d.qr || ''; ngayCap = d.ngay_cap || ''; cmndCu = d.cmnd_cu || '';
+  if (d.gioi_tinh) {
+    var r = document.querySelector('input[name=gt][value="' + d.gioi_tinh + '"]');
+    if (r) r.checked = true;
+  }
+  if ($('canh_bao')) baoDai('vang', '<b>Đã mở lại phần đang gõ dở.</b> Phần này chưa lưu, soát lại rồi bấm Lưu.');
 }
 
 // ============================================================
 // ĐĂNG NHẬP
 // ============================================================
 function veManDangNhap(loi) {
+  if (typeof laQuyenMoiNb_ === 'function' && laQuyenMoiNb_()) {
+    if (luuNhapNb_()) {
+      Chung.hoi({ tieu: 'Đăng nhập đã hết', noi: 'Phần đang làm vẫn còn trên máy này.', lam: 'Đăng nhập lại', thoi: 'Thôi' })
+        .then(function (ok) { if (!ok) return; luuNhapNb_(); sangDangNhapNb_(); });
+      return;
+    }
+    sangDangNhapNb_();
+    return;
+  }
   $('dn_loi').textContent = loi || '';
   $('dn_loi').classList.toggle('an', !loi);
   $('dn_mk').value = '';
@@ -373,14 +457,30 @@ function hienMatKhau(bat) {
 }
 $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
 $('nut_thoat').addEventListener('click', function () {
+  var moiQ = typeof laQuyenMoiNb_ === 'function' && laQuyenMoiNb_();
+  var dsCon = (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') ? Chung.viecChuaGui(khoNhoNb_()) : [];
   Chung.hoi({
     tieu: 'Đăng xuất khỏi máy này?',
-    noi: 'Các trang danh sách, dữ liệu tuyển trên máy này cũng sẽ phải đăng nhập lại.',
+    noi: (dsCon.length ? dsCon.join('\n') + '\nNhững việc này vẫn giữ trong máy, đăng nhập lại để gửi.\n' : '') +
+         (luuNhapNb_() ? 'Phần đang gõ dở chưa lưu sẽ mất. Muốn giữ thì bấm "Thôi" rồi Lưu trước.\n' : '') +
+         'Các trang danh sách, dữ liệu tuyển trên máy này cũng sẽ phải đăng nhập lại.',
     lam: 'Đăng xuất',
     thoi: 'Thôi'
   }).then(function (dongY) {
+    xoaNhapNb_();
     if (!dongY) return;
-    datPhien(''); duLieu = null; veManDangNhap('');
+    var tenLogout = duLieu && duLieu.ten_nguoi;
+    datPhien(''); duLieu = null;
+    if (typeof Chung !== 'undefined' && Chung) {
+      if (typeof Chung.ghiChuViec === 'function') Chung.ghiChuViec(khoNhoNb_(), tenLogout);
+      if (typeof Chung.dangXuatHet === 'function') Chung.dangXuatHet(khoNhoNb_());
+      if (moiQ) {
+        if (typeof Chung.quenVongDn === 'function') Chung.quenVongDn(khoNhoNb_());
+        if (typeof Chung.diDangNhap === 'function') Chung.diDangNhap(khoNhoNb_(), 'nhap_bu', '');
+        return;
+      }
+    }
+    veManDangNhap('');
   });
 });
 
@@ -393,10 +493,20 @@ var caDaChon = '';
 var qrTho = '', ngayCap = '', cmndCu = '';
 var maYC = '';          // mã chống gửi trùng của lượt lưu đang dở — giữ khi bấm lại, đổi khi đã lưu xong
 
+var moDauNb = false;
 function taiTrang() {
+  var lanDau = false;
+  if (typeof moDauNb !== 'undefined') { lanDau = !!moDauNb; moDauNb = false; }
   $('trang_loi').classList.add('an');
   return goiAPI({ token: TOKEN_API, hanh_dong: 'nb_mo' }, 'Đang tải…').then(function (kq) {
     if (!kq || kq.ma === 'HET_PHIEN') return;
+    if (kq.ma === 'KHONG_QUYEN' && lanDau && typeof laQuyenMoiNb_ === 'function' && laQuyenMoiNb_()) {
+      duLieu = null;
+      if (typeof xoaNhapNb_ === 'function') xoaNhapNb_();
+      if ($('ds_noi')) $('ds_noi').innerHTML = '';
+      if (typeof hienKhoaNb_ === 'function') hienKhoaNb_('nguoi_tuyen_ghi');
+      return;
+    }
     hien('man_chinh');
     if (!kq.ok) { baoLoiTrang(kq.loi || 'Hệ thống không trả dữ liệu.'); return; }
     duLieu = kq;
@@ -404,7 +514,12 @@ function taiTrang() {
     $('nguoi_tuyen').textContent = kq.ten_tuyen;
     veCongTy();
     veDanhSach();
+    if (typeof khoiPhucNhapNb_ === 'function') khoiPhucNhapNb_();
   }, function (e) {
+    if (lanDau && typeof laQuyenMoiNb_ === 'function' && laQuyenMoiNb_() && typeof hienChuaKiemNb_ === 'function') {
+      hienChuaKiemNb_(function () { taiTrang(); });
+      return;
+    }
     hien('man_chinh');
     baoLoiTrang(cauLoi(e) + ' Kiểm tra mạng rồi bấm Thử lại.', true);
   });
@@ -722,6 +837,7 @@ function luuMoi(d) {
     if (!kq || kq.ma === 'HET_PHIEN') return;
     if (!kq.ok) { baoLoiForm(kq.loi || 'Hệ thống từ chối, chưa lưu.'); return; }
     maYC = '';
+    if (typeof xoaNhapNb_ === 'function') xoaNhapNb_();
     // Người tôi tuyển mặc định chỉ xem 7 ngày theo NGÀY ĐĂNG KÝ — ngày nhập bù cũ hơn thì phải đổi khoảng mới thấy.
     var cach = ngayCachHomNay(kq.ngay), khoang = cach < -29 ? '"Tất cả"' : (cach < -6 ? '"30 ngày"' : '');
     $('xong').innerHTML = '<b class="to">✓ Đã lưu nhập bù</b>' + thoat(kq.ho_ten) + ' — ' + thoat(kq.ten_cong_ty) + ' · ngày ' +
@@ -748,6 +864,7 @@ function luuSua(d) {
     tra();
     if (!kq || kq.ma === 'HET_PHIEN') return;
     if (!kq.ok) { baoLoiForm(kq.loi || 'Hệ thống từ chối, chưa sửa.'); return; }
+    if (typeof xoaNhapNb_ === 'function') xoaNhapNb_();
     var doi = [];
     (kq.doi || []).forEach(function (k) { if (TEN_O[k] && doi.indexOf(TEN_O[k]) < 0) doi.push(TEN_O[k]); });
     $('xong').innerHTML = kq.khong_doi ? '<b class="to">Không có gì thay đổi</b>Phiếu ' + thoat(p.ma_ld) + ' giữ nguyên.'
@@ -1426,7 +1543,11 @@ function giaiMaTuNguon(nguon, baoBuoc) {
 // KHỞI ĐỘNG — sau khi cả khối mã chạy xong (bài học 3.32)
 // ============================================================
 function khoiDong() {
-  if (layPhien()) taiTrang(); else veManDangNhap('');
+  if (layPhien()) {
+    if (typeof moDauNb !== 'undefined') moDauNb = true;
+    if (typeof Chung !== 'undefined' && Chung && typeof Chung.quenVongDn === 'function' && typeof laQuyenMoiNb_ === 'function' && laQuyenMoiNb_()) Chung.quenVongDn(khoNhoNb_());
+    taiTrang();
+  } else veManDangNhap('');
 }
 Promise.resolve().then(khoiDong);
 </script>

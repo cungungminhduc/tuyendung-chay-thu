@@ -26,14 +26,46 @@ var vpNM = { dang: false, kq: null, loi: '' };    // danh sách nhà máy (cú d
 var vpLH = { dang: false, kq: null, loi: '' };    // 3.70 — người phụ trách + SĐT từng nhà máy (cú lien_he_nha_may). CHỈ giữ trong trang
 var vpDaChenZalo = false;
 
+var vpDich = '';      // mục cần đăng nhập mà người dùng vừa bấm
+var vpStDaVe = '';    // trạng thái mở / 🔒 của màn đang vẽ — đổi thì mới vẽ lại (không đụng việc đang làm dở)
+
+/** Trạng thái quyền của màn đang mở ('' = cách cũ, hoặc màn không theo quyền). */
+function vpStMuc_() {
+  var qy = vpQuyen_();
+  if (!qy) return '';
+  var coVe = vpCoVe_(), gom = vpLaManGom_(vpMuc) ? vpNhomCuaToi_(vpMuc) : null, f = vpTimViec_(vpMuc);
+  var ds = gom ? gom.viec : f ? [f.v] : [];
+  return ds.map(function (v) { return vpTrangThai_(v, coVe, qy) || '-'; }).join() + (vpDangKiem_() ? '…' : '');
+}
+function vpDangKiem_() { return typeof dangLay !== 'undefined' && !!dangLay; }
+/** Đăng nhập xong: tới đúng mục đã bấm lúc chưa đăng nhập. */
+function vpToiDich_(id) {
+  var f = vpTimViec_(id);
+  if (!f) return false;
+  var st = vpQuyen_() ? vpTrangThai_(f.v) : 'mo';
+  if (f.v.cu && (st === 'mo' || st === 'rieng')) { location.replace(f.v.cu); return true; }
+  if (f.v.cu && !st) return false;
+  vpDi_(id, true);
+  return true;
+}
+
 /** Màn gom trong khung: danh sách việc của một đầu mục VP_MENU (#bao-cao, #quan-tri). */
 function vpLaManGom_(m) { return m === 'bao_cao' || m === 'quan_tri'; }
 
 /** Địa chỉ → mục. Lạ, hoặc là việc mở trang riêng → trang chủ. Màn gom phải có ít nhất một việc được xem. */
 function vpDocDuong_() {
   var h = String(location.hash || '').replace(/^#/, '').replace(/-/g, '_');
+  if (h !== 'dang_nhap') vpDich = '';
   if (vpLaManGom_(h)) return vpNhomCuaToi_(h) ? h : 'trang_chu';
   var f = vpTimViec_(h);
+  // Phiếu P5 — mở thẳng một mục đang 🔒 / đang kiểm / cần đăng nhập thì ở lại trong khung để nói rõ, kể cả việc có trang riêng
+  var qy = f && vpQuyen_();
+  if (qy) {
+    var st = vpTrangThai_(f.v, vpCoVe_(), qy);
+    if (st === 'can_dn') vpDich = h;           // đăng nhập xong thì về đúng mục này
+    if (st === 'khoa' || st === 'cho' || st === 'can_dn') return h;
+    if (!st && !f.v.cu) return 'trang_chu';
+  }
   return h === 'dang_nhap' || h === 'tai_khoan' || (f && !f.v.cu) ? h : 'trang_chu';
 }
 function vpDi_(muc, thay) {
@@ -62,6 +94,14 @@ function vpVe_() {
   var fCan = vpTimViec_(vpMuc);   // 3.65: mục trong khung cần đăng nhập (⚙ Tài khoản & quyền) mà chưa có vé → màn đăng nhập
   var laGom = vpLaManGom_(vpMuc);
   if (((fCan && fCan.v.can) || laGom) && !coVe) { vpDi_('dang_nhap', true); return; }
+  // Phiếu P5 — việc có trang riêng chỉ ở lại trong khung khi đang 🔒 / đang kiểm; mở được rồi thì sang trang đó
+  if (fCan && fCan.v.cu) {
+    var stCu = vpQuyen_() ? vpTrangThai_(fCan.v) : '';
+    if (stCu !== 'khoa' && stCu !== 'cho') {
+      if (coVe && (stCu === 'mo' || stCu === 'rieng')) location.replace(fCan.v.cu); else vpDi_('trang_chu', true);
+      return;
+    }
+  }
   var cu = vpMuc === 'dang_nhap' || (vpMuc === 'trang_chu' && coVe);
   vpLop_(document.body, 'vp-trong-viec', vpMuc !== 'trang_chu');
   vpLop_(vpEl_('vp_cu'), 'an', !cu);
@@ -76,7 +116,12 @@ function vpVe_() {
 /** Mã cũ của trang chủ vừa đổi màn: đăng nhập xong → man_chu · vé hết / đăng xuất → man_dn. Số làm mới ngầm cũng gọi vào đây
  *  (man_chu) — lúc đó đang xem mục công khai thì không kéo đi, không vẽ lại. */
 function vpDoiMan_(man) {
-  if (man === 'man_chu' && vpMuc === 'dang_nhap') { vpDi_('trang_chu', true); return; }
+  if (man === 'man_chu' && vpMuc === 'dang_nhap') {
+    var dich = vpDich;
+    vpDich = '';
+    if (dich && vpToiDich_(dich)) return;
+    vpDi_('trang_chu', true); return;
+  }
   // 3.65: đăng xuất / vé hết → bỏ danh sách tài khoản đang giữ trong trang (máy dùng chung: người sau không được thấy)
   if (man === 'man_dn' && !vpCoVe_()) {
     vpTKQ = { dang: false, kq: null, loi: '' };
@@ -94,7 +139,8 @@ function vpDoiMan_(man) {
     if (coCauBao) { vpDi_('dang_nhap', true); return; }
     if (vpMuc === 'tai_khoan') { vpDi_('trang_chu', true); return; }
   }
-  if (vpMuc === 'trang_chu' || vpMuc === 'dang_nhap') vpVe_(); else vpVeThanh_();
+  if (vpMuc === 'trang_chu' || vpMuc === 'dang_nhap') vpVe_();
+  else { vpVeThanh_(); if (vpStMuc_() !== vpStDaVe) vpVe_(); }   // Phiếu P5: gói mới đổi quyền của màn đang xem
 }
 
 /** Trang chủ đã đăng nhập (ô việc cũ): thêm nhóm 🏢 Công ty — điện thoại không có thanh menu, đây là đường tới mục công khai.
@@ -102,6 +148,8 @@ function vpDoiMan_(man) {
 function vpVeThemCu_() {
   var o = vpEl_('vp_them');
   if (!o) return;
+  // Phiếu P5 — có quyền mới: trang chủ tự bày đủ mục ở "Bạn mở được" / "Chưa mở cho bạn", không bày thêm ở đây
+  if (vpQuyen_()) { vpVeThemCu_.ds = []; if (o.innerHTML) o.innerHTML = ''; return; }
   // D4: việc còn lại gom vào "Thêm…" (trangchu.html); riêng nhóm Quản trị vẫn bày ngay trên trang vì điện thoại không có thanh trên.
   var tat = typeof vpMenuCuaToi_ === 'function' ? vpMenuCuaToi_() : [];
   var giu = { cong_ty: 1, nguoi_cua_toi: 1, quan_tri: 1, hop_tb: 1 };
@@ -149,7 +197,20 @@ function vpHtmlChuKhach_() {
     '<a class="c-hang" href="#thong-tin-cong-ty">Về công ty</a>' +
     '<a class="c-hang" href="doncong.html">Quét thẻ đón</a>' +
     '<a class="c-hang" href="noibo.html">Kế toán – công lương</a>' +
-    '</nav></div>';
+    '</nav>' + vpHtmlCanDn_() + '</div>';
+}
+/** Phiếu P5 — khách: mục cần đăng nhập vẫn hiện, bấm thì tới màn đăng nhập rồi về đúng mục đó. */
+function vpHtmlCanDn_() {
+  var qy = vpQuyen_();
+  if (!qy) return '';
+  var h = '';
+  VP_MENU.forEach(function (d) {
+    d.viec.forEach(function (v) {
+      if (vpTrangThai_(v, false, qy) !== 'can_dn') return;
+      h += '<a class="c-hang" href="#' + vpThang_(v.id) + '">' + vpThoat_(vpTenMuc_(v)) + '</a>';
+    });
+  });
+  return h ? '<h2 class="chu-muc">Cần đăng nhập</h2><nav class="c-the chu-khach-ds" aria-label="Cần đăng nhập">' + h + '</nav>' : '';
 }
 
 /** 👤 Tài khoản của tôi: tên, tên đăng nhập, phòng, chức vụ + Đăng xuất (dùng đúng hộp hỏi lại + xoá vé, xoá số của mã cũ)
@@ -947,7 +1008,12 @@ function vpLuuNG_(vai) {
 function vpHtmlNguoi_(muc) {
   var m = VP_MUC_NG[muc], q = vpTK_(), vai = vpVaiToi_(q.tk);
   var dau = '<div class="vp-goi-y">' + m.goi_y + '</div>';
-  if (q.tk && vai !== m.vai) return dau + '<div class="vp-loi">⚠️ ' + m.chi + '</div>';
+  // Phiếu P5 — có quyền mới thì không tự chặn theo phòng / chức vụ (máy chủ vẫn soát). Quản trị có mục riêng đầy đủ hơn.
+  if (vpQuyen_()) {
+    if (vai === 'qt' && muc === 'doi_cua_toi') {
+      return '<div class="vp-goi-y">Bạn là quản trị: thêm và khoá người ở mục <a href="#tai-khoan-quyen">Tài khoản &amp; quyền</a>.</div>';
+    }
+  } else if (q.tk && vai !== m.vai) return dau + '<div class="vp-loi">⚠️ ' + m.chi + '</div>';
   if (vpNG.xong) return vpHtmlXongNG_();
   if (typeof moBang_ !== 'function') return dau + '<div class="vp-loi">⚠️ Trang thiếu tệp bang-chung.js — tải lại trang (máy tính: Ctrl + F5).</div>';
   if (!vpTKQ.kq && !vpTKQ.loi) vpLayTKQ_();
@@ -1004,11 +1070,13 @@ function vpHtmlNguoi_(muc) {
 function vpHtmlManGom_(id) {
   var x = vpNhomCuaToi_(id);
   if (!x || !x.viec.length) return '';
+  var qy = vpQuyen_();
   return '<div class="c-the vp-gom">' + x.viec.map(function (v) {
-    var href = v.cu || ('#' + v.id.replace(/_/g, '-'));
+    var st = qy ? vpTrangThai_(v, vpCoVe_(), qy) : 'mo', thang = st === 'mo' || st === 'rieng';
+    var href = (thang && v.cu) || ('#' + v.id.replace(/_/g, '-'));
     return '<a class="c-hang vp-gom-hang" href="' + vpThoat_(href) + '">' +
-      '<span class="vp-gom-chu"><b>' + vpThoat_(v.bt) + ' ' + vpThoat_(v.ten) + '</b>' +
-      '<span class="vp-gom-mt">' + vpThoat_(v.mt) + '</span></span></a>';
+      '<span class="vp-gom-chu"><b>' + vpThoat_(st === 'khoa' ? '🔒' : v.bt) + ' ' + vpThoat_(vpTenMuc_(v)) + '</b>' +
+      '<span class="vp-gom-mt">' + vpThoat_(st === 'mo' ? v.mt : VP_CHU_TRANG_THAI[st]) + '</span></span></a>';
   }).join('') + '</div>';
 }
 
@@ -1020,7 +1088,7 @@ var VP_TRANG = {
   quan_ly_nha_may: function () {
     // 3.75 — BẢNG ĐIỀU KHIỂN: quản trị (mọi nhà máy, thêm / sửa) + trưởng nhóm (nhà máy đội mình, bật / tắt + người đón)
     var q = vpTK_();
-    if (q.tk && !q.tk.la_quan_tri && !q.tk.phan_cong_duoc) return '<div class="vp-loi">⚠️ Mục này chỉ quản trị và trưởng nhóm dùng được.</div>';
+    if (!vpQuyen_() && q.tk && !q.tk.la_quan_tri && !q.tk.phan_cong_duoc) return '<div class="vp-loi">⚠️ Mục này chỉ quản trị và trưởng nhóm dùng được.</div>';
     if (vpQLNM.xong) return vpHtmlXongNM_();
     if (!vpQLNM.kq && !vpQLNM.loi) vpLayQLNM_();
     if (!vpQLNM.kq) return vpQLNM.loi ? vpHtmlLoi_(vpQLNM.loi, 'ct_ds') : VP_CHO;
@@ -1159,6 +1227,12 @@ var vpSauVe = null;   // 3.65: việc phải làm SAU khi vùng dữ liệu đã
 function vpVeMuc_() {
   var f = vpTimViec_(vpMuc), gom = vpLaManGom_(vpMuc) ? vpNhomCuaToi_(vpMuc) : null;
   vpSauVe = null;
+  // Phiếu P5 — mục 🔒 / chưa kiểm được: chỉ vẽ câu nói rõ, KHÔNG gọi máy chủ
+  var qy = f && vpQuyen_(), st = qy ? vpTrangThai_(f.v, vpCoVe_(), qy) : '';
+  vpStDaVe = vpStMuc_();
+  if (st === 'khoa') { vpEl_('vp_trang').innerHTML = vpHtmlKhoa_(f, qy); return; }
+  if (st === 'cho') { vpEl_('vp_trang').innerHTML = vpHtmlChoQuyen_(f); return; }
+  if (f && f.v.cu) return;
   if (vpMuc === 'tai_khoan') vpEl_('vp_trang').innerHTML = vpHtmlTaiKhoan_();
   else if (gom) vpEl_('vp_trang').innerHTML = '<h1>' + gom.d.bt + ' ' + vpThoat_(gom.d.ten) + '</h1>' + VP_TRANG[vpMuc]();
   else if (f && typeof QuanTri !== 'undefined' && QuanTri.la(vpMuc)) vpEl_('vp_trang').innerHTML = VP_TRANG[vpMuc]();
@@ -1167,6 +1241,19 @@ function vpVeMuc_() {
       VP_TRANG[vpMuc]();
   if (vpSauVe) { var sau = vpSauVe; vpSauVe = null; sau(); }
 }
+function vpHtmlKhoa_(f, qy) {
+  var nho = (qy.q && qy.q.nho) || {}, tk = vpTK_().tk || {};
+  var c = VP_CHUC_NANG[(f.v.cn || [])[0]] || {};
+  return Chung.manKhoa({ ten: vpTenMuc_(f.v), bo_phan: (c.truong || f.v.muc === 'doi' ? 'trưởng nhóm ' : '') + vpBoPhanMuc_(f.dm, f.v), nguoi: nho.ten, sdt: nho.sdt, toi: tk.ten_nguoi,
+                         luong_cu: f.v.id === 'cong_luong' ? f.v.cu : '', ve: '#trang-chu' });
+}
+function vpHtmlChoQuyen_(f) {
+  return '<h1>' + f.v.bt + ' ' + vpThoat_(vpTenMuc_(f.v)) + '</h1>' + (vpDangKiem_()
+    ? '<div class="vp-the">Đang kiểm…</div>'
+    : '<div class="c-chua-kiem"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span>' +
+      '<button type="button" class="c-nut phu" data-thu-lai="quyen">Thử lại</button></div>');
+}
+
 /** Số vừa về: đang xem một mục trong khung thì vẽ lại mục đó (trang chủ không cần số). */
 function vpVeLai_() { if ((vpTimViec_(vpMuc) || vpLaManGom_(vpMuc)) && !vpEl_('vp_trang').classList.contains('an')) vpVeMuc_(); }
 
@@ -1200,6 +1287,7 @@ vpEl_('vp_trang').addEventListener('click', function (e) {
   var b = e.target && e.target.closest ? e.target.closest('[data-thu-lai]') : null;
   if (!b) return;
   if (b.getAttribute('data-thu-lai') === 'nha_may') { vpNM.loi = ''; vpLayNhaMay_(); }
+  else if (b.getAttribute('data-thu-lai') === 'quyen') { if (typeof layGoiMoi === 'function') layGoiMoi(); }
   else if (b.getAttribute('data-thu-lai') === 'lien_he') { vpLH.loi = ''; vpLayLienHe_(); }
   else if (b.getAttribute('data-thu-lai') === 'tk_ds') { vpTKQ.loi = ''; vpLayTKQ_(); }
   else if (b.getAttribute('data-thu-lai') === 'ct_ds') { vpQLNM.loi = ''; vpQLNM.hopDon = null; vpQLNM.bao = null; vpLayQLNM_(); }

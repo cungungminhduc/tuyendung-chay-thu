@@ -377,6 +377,7 @@
 </head>
 <body>
 <div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
+<div id="dai_chua_kiem" class="an"></div>
 <div class="dau-trang"><b>Báo cáo tuyển dụng</b><span class="mo" id="ai">Tuyển dụng · quân số · năng suất</span>
   <span class="cap an" id="cap"><span id="cap_chu"></span></span>
   <button type="button" class="nut-nho an" id="nut_lam_moi">🔄 Làm mới</button>
@@ -493,8 +494,61 @@ function layPhien() { try { return localStorage.getItem(KHOA_PHIEN) || ''; } cat
 function datPhien(p) { try { p ? localStorage.setItem(KHOA_PHIEN, p) : localStorage.removeItem(KHOA_PHIEN); } catch (e) {} }
 function cauLoi(e) { return (e && e.message) || 'Không nối được máy chủ. Kiểm tra mạng rồi thử lại.'; }
 function hienMan(id) {
-  ['man_dn', 'man_cam', 'man_chinh'].forEach(function (i) { $(i).classList.add('an'); });
+  ['man_dn', 'man_cam', 'man_chinh', 'dai_chua_kiem'].forEach(function (i) { $(i).classList.add('an'); });
   $(id).classList.remove('an');
+}
+function khoNhoBd_() { return typeof localStorage !== 'undefined' ? localStorage : null; }
+function laQuyenMoiBd_() {
+  return typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung();
+}
+var daDiDn_ = false;
+function sangDangNhapBd_() {
+  if (daDiDn_) return false;
+  daDiDn_ = true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.diDangNhap === 'function') {
+    return Chung.diDangNhap(khoNhoBd_(), 'bieu_do', typeof location !== 'undefined' ? location.hash : '');
+  }
+  return false;
+}
+function hienKhoaBd_(loi) {
+  var o = $('man_cam');
+  if (!o) return;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoaMuc === 'function') o.innerHTML = Chung.manKhoaMuc('bieu_do', { kho: khoNhoBd_() });
+  else o.innerHTML = '<div class="hop-giua"><div class="loi" id="cam_loi">' + thoat(loi || '') + '</div><a class="nut-to phu" href="trangchu.html">◀ Trang chủ</a></div>';
+  hienMan('man_cam');
+}
+function hienChuaKiemBd_(lam) {
+  var o = $('dai_chua_kiem');
+  if (!o) return;
+  o.innerHTML = (typeof Chung !== 'undefined' && Chung && typeof Chung.htmlChuaKiem === 'function')
+    ? Chung.htmlChuaKiem()
+    : '<div class="c-chua-kiem"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span><button type="button" class="c-nut phu" id="thu_lai_kiem">Thử lại</button></div>';
+  hienMan('dai_chua_kiem');
+  var b = $('thu_lai_kiem');
+  if (b && typeof b.addEventListener === 'function') b.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); lam(); });
+}
+function coNoiDungChuaGuiBd_() {
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') {
+    var ds = Chung.viecChuaGui(khoNhoBd_());
+    return !!(ds && ds.length);
+  }
+  return false;
+}
+function veManDangNhap(loi) {
+  if (typeof laQuyenMoiBd_ === 'function' && laQuyenMoiBd_()) {
+    if (coNoiDungChuaGuiBd_()) {
+      Chung.hoi({ tieu: 'Đăng nhập đã hết', noi: 'Phần đang làm vẫn còn trên máy này.', lam: 'Đăng nhập lại', thoi: 'Thôi' })
+        .then(function (ok) { if (!ok) return; sangDangNhapBd_(); });
+      return;
+    }
+    sangDangNhapBd_();
+    return;
+  }
+  $('dn_loi').textContent = loi || '';
+  if (loi) $('dn_loi').classList.remove('an'); else $('dn_loi').classList.add('an');
+  $('lop_ct').classList.add('an');
+  if (typeof dongLoc === 'function') dongLoc();
+  hienMan('man_dn');
 }
 /** Mọi lượt gọi tự kèm vé. Vé hết / bị thu hồi → xoá vé + MỌI số đã lưu trong máy, mời đăng nhập lại. */
 function goiAPI(body) {
@@ -506,6 +560,10 @@ function goiAPI(body) {
     if (kq && kq.ma === 'HET_PHIEN') {
       xoaHetBanNho_();
       datPhien('');
+      if (typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung()) {
+        veManDangNhap('Phiên đăng nhập đã hết. Về Trang chủ đăng nhập lại.');
+        return kq;
+      }
       $('dn_loi').textContent = 'Phiên đăng nhập đã hết. Về Trang chủ đăng nhập lại.';
       $('dn_loi').classList.remove('an');
       $('lop_ct').classList.add('an');
@@ -2350,10 +2408,16 @@ function apSo(kq, luc, cu, apLai) {
   veHet();
   // Đang mở màn chỉ tiêu → KHÔNG vẽ lại nó, kẻo xoá số sếp đang gõ dở (danh sách trong máy đã có số mới, lần chạm sau tự hiện).
 }
+var moDauBd = false;
 function laySo() {
   if (dangLay) return;
+  var lanDau = false;
+  if (typeof moDauBd !== 'undefined') { lanDau = !!moDauBd; moDauBd = false; }
   var p = layPhien();
-  if (!p) { hienMan('man_dn'); return; }
+  if (!p) {
+    if (typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung()) { veManDangNhap(''); return; }
+    hienMan('man_dn'); return;
+  }
   dangLay = true;
   $('loi').classList.add('an');
   $('nut_lam_moi').disabled = true;
@@ -2371,12 +2435,28 @@ function laySo() {
     }
     if (kq.ma === 'KHONG_QUYEN') {
       xoaBanNho_(KHOA_NHO_BIEU_DO);
+      if (typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung()) {
+        if (lanDau || !SO_GOC) {
+          SO_GOC = null;
+          if ($('noi_dung')) $('noi_dung').innerHTML = '';
+          if (typeof hienKhoaBd_ === 'function') hienKhoaBd_(kq.loi);
+          return;
+        }
+        baoLoi(kq.loi || 'Phần này chưa mở cho bạn.');
+        return;
+      }
       $('cam_loi').textContent = kq.loi;
       hienMan('man_cam');
       return;
     }
     baoLoi(kq.ma === 'SAI_HANH_DONG' ? 'Máy chủ chưa cập nhật bản 3.47 nên chưa có biểu đồ — báo quản trị tải Code.gs mới lên Apps Script.' : (kq.loi || 'Máy chủ chưa trả lời được.'));
-  }, function (e) { baoLoi(cauLoi(e)); }).then(function () {
+  }, function (e) {
+    if (!SO_GOC && typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung() && typeof hienChuaKiemBd_ === 'function') {
+      hienChuaKiemBd_(laySo);
+      return;
+    }
+    baoLoi(cauLoi(e));
+  }).then(function () {
     dangLay = false;
     $('cho').classList.add('an');
     $('nut_lam_moi').disabled = false;
@@ -2525,9 +2605,11 @@ window.addEventListener('resize', function () { clearTimeout(henVe); henVe = set
 
 function khoiDong() {
   var p = layPhien();
-  if (!p) { hienMan('man_dn'); return; }
+  if (!p) { laySo(); return; }
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.quenVongDn === 'function' && typeof laQuyenMoiBd_ === 'function' && laQuyenMoiBd_()) Chung.quenVongDn(khoNhoBd_());
   var nho2 = layBanNho_(KHOA_NHO_BIEU_DO, p, 'bd');
   if (nho2) apSo(nho2.kq, nho2.luc, true);
+  if (typeof moDauBd !== 'undefined') moDauBd = true;
   laySo();
 }
 // Chạy SAU khi cả khối mã đã khai xong biến (bài học 3.32: gọi giữa khối thì biến khai phía dưới chưa có giá trị).

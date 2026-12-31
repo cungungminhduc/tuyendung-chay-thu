@@ -201,6 +201,8 @@
 </div>
 
 <div class="boc">
+<div id="dai_chua_kiem" class="an"></div>
+<div id="man_khoa" class="an"></div>
 
 <!-- ĐĂNG NHẬP -->
 <div id="man_dn" class="an">
@@ -332,8 +334,45 @@ function so(n) { return n == null ? '–' : Number(n).toLocaleString('vi-VN'); }
 function lamTron(g) { return Math.round(g * 100) / 100; }
 function thangNam(t) { return t ? t.substring(5) + '/' + t.substring(0, 4) : ''; }
 function hien(id) {
-  ['man_dn', 'man_chinh'].forEach(function (i) { $(i).classList.add('an'); });
+  ['man_dn', 'man_chinh', 'man_khoa', 'dai_chua_kiem'].forEach(function (i) { $(i).classList.add('an'); });
   $(id).classList.remove('an');
+}
+function khoNhoGt_() { return typeof localStorage !== 'undefined' ? localStorage : null; }
+function laQuyenMoiGt_() {
+  return typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung();
+}
+var daDiDn_ = false;
+function sangDangNhapGt_() {
+  if (daDiDn_) return false;
+  daDiDn_ = true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.diDangNhap === 'function') {
+    return Chung.diDangNhap(khoNhoGt_(), 'gio_lam', typeof location !== 'undefined' ? location.hash : '');
+  }
+  return false;
+}
+function hienKhoaGt_(cn) {
+  var o = $('man_khoa');
+  if (!o) return;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoaMuc === 'function') o.innerHTML = Chung.manKhoaMuc(cn || 'nguoi_tuyen', { kho: khoNhoGt_() });
+  else if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoa === 'function') o.innerHTML = Chung.manKhoa({ ten: 'Giờ làm người tôi tuyển' });
+  hien('man_khoa');
+}
+function hienChuaKiemGt_(lam) {
+  var o = $('dai_chua_kiem');
+  if (!o) return;
+  o.innerHTML = (typeof Chung !== 'undefined' && Chung && typeof Chung.htmlChuaKiem === 'function')
+    ? Chung.htmlChuaKiem()
+    : '<div class="c-chua-kiem"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span><button type="button" class="c-nut phu" id="thu_lai_kiem">Thử lại</button></div>';
+  hien('dai_chua_kiem');
+  var b = $('thu_lai_kiem');
+  if (b && typeof b.addEventListener === 'function') b.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); lam(); });
+}
+function coNoiDungChuaGuiGt_() {
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') {
+    var ds = Chung.viecChuaGui(khoNhoGt_());
+    return !!(ds && ds.length);
+  }
+  return false;
 }
 
 
@@ -343,6 +382,15 @@ function hien(id) {
 function loiO(idLoi, idO, cau) { $(idLoi).textContent = cau; $(idLoi).classList.remove('an'); $(idO).classList.add('sai'); }
 function xoaLoiO() { ['loi_cccd', 'loi_mk'].forEach(function (i) { $(i).classList.add('an'); }); $('dn_cccd').classList.remove('sai'); $('mk_o').classList.remove('sai'); }
 function veManDangNhap(loi) {
+  if (typeof laQuyenMoiGt_ === 'function' && laQuyenMoiGt_()) {
+    if (coNoiDungChuaGuiGt_()) {
+      Chung.hoi({ tieu: 'Đăng nhập đã hết', noi: 'Phần đang làm vẫn còn trên máy này.', lam: 'Đăng nhập lại', thoi: 'Thôi' })
+        .then(function (ok) { if (!ok) return; sangDangNhapGt_(); });
+      return;
+    }
+    sangDangNhapGt_();
+    return;
+  }
   $('dn_loi').textContent = loi || '';
   $('dn_loi').classList.toggle('an', !loi);
   $('dn_mk').value = '';
@@ -373,14 +421,29 @@ function hienMatKhau(bat) {
 }
 $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').type === 'password'); });
 $('nut_thoat').addEventListener('click', function () {
+  var moiQ = typeof laQuyenMoiGt_ === 'function' && laQuyenMoiGt_();
+  var dsCon = (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') ? Chung.viecChuaGui(khoNhoGt_()) : [];
   Chung.hoi({
     tieu: 'Đăng xuất khỏi máy này?',
-    noi: 'Các trang danh sách, dữ liệu tuyển trên máy này cũng sẽ phải đăng nhập lại.',
+    noi: (dsCon.length ? dsCon.join('\n') + '\nNhững việc này vẫn giữ trong máy, đăng nhập lại để gửi.\n' : '') +
+         'Các trang danh sách, dữ liệu tuyển trên máy này cũng sẽ phải đăng nhập lại.',
     lam: 'Đăng xuất',
     thoi: 'Thôi'
   }).then(function (dongY) {
     if (!dongY) return;
-    datPhien(''); duLieu = null; $('ds').innerHTML = ''; veManDangNhap('');
+    var gLogout = (typeof layGoi_ === 'function') ? layGoi_(layPhien()) : null;
+    var tenLogout = gLogout && gLogout.goi && gLogout.goi.tai_khoan && gLogout.goi.tai_khoan.ten_nguoi;
+    datPhien(''); duLieu = null; $('ds').innerHTML = '';
+    if (typeof Chung !== 'undefined' && Chung) {
+      if (typeof Chung.ghiChuViec === 'function') Chung.ghiChuViec(khoNhoGt_(), tenLogout);
+      if (typeof Chung.dangXuatHet === 'function') Chung.dangXuatHet(khoNhoGt_());
+      if (moiQ) {
+        if (typeof Chung.quenVongDn === 'function') Chung.quenVongDn(khoNhoGt_());
+        if (typeof Chung.diDangNhap === 'function') Chung.diDangNhap(khoNhoGt_(), 'gio_lam', '');
+        return;
+      }
+    }
+    veManDangNhap('');
   });
 });
 
@@ -390,9 +453,17 @@ $('nut_thoat').addEventListener('click', function () {
 var duLieu = null, xem = 'cua_toi';
 
 function taiSo(thang) {
+  var lanDau = !duLieu;
   $('trang_loi').classList.add('an');
   return goiAPI({ token: TOKEN_API, hanh_dong: 'gt_lay', thang: thang || '', xem: xem }, 'Đang lấy giờ làm từ hệ lương…').then(function (kq) {
     if (!kq || kq.ma === 'HET_PHIEN') return;
+    if (kq.ma === 'KHONG_QUYEN' && lanDau && typeof laQuyenMoiGt_ === 'function' && laQuyenMoiGt_()) {
+      duLieu = null;
+      $('khoi_so').classList.add('an');
+      if ($('ds')) $('ds').innerHTML = '';
+      if (typeof hienKhoaGt_ === 'function') hienKhoaGt_('nguoi_tuyen');
+      return;
+    }
     hien('man_chinh');
     if (!kq.ok) { $('khoi_so').classList.add('an'); baoLoiTrang(kq.loi || 'Hệ thống không trả dữ liệu.', kq.ma === 'LOI_HE_LUONG'); return; }
     duLieu = kq;
@@ -401,6 +472,10 @@ function taiSo(thang) {
     veThang();
     veSo();
   }, function (e) {
+    if (lanDau && typeof laQuyenMoiGt_ === 'function' && laQuyenMoiGt_() && typeof hienChuaKiemGt_ === 'function') {
+      hienChuaKiemGt_(function () { taiSo(duLieu ? duLieu.thang : ''); });
+      return;
+    }
     hien('man_chinh');
     baoLoiTrang(cauLoi(e) + ' Kiểm tra mạng rồi bấm Thử lại.', true);
   });
@@ -670,7 +745,10 @@ $('nut_excel').addEventListener('click', function () {
 
 // 3.73: mở thẳng một tháng từ dải báo ở Người tôi tuyển (giotien.html?thang=2026-10)
 var THANG_DAU = (function () { try { var m = /[?&]thang=(\d{4}-\d{2})/.exec(location.search || ''); return m ? m[1] : ''; } catch (e) { return ''; } })();
-if (layPhien()) taiSo(THANG_DAU); else veManDangNhap('');
+if (layPhien()) {
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.quenVongDn === 'function' && typeof laQuyenMoiGt_ === 'function' && laQuyenMoiGt_()) Chung.quenVongDn(khoNhoGt_());
+  taiSo(THANG_DAU);
+} else veManDangNhap('');
 </script>
 </body>
 </html>

@@ -815,12 +815,50 @@
     return (am ? '−' : '') + s + ' đ';
   }
 
+  /* ---------- Màn 🔒 "Phần này chưa mở cho bạn" (phiếu P5, trang con dùng lại) ----------
+     o = { ten, bo_phan, nguoi, sdt: quản trị để gọi, toi: tên người đang xem, luong_cu: link công–lương cũ, ve: link trang chủ }.
+     Trả HTML; hai nút tự chạy (nghe một lần ở document). Không gọi máy chủ, không tự gửi gì. */
+  var daGanKhoa = false;
+
+  function bamChep(e) {
+    var t = e && e.target;
+    var nut = t && typeof t.closest === 'function' ? t.closest('[data-khoa-chep]') : null;
+    if (!nut) return;
+    var chu = nut.getAttribute('data-khoa-chep');
+    var man = nut.closest('.c-khoa-man');
+    var o = man && man.querySelector('.c-khoa-bao');
+    var noi = function (cau) { if (o) { o.textContent = cau; boLop(o, 'c-an'); } };
+    var hong = function () { noi('Chưa chép được. Giữ tay vào dòng này rồi chọn Sao chép: ' + chu); };
+    try { g.navigator.clipboard.writeText(chu).then(function () { noi('Đã chép. Mở Zalo rồi dán.'); }, hong); } catch (er) { hong(); }
+  }
+
+  function manKhoa(tuyChon) {
+    var o = tuyChon || {};
+    var d = coDoc();
+    if (!daGanKhoa && d && typeof d.addEventListener === 'function') { d.addEventListener('click', bamChep); daGanKhoa = true; }
+    var sdt = String(o.sdt || '').replace(/[^\d+]/g, '');
+    var loiNhan = 'Mở giúp em phần ' + (o.ten || 'này') + '.' + (o.toi ? ' ' + o.toi : '');
+    return '<section class="c-the c-khoa-man">' +
+      '<h2 class="c-khoa-ten"><span aria-hidden="true">🔒</span> Phần này chưa mở cho bạn</h2>' +
+      (o.ten ? '<p class="c-khoa-muc">' + thoat(o.ten) + '</p>' : '') +
+      (o.bo_phan ? '<p>Đây là việc của ' + thoat(o.bo_phan) + '.</p>' : '') +
+      '<p>Cần dùng thì nhắn ' + (o.nguoi ? thoat(o.nguoi) + ' (quản trị)' : 'quản trị') + (sdt ? ', số ' + sdt : '') + '.</p>' +
+      '<div class="c-khoa-nut">' +
+      (sdt ? '<a class="c-nut goi" href="tel:' + sdt + '">📞 Gọi ' + thoat(o.nguoi || 'quản trị') + '</a>' : '') +
+      '<button type="button" class="c-nut phu" data-khoa-chep="' + thoat(loiNhan) + '">Chép lời nhắn</button></div>' +
+      '<p class="c-khoa-bao c-an" role="status"></p>' +
+      (o.luong_cu ? '<div class="c-khoa-cu"><p>Đã có mật khẩu công–lương từ trước?</p><a class="c-nut phu" href="' + thoat(o.luong_cu) +
+        '">Vào bằng mật khẩu công–lương cũ</a></div>' : '') +
+      '<a class="c-nut chu" href="' + thoat(o.ve || 'trangchu.html') + '">Về trang chủ</a></section>';
+  }
+
   /* ---------- Đăng xuất một chỗ ra cả ba hệ ---------- */
   // `kho` là bộ nhớ của trình duyệt do trang đưa vào. Kê ĐÚNG TÊN từng khoá của bộ này, không dò theo danh sách khoá:
   // bản chạy thử chung địa chỉ với trang thật và tự thêm đầu tên "thu387_" ở lúc đọc / ghi / xoá, dò tên là lệch.
   var KHOA_VE = ['phien_ds_v3', 'cl_phien', 'cl_tk'];   // vé tuyển dụng (hộp dùng chung) · vé + tên tài khoản công–lương
   // bản nhớ dữ liệu theo tài khoản: gói trang chủ, danh sách gọi, phân công, quân số, biểu đồ, hộp tin, số trên chuông
   var KHOA_NHO = ['goi_dau_v1', 'tuyendung_ds_v1', 'phancong_nho_v1', 'quanso_nho_v1', 'bieudo_nho_v1', 'tb_hop_v1', 'vp_dem_tb_v1'];
+  // Không xoá 'vp_quyen_moi_v1': chỉ nhớ máy chủ đang gửi quyền hay không, không theo tài khoản.
   var KHOA_TEN = ['nguoi_don', 'nguoi_nhap'];           // tên người đón / người tuyển điền sẵn
   // KHÔNG BAO GIỜ xoá việc chưa gửi: hang_doi_don, tuyendung_chua_gui_v1, tuyendung_dang_gui_v1, dlt_cho_v1, phieu_cho.
 
@@ -910,14 +948,196 @@
     return cau;
   }
 
+  /* ---------- Phiếu P6 — một màn đăng nhập, mã trang, màn 🔒, dải ⚠ ----------
+     Bảng mã trang: `ve` trên địa chỉ CHỈ được tra trong bảng này bằng hasOwnProperty. Không lấy chữ từ địa chỉ đưa vào
+     chỗ khác: đích và mã giữ lại đều là chữ ở bảng, không phải chữ người dùng gõ. */
+  var VE_TRANG = {
+    goi: { trang: 'danhsach.html', ten: 'Danh sách gọi', cn: 'goi_don', giu: [] },
+    quan_so: { trang: 'quanso.html', ten: 'Báo quân số', cn: 'quan_so', giu: ['tong-hop'] },
+    phan_cong: { trang: 'phancong.html', ten: 'Phân công đón', cn: 'phan_cong', giu: [] },
+    nguoi_tuyen: { trang: 'dulieutuyen.html', ten: 'Người tôi tuyển', cn: 'nguoi_tuyen', giu: [] },
+    nhap_bu: { trang: 'nhapbu.html', ten: 'Nhập bù', cn: 'nguoi_tuyen_ghi', giu: [] },
+    gio_lam: { trang: 'giotien.html', ten: 'Giờ làm người tôi tuyển', cn: 'nguoi_tuyen', giu: [] },
+    scan: { trang: 'hososcan.html', ten: 'Hồ sơ scan', cn: 'ho_so_scan', giu: [] },
+    bieu_do: { trang: 'bieudo.html', ten: 'Biểu đồ tuyển dụng', cn: 'bieu_do', giu: [] },
+    tinh_trang: { trang: 'tinhtranglam.html', ten: 'Sửa tình trạng đi làm', cn: 'sua_tinh_trang', giu: [] },
+    don: { trang: 'doncong.html', ten: 'Quét thẻ đón', cn: 'don', giu: [] },
+    hop: { trang: 'trungtam.html', ten: 'Thông báo của tôi', cn: '', giu: [] },
+    luong: { trang: 'noibo.html', ten: 'Hệ công–lương', cn: '', giu: [] }
+  };
+
+  function veTrang(ma) {
+    if (typeof ma !== 'string' || !ma) return null;
+    if (!Object.prototype.hasOwnProperty.call(VE_TRANG, ma)) return null;
+    var e = VE_TRANG[ma];
+    return { ma: ma, trang: e.trang, ten: e.ten, cn: e.cn, giu: e.giu };
+  }
+
+  function giaiMaVe(s) {
+    try { return decodeURIComponent(String(s || '').replace(/\+/g, ' ')); } catch (e) { return ''; }
+  }
+
+  /** Đọc `?ve=` và `&giu=` trên địa chỉ. Mã lạ → null (ở lại trang chủ). */
+  function docVe(search) {
+    var s = String(search || '');
+    var m = /[?&]ve=([^&#]*)/.exec(s);
+    if (!m) return null;
+    var ma = giaiMaVe(m[1]);
+    if (!Object.prototype.hasOwnProperty.call(VE_TRANG, ma)) return null;
+    var e = VE_TRANG[ma], giu = '';
+    var g = /[?&]giu=([^&#]*)/.exec(s);
+    if (g) {
+      var ten = giaiMaVe(g[1]);
+      for (var i = 0; i < e.giu.length; i++) if (e.giu[i] === ten) { giu = e.giu[i]; break; }
+    }
+    return { ma: ma, trang: e.trang, ten: e.ten, cn: e.cn, giu: giu };
+  }
+
+  /** Địa chỉ quay lại sau khi đăng nhập, dựng từ bảng (không từ địa chỉ). */
+  function diaChiQuayLai(v) {
+    if (!v || typeof v !== 'object') return '';
+    if (!Object.prototype.hasOwnProperty.call(VE_TRANG, v.ma)) return '';
+    var e = VE_TRANG[v.ma], giu = '';
+    for (var i = 0; i < e.giu.length; i++) if (e.giu[i] === v.giu) { giu = e.giu[i]; break; }
+    return e.trang + (giu ? '#' + giu : '');
+  }
+
+  /** Ghi nhớ lần chuyển sang màn đăng nhập gần nhất (để chặn vòng lặp). */
+  var KHOA_VONG_DN = 'dang_nhap_vong_v1';
+  function docVongDn(kho) {
+    if (!kho || typeof kho.getItem !== 'function') return null;
+    try {
+      var v = JSON.parse(kho.getItem(KHOA_VONG_DN) || 'null');
+      return (v && typeof v.luc === 'number') ? v : null;
+    } catch (e) { return null; }
+  }
+  function ghiVongDn(kho, luc, ma) {
+    if (!kho || typeof kho.setItem !== 'function') return;
+    try { kho.setItem(KHOA_VONG_DN, JSON.stringify({ luc: luc, ma: ma })); } catch (e) {}
+  }
+  /** Có vé rồi (vào được trang) → quên lần chuyển trước, không tính là vòng. */
+  function quenVongDn(kho) {
+    if (!kho || typeof kho.removeItem !== 'function') return;
+    try { kho.removeItem(KHOA_VONG_DN); } catch (e) {}
+  }
+
+  /**
+   * Trang con chưa có vé / hết vé → sang màn đăng nhập ở trang chủ. `kho` = bộ nhớ trình duyệt do trang đưa vào.
+   * Tới lần thứ hai trong 10 giây thì dừng ở màn đăng nhập, kèm cờ `vong=1` để trang chủ nói câu chỉ cách mở lại.
+   */
+  function diDangNhap(kho, ma, giuHash) {
+    var maLuu = '';
+    for (var k in VE_TRANG) {
+      if (Object.prototype.hasOwnProperty.call(VE_TRANG, k) && k === ma) { maLuu = k; break; }
+    }
+    if (!maLuu) return false;
+    var e = VE_TRANG[maLuu], giu = '';
+    var muon = String(giuHash || '').replace(/^#/, '');
+    for (var i = 0; i < e.giu.length; i++) if (e.giu[i] === muon) { giu = e.giu[i]; break; }
+    var loc = g.location;
+    if (!loc || typeof loc.replace !== 'function') return false;
+    var now = Date.now(), truoc = docVongDn(kho), vong = false;
+    if (truoc && truoc.ma === maLuu && now >= truoc.luc && now - truoc.luc < 10000) vong = true;
+    ghiVongDn(kho, now, maLuu);   // hai thẻ khác trang cùng hết vé thì không tính là vòng
+    var diaChi = 'trangchu.html?ve=' + maLuu + (giu ? '&giu=' + giu : '') + (vong ? '&vong=1' : '') + '#dang-nhap';
+    try { loc.replace(diaChi); } catch (er) {}
+    return true;
+  }
+
+  /** Máy chủ có đang gửi quyền mới không (thanh-menu.js biết; thiếu tệp / cách cũ → false). */
+  function quyenMoiDangDung() {
+    try {
+      if (typeof g.vpQuyen_ !== 'function') return false;
+      return g.vpQuyen_() !== null;
+    } catch (e) { return false; }
+  }
+
+  function quyenTrongGoi(kho) {
+    if (!kho || typeof kho.getItem !== 'function') return { nho: {}, toi: '' };
+    try {
+      var v = JSON.parse(kho.getItem('goi_dau_v1') || 'null');
+      var goi = v && v.goi, q = goi && goi.quyen;
+      if (!q || q.khuon !== 1) return { nho: {}, toi: '' };
+      var nho = (q.nho && typeof q.nho === 'object') ? q.nho : {};
+      return { nho: nho, toi: String((goi.tai_khoan && goi.tai_khoan.ten_nguoi) || '') };
+    } catch (e) { return { nho: {}, toi: '' }; }
+  }
+
+  /**
+   * Màn 🔒 cho một mã chức năng: tên việc, bộ phận lấy từ VP_CHUC_NANG; tên + số quản trị lấy từ `quyen.nho` của gói
+   * trang chủ đã nhớ (kho do trang đưa vào); không có thì manKhoa ghi "quản trị".
+   */
+  function manKhoaMuc(cn, tuyChon) {
+    var o = tuyChon || {};
+    var ma = cn;
+    if (Object.prototype.toString.call(cn) === '[object Array]') ma = cn.length ? cn[0] : '';
+    var bn = {};
+    if (typeof g.VP_CHUC_NANG !== 'undefined' && g.VP_CHUC_NANG &&
+        Object.prototype.hasOwnProperty.call(g.VP_CHUC_NANG, ma)) bn = g.VP_CHUC_NANG[ma] || {};
+    var qn = quyenTrongGoi(o.kho);
+    var ten = o.ten || bn.ten || '';
+    var boPhan = o.bo_phan;
+    if (boPhan === undefined || boPhan === null) {
+      boPhan = ((bn.truong ? 'trưởng nhóm ' : '') + (bn.bo_phan || ''));
+    }
+    return manKhoa({
+      ten: ten,
+      bo_phan: boPhan,
+      nguoi: o.nguoi || qn.nho.ten || '',
+      sdt: o.sdt || qn.nho.sdt || '',
+      toi: o.toi || qn.toi || '',
+      luong_cu: o.luong_cu || '',
+      ve: o.ve || 'trangchu.html'
+    });
+  }
+
+  function htmlChuaKiem() {
+    return '<div class="c-chua-kiem c-mo-trang" role="status"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span>' +
+      '<button type="button" class="c-nut phu" id="thu_lai_kiem" data-thu-lai-quyen="1">Thử lại</button></div>';
+  }
+
+  /* Nháp cầm tay, chỉ để đi qua màn đăng nhập: trang cất NGAY LÚC HẾT VÉ, quay lại thì mở ra rồi bỏ. Trang đưa vào `kho` = { the: bộ nhớ của
+     THẺ, may: bộ nhớ của máy }; nháp nằm ở `the`: đóng thẻ là mất, không để họ tên, căn cước người lao động nằm lại trong máy dùng chung. Ghi kèm tên người đang dùng (nhanViecCua ghi lúc đăng
+     nhập); người khác đăng nhập vào cùng thẻ, hoặc quá 12 giờ, thì bỏ luôn. */
+  function chuMay(kho) { try { return String(docChuViec(kho.may).ai || ''); } catch (e) { return ''; } }
+  /** `ten`: tên trang đang biết, dùng khi máy chưa ghi ai là chủ. Trả true = đã cất được. */
+  function luuNhap(kho, khoa, duLieu, ten) {
+    if (!kho || !kho.the || !kho.may) return false;
+    try { ghiChuViec(kho.may, ten); } catch (e) {}
+    var ai = chuMay(kho);
+    if (!ai) return false;
+    try { kho.the.setItem(khoa, JSON.stringify({ ai: ai, luc: Date.now(), d: duLieu })); return true; } catch (e) { return false; }
+  }
+  function xoaNhap(kho, khoa) { try { kho.the.removeItem(khoa); } catch (e) {} }
+  /** Mở nháp MỘT lần rồi bỏ. Của người khác / quá hạn / đọc không được → null. */
+  function moNhap(kho, khoa) {
+    var v = null;
+    try { v = JSON.parse(kho.the.getItem(khoa) || 'null'); } catch (e) {}
+    xoaNhap(kho, khoa);
+    if (!v || !v.d || !v.ai || v.ai !== chuMay(kho) || !(Date.now() - v.luc < 12 * 3600 * 1000)) return null;
+    return v.d;
+  }
+
   g.Chung = {
     quenTaiKhoan: quenTaiKhoan,
     dangXuatHet: dangXuatHet,
     viecChuaGui: viecChuaGui,
     ghiChuViec: ghiChuViec,
     nhanViecCua: nhanViecCua,
+    veTrang: veTrang,
+    docVe: docVe,
+    diaChiQuayLai: diaChiQuayLai,
+    diDangNhap: diDangNhap,
+    quenVongDn: quenVongDn,
+    quyenMoiDangDung: quyenMoiDangDung,
+    manKhoaMuc: manKhoaMuc,
+    htmlChuaKiem: htmlChuaKiem,
+    luuNhap: luuNhap,
+    moNhap: moNhap,
+    xoaNhap: xoaNhap,
     hoi: hoi,
     hoiChon: hoiChon,
+    manKhoa: manKhoa,
     tam: tam,
     bienLai: bienLai,
     bao: bao,

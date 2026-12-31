@@ -341,6 +341,8 @@
 <body>
 <div id="dai_thu" style="background:#7a1fa2;color:#fff;font:700 16px/1.35 system-ui,Arial,sans-serif;padding:7px 12px;text-align:center;flex:none">🧪 BẢN CHẠY THỬ · chỉ nhập người giả</div>
 <div class="boc">
+<div id="dai_chua_kiem" class="an"></div>
+<div id="man_khoa" class="an"></div>
 
 <!-- ===== ĐĂNG NHẬP ===== -->
 <div id="man_dn">
@@ -515,9 +517,47 @@ function thoat(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function hien(el) {
-  ['man_dn', 'man_ds', 'man_xuat'].forEach(function (i) { $(i).classList.add('an'); });
+  ['man_dn', 'man_ds', 'man_xuat', 'man_khoa', 'dai_chua_kiem'].forEach(function (i) { $(i).classList.add('an'); });
   $(el).classList.remove('an');
   window.scrollTo(0, 0);
+}
+function khoNho_() { return typeof localStorage !== 'undefined' ? localStorage : null; }
+function laQuyenMoi_() {
+  return typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung();
+}
+var daDiDn_ = false;
+function sangDangNhap_() {
+  if (daDiDn_) return false;
+  daDiDn_ = true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.diDangNhap === 'function') {
+    return Chung.diDangNhap(khoNho_(), 'goi', typeof location !== 'undefined' ? location.hash : '');
+  }
+  return false;
+}
+function hienKhoa_(cn) {
+  var o = $('man_khoa');
+  if (!o) return;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoaMuc === 'function') o.innerHTML = Chung.manKhoaMuc(cn || 'goi_don', { kho: khoNho_() });
+  else if (typeof Chung !== 'undefined' && Chung && typeof Chung.manKhoa === 'function') o.innerHTML = Chung.manKhoa({ ten: 'Danh sách gọi' });
+  hien('man_khoa');
+}
+function hienChuaKiem_(lam) {
+  var o = $('dai_chua_kiem');
+  if (!o) return;
+  o.innerHTML = (typeof Chung !== 'undefined' && Chung && typeof Chung.htmlChuaKiem === 'function')
+    ? Chung.htmlChuaKiem()
+    : '<div class="c-chua-kiem"><span>⚠ Chưa kiểm được. Có thể mạng yếu.</span><button type="button" class="c-nut phu" id="thu_lai_kiem">Thử lại</button></div>';
+  hien('dai_chua_kiem');
+  var b = $('thu_lai_kiem');
+  if (b && typeof b.addEventListener === 'function') b.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); lam(); });
+}
+function coNoiDungChuaGui_() {
+  if (typeof soChuaGui === 'function' && soChuaGui() > 0) return true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') {
+    var ds = Chung.viecChuaGui(khoNho_());
+    return !!(ds && ds.length);
+  }
+  return false;
 }
 
 /**
@@ -560,6 +600,15 @@ function hoaDau(s) { s = String(s || ''); return s ? s.charAt(0).toUpperCase() +
 var taiKhoan = null;
 
 function veManDangNhap(loi) {
+  if (typeof laQuyenMoi_ === 'function' && laQuyenMoi_()) {
+    if (coNoiDungChuaGui_()) {
+      Chung.hoi({ tieu: 'Đăng nhập đã hết', noi: 'Phần đang làm vẫn còn trên máy này.', lam: 'Đăng nhập lại', thoi: 'Thôi' })
+        .then(function (ok) { if (!ok) return; if (typeof nhoLai === 'function') nhoLai(); sangDangNhap_(); });
+      return;
+    }
+    sangDangNhap_();
+    return;
+  }
   taiKhoan = null;
   if (loi) { $('dn_loi').textContent = loi; $('dn_loi').classList.remove('an'); }
   else { $('dn_loi').classList.add('an'); }
@@ -647,18 +696,30 @@ $('nut_hien_mk').addEventListener('click', function () { hienMatKhau($('dn_mk').
 
 $('nut_thoat').addEventListener('click', function () {
   var con = soChuaGui();
+  var dsCon = (typeof Chung !== 'undefined' && Chung && typeof Chung.viecChuaGui === 'function') ? Chung.viecChuaGui(khoNho_()) : [];
+  var moiQ = typeof laQuyenMoi_ === 'function' && laQuyenMoi_();
   hopHoi({ tieu: 'Đăng xuất khỏi máy này?',
            noi: (layLuotTreo() ? 'Lượt gửi trước chưa nhận được trả lời — bấm "Thôi", chờ trang hỏi lại xong rồi hãy đăng xuất.\n\n' : '') +
-         (con ? 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — đăng xuất là mất. Muốn giữ thì bấm "Thôi" rồi Gửi trước.'
-              : 'Danh sách lưu trong máy này sẽ bị xoá.'),
+         (con ? (moiQ ? 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — vẫn giữ trong máy, đăng nhập lại để gửi.'
+                      : 'Còn ' + con + ' người đã chọn mà CHƯA GỬI — đăng xuất là mất. Muốn giữ thì bấm "Thôi" rồi Gửi trước.')
+              : (dsCon.length ? dsCon.join('\n') + '\nNhững việc này vẫn giữ trong máy, đăng nhập lại để gửi.'
+                              : 'Danh sách lưu trong máy này sẽ bị xoá.')),
            dong: 'Đăng xuất', thoi: 'Thôi' }).then(function (ok) {
     if (!ok) return;
-    // Máy này không còn là của người dùng nữa → xoá cả danh sách nhớ lẫn đánh dấu chưa gửi.
     xoaDanhSachNho();
     if (typeof xoaHetBanNho_ === 'function') xoaHetBanNho_();   // 3.36: cả gói của trang chủ
-    xoaNho();
-    xoaLuotTreo();                                               // 3.81
+    if (!moiQ) { xoaNho(); xoaLuotTreo(); }                     // 3.81
+    else if (typeof xoaLuotTreo === 'function' && !dsCon.length) xoaLuotTreo();
     datPhien('');
+    if (typeof Chung !== 'undefined' && Chung) {
+      if (typeof Chung.ghiChuViec === 'function') Chung.ghiChuViec(khoNho_(), taiKhoan && taiKhoan.ten_nguoi);
+      if (typeof Chung.dangXuatHet === 'function') Chung.dangXuatHet(khoNho_());
+    }
+    if (moiQ) {
+      if (typeof Chung !== 'undefined' && Chung && typeof Chung.quenVongDn === 'function') Chung.quenVongDn(khoNho_());
+      if (typeof Chung !== 'undefined' && Chung && typeof Chung.diDangNhap === 'function') Chung.diDangNhap(khoNho_(), 'goi', '');
+      return;
+    }
     veManDangNhap('');
   });
 });
@@ -667,6 +728,7 @@ $('nut_thoat').addEventListener('click', function () {
 // Bản 3.27: (1) lấy bảng ngày mai CÙNG LÚC với cú kiểm vé — hai cú nối tiếp từng mất 5–10 giây; bảng
 // chỉ được VẼ sau khi vé được xác nhận (moNgay dùng lại kết quả, không gọi lần hai). (2) Trục trặc
 // thoáng qua KHÔNG đá về đăng nhập nữa — vé còn hạn thì giữ, chỉ HET_PHIEN mới phải đăng nhập lại.
+var moDauDs = false;
 var bangLayTruoc = null;   // { ngay, p } — cú lấy bảng bắn sẵn lúc mở trang
 /* XEM TRƯỚC khi máy chủ xác nhận vé (bản 3.32, Dương chốt 16/10/2026).
  * Lúc cao điểm trong khu công nghiệp, cú kiểm vé có thể mất vài chục giây trên sóng nghẽn — trước đây
@@ -711,6 +773,8 @@ function xemTruoc(cu) {
 function khoiDong() {
   var ve_ = layPhien();
   if (!ve_) { veManDangNhap(''); return; }
+  if (typeof moDauDs !== 'undefined') moDauDs = true;
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.quenVongDn === 'function' && typeof laQuyenMoi_ === 'function' && laQuyenMoi_()) Chung.quenVongDn(khoNho_());
   // 3.36: gói của trang chủ còn tươi (≤ 2 phút, đúng vé) → vào thẳng, KHÔNG gọi máy chủ: vé vừa được máy chủ
   // xác nhận lúc lấy gói, danh sách cũng vừa lấy. Nút Gửi bấm được ngay — vé bị thu hồi trong 2 phút đó thì lượt
   // gửi đầu bị máy chủ trả HET_PHIEN, goiAPI đưa về màn đăng nhập.
@@ -731,6 +795,13 @@ function khoiDong() {
       if (kq && kq.ok) { if (dangXemTruoc) tatDongHo(); dangXemTruoc = false; vaoTrong(kq, ngay); return; }
       bangLayTruoc = null;
       if (kq && kq.ma === 'HET_PHIEN') return;   // goiAPI đã xoá vé + bản nhớ và về màn đăng nhập
+      if (kq && kq.ma === 'KHONG_QUYEN' && typeof laQuyenMoi_ === 'function' && laQuyenMoi_()) {
+        if (typeof xoaDanhSachNho === 'function') xoaDanhSachNho();
+        if (typeof boMucGoi_ === 'function') boMucGoi_('danh_sach');
+        dsNgay = []; if ($('noi')) $('noi').innerHTML = '';
+        if (typeof hienKhoa_ === 'function') hienKhoa_('goi_don');
+        return;
+      }
       baoLoiVao((kq && kq.loi) || 'Máy chủ chưa trả lời được.');
     }, function (e) { bangLayTruoc = null; baoLoiVao(e.message); })
     .then(function () { if (cho) cho.tat(); nut.disabled = false; nut.textContent = 'Đăng nhập'; });
@@ -738,6 +809,9 @@ function khoiDong() {
 /** Vé còn đó, chỉ là chưa vào được lúc này: nói rõ + Thử lại. Muốn thì vẫn đăng nhập tay được.
  *  Đang xem trước bản nhớ (3.32) thì GIỮ danh sách trên màn hình, chỉ báo ở dòng tóm tắt. */
 function baoLoiVao(cau) {
+  if (typeof Chung !== 'undefined' && Chung && typeof Chung.quyenMoiDangDung === 'function' && Chung.quyenMoiDangDung() && !dangXemTruoc && typeof hienChuaKiem_ === 'function') {
+    hienChuaKiem_(khoiDong); return;
+  }
   if (dangXemTruoc) tatDongHo();
   var o = dangXemTruoc ? $('tom') : $('dn_loi');
   o.innerHTML = (dangXemTruoc ? 'Chưa xác nhận được đăng nhập: ' : '') + thoat(cau) +
@@ -1608,6 +1682,8 @@ var lucSoDS = 0;       // 3.36: mốc của số đang trên màn hình — quay
 var dangTaiDS = false;
 
 function moNgay(ngay) {
+  var lanDau = false;
+  if (typeof moDauDs !== 'undefined') { lanDau = !!moDauDs; moDauDs = false; }
   ngayXem = ngay;
   if (typeof giuHien !== 'undefined') giuHien = {};
   // Đánh dấu chưa gửi của CHÍNH ngày này thì nhận lại; ngày khác thì bỏ — không bao giờ
@@ -1647,6 +1723,14 @@ function moNgay(ngay) {
   p
     .then(function (kq) {
       if (!kq) return;
+      if (kq.ma === 'KHONG_QUYEN' && lanDau && typeof laQuyenMoi_ === 'function' && laQuyenMoi_()) {
+        if (typeof xoaDanhSachNho === 'function') xoaDanhSachNho();
+        if (typeof boMucGoi_ === 'function') boMucGoi_('danh_sach');
+        dsNgay = [];
+        if ($('noi')) $('noi').innerHTML = '';
+        if (typeof hienKhoa_ === 'function') hienKhoa_('goi_don');
+        return;
+      }
       if (!kq.ok) { $('tom').textContent = kq.loi || 'Không lấy được danh sách.'; return; }
       dsNgay = locNgay(kq.nhom, ngay);
       ve(kq);
@@ -1659,6 +1743,10 @@ function moNgay(ngay) {
       setTimeout(kiemLuotTreo, 0);   // sau khi khối dọn dẹp bên dưới chạy xong (dangTaiDS = false)
     })
     .catch(function () {
+      if (lanDau && typeof laQuyenMoi_ === 'function' && laQuyenMoi_() && !cu && !tuGoi && typeof hienChuaKiem_ === 'function') {
+        hienChuaKiem_(function () { moNgay(ngay); });
+        return;
+      }
       // Mất mạng mà đang có bản cũ trên màn hình thì nói rõ, đừng xoá mất cái người ta đang xem.
       $('tom').textContent = cu
         ? 'Không nối được máy chủ — đang xem bản lúc ' + gioCua(cu.luc)

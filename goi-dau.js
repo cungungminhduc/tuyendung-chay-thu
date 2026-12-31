@@ -23,6 +23,17 @@ var KHOA_NHO_QUAN_SO = 'quanso_nho_v1';
 var KHOA_NHO_BIEU_DO = 'bieudo_nho_v1';   // 3.47 — số 12 tháng của trang biểu đồ (không có dữ liệu cá nhân lao động)
 var KHOA_BAN_NHO = [KHOA_GOI, 'tuyendung_ds_v1', KHOA_NHO_PHAN_CONG, KHOA_NHO_QUAN_SO, KHOA_NHO_BIEU_DO];
 
+// Phiếu P5 — máy chủ có đang gửi quyền (`goi.quyen`, cua_quyen = moi) không. Chỉ nhớ "có / không", không có gì của người dùng:
+// nhờ vậy gói hỏng thì trang biết nói "Chưa kiểm được" thay vì bày như cách cũ.
+var KHOA_CUA_MOI = 'vp_quyen_moi_v1';
+// Mất quyền giữa chừng thì xoá bản nhớ của mục đó: mã chức năng → các khoá trong máy.
+var KHOA_NHO_THEO_QUYEN = {
+  goi_don: ['tuyendung_ds_v1'],
+  phan_cong: [KHOA_NHO_PHAN_CONG],
+  quan_so: [KHOA_NHO_QUAN_SO],
+  bieu_do: [KHOA_NHO_BIEU_DO]
+};
+
 function docKhoa_(k) {
   try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; }
 }
@@ -46,7 +57,27 @@ function gioLuc_(luc) {
 
 /** Cất gói vừa nhận, gắn với vé đã dùng để lấy nó. Gói hỏng (ok:false) không cất. */
 function luuGoi_(phien, goi) {
-  if (phien && goi && goi.ok) ghiKhoa_(KHOA_GOI, { phien: phien, luc: Date.now(), goi: goi });
+  if (!phien || !goi || !goi.ok) return;
+  xetQuyenMoi_(phien, goi);
+  ghiKhoa_(KHOA_GOI, { phien: phien, luc: Date.now(), goi: goi });
+}
+
+function nhoCuaMoi_(co) {
+  try { if (co) localStorage.setItem(KHOA_CUA_MOI, '1'); else localStorage.removeItem(KHOA_CUA_MOI); } catch (e) {}
+}
+
+/** Gói mới về: mã nào không còn mở (hoặc tụt mức) thì bỏ bản nhớ của mục đó. Gói không có quyền (khuon 1) → cách cũ. */
+function xetQuyenMoi_(phien, goi) {
+  var q = goi.quyen, moi = !!(q && q.khuon === 1);
+  nhoCuaMoi_(moi);
+  if (!moi) return;
+  var truoc = layGoi_(phien), cu = (truoc && truoc.goi.quyen && truoc.goi.quyen.mo) || {};
+  var bac = ['minh', 'nha_may', 'doi', 'tat_ca'];
+  Object.keys(KHOA_NHO_THEO_QUYEN).forEach(function (ma) {
+    var nay = (q.mo || {})[ma];
+    if (nay && !(bac.indexOf(nay) < bac.indexOf(cu[ma]))) return;
+    KHOA_NHO_THEO_QUYEN[ma].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+  });
 }
 
 /** { phien, luc, goi } của đúng vé đang có, hoặc null. */
