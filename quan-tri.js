@@ -34,7 +34,7 @@ var QuanTri = (function () {
     kho.doc = { suc_khoe_he: moiDoc(), sua_thong_tin: moiDoc(), ban_tin: moiDoc(), lich_su_sua: moiDoc(), khoa_bot: moiDoc(), khoa_hop: moiDoc() };
   }
   function xoaHet() {
-    kho = { doc: null, the: {}, maHT: {}, dangHT: {} };
+    kho = { doc: null, the: {}, maHT: {}, dangHT: {}, htq: null };
     xoaDuLieu();
   }
   xoaHet();
@@ -372,6 +372,60 @@ var QuanTri = (function () {
     });
   }
 
+  /** Phiếu P7 — dòng lịch sử mục quyền: hoàn tác bằng q_hoan_tac (máy chủ tự xét 7 ngày), cần mật khẩu của mình. */
+  function laLuotQuyen_(l) { return !!(l && l.o && l.o.some(function (r) { return r && r.muc === 'quyen'; })); }
+  function moHtQuyen_(maLuot) {
+    if (!maLuot || kho.dangHT[maLuot]) return;
+    kho.htq = { maLuot: maLuot, mk: '', gui: false, loi: '', loiMk: '' };
+    veLai('lich_su_sua');
+  }
+  function guiHtQuyen_() {
+    var h = kho.htq; if (!h || h.gui) return;
+    var oMk = el('qt_ht_mk');
+    if (oMk) h.mk = oMk.value || '';
+    if (!h.mk) { h.loiMk = 'Gõ mật khẩu của bạn.'; veLai('lich_su_sua'); return; }
+    h.gui = true; h.loi = ''; h.loiMk = '';
+    var maYC = maMoi();
+    veLai('lich_su_sua');
+    goiGhi({ hanh_dong: 'q_hoan_tac', ma_luot: h.maLuot, mat_khau: h.mk, ma_yeu_cau: maYC }).then(function (kq) {
+      if (kho.htq !== h) return;
+      h.gui = false;
+      if (kq && kq.ok) {
+        kho.htq = null;
+        if (typeof vpTKM !== 'undefined') { vpTKM.qd = null; vpTKM.qdLoi = ''; }
+        if (typeof AiDuocGi !== 'undefined' && AiDuocGi.quen) AiDuocGi.quen();
+        kho.doc.lich_su_sua.cu = true; tai('lich_su_sua');
+        veLai('lich_su_sua');
+        if (chung() && chung().bao) chung().bao('Đã hoàn tác.');
+        return;
+      }
+      if (kq && kq.ma === 'HET_PHIEN') return;
+      if (kq && kq.ma === 'SAI_MAT_KHAU') { h.loiMk = kq.loi || 'Mật khẩu không đúng.'; h.mk = ''; veLai('lich_su_sua'); return; }
+      h.loi = (kq && (kq.loi || kq.message)) || 'Chưa hoàn tác được. Bấm lại sau ít giây.';
+      veLai('lich_su_sua');
+    }, function () {
+      if (kho.htq !== h) return;
+      h.gui = false; h.mk = '';
+      h.loi = 'Chưa biết đã hoàn tác chưa. Bấm Thử lại.';
+      veLai('lich_su_sua');
+    });
+  }
+  function htmlHtQuyen_() {
+    var h = kho.htq; if (!h) return '';
+    var luot = null;
+    ((kho.doc.lich_su_sua.du && kho.doc.lich_su_sua.du.ds) || []).forEach(function (x) { if (x.ma_luot === h.maLuot) luot = x; });
+    var ten = (luot && luot.o && luot.o[0] && luot.o[0].ten) || 'lần sửa này';
+    return '<section class="c-the" id="qt_ht_quyen"><div class="vp-nhom-ten">Hoàn tác lần sửa quyền</div>' +
+      '<div class="vp-nhom-ghi" style="overflow-wrap:anywhere">' + e(ten) + '</div>' +
+      (h.loi ? '<div class="c-loi-o" role="alert">' + e(h.loi) + '</div>' : '') +
+      '<label class="c-nhan" for="qt_ht_mk">Mật khẩu của bạn</label>' +
+      '<input class="c-o" id="qt_ht_mk" type="password" autocomplete="off" data-qt-ht="1"' + (h.gui ? ' disabled' : '') + '>' +
+      '<div class="c-loi-o' + (h.loiMk ? '' : ' c-an') + '" id="qt_ht_mk_loi" role="alert">' + e(h.loiMk || '') + '</div>' +
+      '<div class="c-hop-nut"><button type="button" class="c-nut" data-qt="ht-quyen-luu"' + (h.gui ? ' disabled' : '') + '>' +
+      (h.gui ? 'Đang hoàn tác…' : '↩ Hoàn tác') + '</button>' +
+      '<button type="button" class="c-nut phu" data-qt="ht-quyen-thoi"' + (h.gui ? ' disabled' : '') + '>Thôi</button></div></section>';
+  }
+
   // ---------------- Vẽ ----------------
   function khung(m, than) {
     return '<div style="max-width:640px;margin:0 auto"><div class="c-dau-man"><a class="c-nut chu" href="#quan-tri">◀ Quản trị</a>' +
@@ -543,15 +597,23 @@ var QuanTri = (function () {
   }
   function veLichSu(du) {
     if (!du.ds.length) return htmlTrong('Chưa ai sửa gì.', false, '<a class="c-nut c-trong-nut" href="#ban-tin">Bản tin và giờ gửi</a>');
-    return du.ds.map(function (l) {
-      var dang = !!kho.dangHT[l.ma_luot];
+    return htmlHtQuyen_() + du.ds.map(function (l) {
+      var quyen = laLuotQuyen_(l);
+      var dang = !!kho.dangHT[l.ma_luot] || !!(quyen && kho.htq && kho.htq.maLuot === l.ma_luot && kho.htq.gui);
       return '<section class="c-the"><div style="font-weight:700">' + e(chuLuc(l.luc)) + ' · ' + e(l.nguoi) + '</div>' +
         l.o.map(function (r) {
+          if (r.muc === 'quyen') {
+            return '<div style="overflow-wrap:anywhere">' + e(r.ten) +
+              (r.cu && r.moi && r.cu !== r.moi ? ' · ' + e(r.cu) + ' → ' + e(r.moi) : '') + '</div>';
+          }
           var info = theoTen(r.ten);
           return '<div style="overflow-wrap:anywhere">' + e(r.ten) + ': ' + e(hienGiaTri(info, r.cu)) + ' → ' + e(hienGiaTri(info, r.moi)) + '</div>';
         }).join('') +
-        (l.hoan_tac_duoc ? '<button type="button" class="c-nut phu" style="margin-top:8px" data-qt="ht" data-luot="' + e(l.ma_luot) + '"' +
-          (dang ? ' disabled' : '') + '>' + (dang ? 'Đang hoàn tác…' : '↩ Hoàn tác') + '</button>' : '') + '</section>';
+        (quyen
+          ? '<button type="button" class="c-nut phu" style="margin-top:8px" data-qt="ht-quyen" data-luot="' + e(l.ma_luot) + '"' +
+            (dang ? ' disabled' : '') + '>' + (dang ? 'Đang hoàn tác…' : '↩ Hoàn tác') + '</button>'
+          : (l.hoan_tac_duoc ? '<button type="button" class="c-nut phu" style="margin-top:8px" data-qt="ht" data-luot="' + e(l.ma_luot) + '"' +
+            (dang ? ' disabled' : '') + '>' + (dang ? 'Đang hoàn tác…' : '↩ Hoàn tác') + '</button>' : '')) + '</section>';
     }).join('');
   }
 
@@ -761,6 +823,9 @@ var QuanTri = (function () {
     else if (v === 'luu') luu(b.getAttribute('data-k'), false);
     else if (v === 'tai-lai') { if (!kho.doc[vpMuc].dang) { tai(vpMuc); veLai(vpMuc); } }
     else if (v === 'ht') hoanTacLichSu(b.getAttribute('data-luot'));
+    else if (v === 'ht-quyen') moHtQuyen_(b.getAttribute('data-luot'));
+    else if (v === 'ht-quyen-thoi') { kho.htq = null; veLai('lich_su_sua'); }
+    else if (v === 'ht-quyen-luu') guiHtQuyen_();
     else if (v === 'dang-nhap') dangNhapLai('Đăng nhập lại rồi bấm Lưu.');
     else if (v === 'chep') { var d = kho.doc.suc_khoe_he.du; if (d) chep(cauNhan(dongSucKhoe(d.dong))); }
     else if (v === 'toi-o') { var o = el('qt_o_' + b.getAttribute('data-o')); if (o && o.focus) o.focus(); }
@@ -770,6 +835,16 @@ var QuanTri = (function () {
   function go(ev) {
     var i = ev.target;
     if (i && i.getAttribute && i.getAttribute('data-qt-kb')) { kbGo(i); return; }
+    if (i && i.getAttribute && i.getAttribute('data-qt-ht') != null) {
+      if (kho.htq) {
+        kho.htq.mk = i.value || '';
+        if (kho.htq.loiMk) {
+          kho.htq.loiMk = '';
+          var lh = el('qt_ht_mk_loi'); if (lh && lh.classList) lh.classList.add('c-an');
+        }
+      }
+      return;
+    }
     var o = i && i.getAttribute && i.getAttribute('data-qt-o');
     if (!o || !la(vpMuc)) return;
     var key = i.getAttribute('data-k');
@@ -820,6 +895,7 @@ var QuanTri = (function () {
     mucTruoc = moi;
     if (moi === cu) return;
     if (cu === 'khoa_bot') kbQuen();                    // rời màn: không giữ khoá, mật khẩu
+    if (moi !== 'lich_su_sua') kho.htq = null;
     if (moi === 'khoa_bot') kho.doc.khoa_hop.cu = true;
     if (la(moi)) kho.doc[moi].cu = true;
     if (quayVe && cu === 'dang_nhap' && vpCoVe_()) {   // đăng nhập lại xong → về đúng mục đang sửa dở

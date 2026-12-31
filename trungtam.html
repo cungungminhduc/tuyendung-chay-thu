@@ -105,7 +105,7 @@ var KHOA_NHO = 'tb_hop_v1';              // bản nhớ trong máy: CHỈ đầu
 var CHI_DOC = ['tb_mo', 'tt_dang_mo', 'tt_theo_doi'];
 var LAM_MOI_MS = 5 * 60000;              // quay lại trang sau ≥ 5 phút mới tự hỏi máy chủ; bấm 🔄 thì hỏi ngay
 var st = { mo: null, luc: 0, tu_nho: false, dang_tai: null, loi_tai: '', man: 'hop', loc: 'tat_ca', muc: '', tim: '',
-           doc: {}, gui: {}, loi_dong: {}, dg: null, dm: null, theo: null, chuaDoc: {}, ban: false, het: {}, chi: '' };
+           doc: {}, gui: {}, loi_dong: {}, dg: null, dm: null, theo: null, chuaDoc: {}, ban: false, het: {}, chi: '', khoa: '' };
 
 var $ = function (id) { return document.getElementById(id); };
 function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -174,6 +174,13 @@ function manLoi(tieu, cau, coLink) {
     + (coLink ? '<div class="nut-hang"><a class="nut" href="trangchu.html">Mở Trang chủ để đăng nhập</a></div>' : '')
     + '<div class="nut-hang"><button class="nut phu2" data-lam="tai_lai">🔄 Thử lại</button></div></div>';
 }
+function manKhongDung(cau) {
+  $('xinChao').textContent = 'Thông báo của tôi';
+  $('manChinh').innerHTML = '<div class="the"><div class="tieu">🔔 Thông báo của tôi</div>'
+    + '<div class="dong">' + e(cau || 'Tài khoản của bạn chưa dùng được hộp thông báo.') + '</div>'
+    + '<div class="phu" style="margin-top:8px">Cần xem tin thì nhắn quản trị mở cho tài khoản này.</div>'
+    + '<div class="nut-hang"><a class="nut phu2" href="trangchu.html">◀ Trang chủ</a></div></div>';
+}
 function tai() {
   if (!URL_TRUNG_TAM) { manLoi('⚠️ Chưa mở được hộp tin', 'Tài khoản chưa mở phần này. Nhờ quản trị mở giúp.', false); return Promise.resolve(); }
   if (!layPhien()) {
@@ -188,6 +195,9 @@ function tai() {
     st.dang_tai = null;
     if (!kq.ok) {
       if (kq.ma === 'HET_PHIEN') { xoaNho(); st.mo = null; manLoi('🔐 Phiên đăng nhập đã hết', kq.loi, true); return; }
+      if (kq.ma === 'KHONG_DUNG_DUOC' || (kq.ma === 'LOI_NOI' && /đối tác|chưa dùng được hộp thông báo/i.test(kq.loi || ''))) {
+        st.mo = null; manKhongDung(kq.loi); return;
+      }
       if (!st.mo) { manLoi('⚠️ Chưa mở được', kq.loi, false); return; }
       st.loi_tai = kq.loi;
       if (st.man === 'hop') ve();
@@ -214,7 +224,12 @@ function veDau() {
 }
 function ve() {
   veDau();
-  $('manChinh').innerHTML = { hop: veHop, dang: veManDang, theo: veManTheo }[st.man]();
+  $('manChinh').innerHTML = { hop: veHop, dang: veManDang, theo: veManTheo, khoa: veKhoa }[st.man]();
+}
+function veKhoa() {
+  return nutLui() + '<div class="the"><div class="tieu">🔒 Chưa mở</div>'
+    + '<div class="dong">Phần này chưa mở cho bạn. Đây là việc của Hành chính.</div>'
+    + '<div class="phu" style="margin-top:8px">Cần dùng thì nhắn quản trị mở giúp.</div></div>';
 }
 
 /* ---------- màn hộp ---------- */
@@ -253,10 +268,9 @@ function veHop() {
   h += '<div class="c-tab-so" id="tabLoc">' + [['gap', 'Gấp', dem.gap], ['can_lam', 'Cần làm', dem.hom_nay], ['chua_doc', 'Chưa đọc', dem.chua_doc], ['', 'Tất cả', tat.length]]
     .filter(function (o) { return !o[0] || o[2] || st.chi === o[0]; })
     .map(function (o) { return '<button data-lam="chi" data-ma="' + o[0] + '" aria-pressed="' + (st.chi === o[0]) + '">' + o[1] + ' <b>' + o[2] + '</b></button>'; }).join('') + '</div>';
-  if (m.tk.quyen.dang_tin) {
-    h += '<div class="nut-hang"><button class="nut phu2" data-lam="man" data-ma="dang">Đăng tin mới</button>'
-      + '<button class="nut phu2" data-lam="man" data-ma="theo">Xem ai chưa đọc</button></div>';
-  }
+  var coDang = !!(m.tk.quyen && m.tk.quyen.dang_tin);
+  h += '<div class="nut-hang"><button class="nut phu2" data-lam="man" data-ma="dang">' + (coDang ? 'Đăng tin mới' : '🔒 Đăng tin mới') + '</button>'
+    + '<button class="nut phu2" data-lam="man" data-ma="theo">' + (coDang ? 'Xem ai chưa đọc' : '🔒 Xem ai chưa đọc') + '</button></div>';
   var dangLoc = LOC.filter(function (l) { return l[0] === st.loc; })[0];
   h += '<details' + (st.loc !== 'tat_ca' ? ' open' : '') + '><summary>Đang xem tin: ' + dangLoc[1] + ' · đổi</summary><div class="chon-hang">' + LOC.map(function (l) {
     return '<button data-lam="loc" data-ma="' + l[0] + '" class="' + (st.loc === l[0] ? 'dang' : '') + '">' + l[1] + ' (' + locDs(tat, l[0]).length + ')</button>';
@@ -364,6 +378,11 @@ function rieng(t) { return t.zalo === 'khong_gui_nhom'; }
 /* ---------- hai màn của người có quyền đăng (giữ như đợt 1): ✍️ Đăng tin · 👀 Theo dõi ---------- */
 function nutLui() { return '<div class="nut-hang"><button class="nut phu2" data-lam="man" data-ma="hop">◀ Tin của tôi</button></div>'; }
 function moMan(ma) {
+  if (ma === 'dang' || ma === 'theo') {
+    var q = st.mo && st.mo.tk && st.mo.tk.quyen;
+    if (!q || !q.dang_tin) { st.khoa = ma; st.man = 'khoa'; ve(); window.scrollTo(0, 0); return; }
+  }
+  st.khoa = '';
   st.man = ma;
   if (ma === 'dang' && (!st.dm || !st.dm.ok)) {
     st.dm = null;

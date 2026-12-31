@@ -35,7 +35,11 @@ var GOI_CHI_DOC = ['danh_sach_cong_ty', 'kiem_tra', 'tra_cuu_don', 'cong_ty_cua_
                    // 3.88 — nền ghi cho Quản trị: chỉ dk_cai_doc và dk_ls là cú ĐỌC. dk_cai_luu, dk_hoan_tac là cú GHI: không thêm vào đây.
                    'dk_cai_doc', 'dk_ls',
                    // Sức khoẻ hệ: chỉ đọc, không ghi gì (trừ nhật ký khi một phép kiểm hỏng)
-                   'dk_kiem'];
+                   'dk_kiem',
+                   // P7 — màn Tài khoản và màn Ai được làm gì: q_doc chỉ đọc hai tab BO_PHAN, SUAT_QUYEN.
+                   // q_suat_luu · q_bo_phan_luu · q_hoan_tac là cú GHI: không thêm vào đây.
+                   // P11 — Nối tài khoản công–lương: q_luong_doc chỉ đọc; q_luong_bat là cú GHI.
+                   'q_doc', 'q_luong_doc'];
 
 // Cú GHI mà gửi lại vô hại (bản 3.32): `dang_nhap` chỉ ghi mốc "đăng nhập lần cuối" + một dòng nhật ký,
 // vé mới thay vé cũ. Trước 3.32 nó bị tính là cú ghi: hạn 90 giây, không thử lại — Dương báo 16/10/2026

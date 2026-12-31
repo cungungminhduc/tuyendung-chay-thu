@@ -1068,20 +1068,32 @@ var KieuLuoi = (function () {
   var KHU_VUC = ['QKV1', 'QKV2', 'QKV3', 'QKV4'];
   TRANG.tk = {
     ten: '👤 Tài khoản', mau: '#548235', ben: [], bang: 2, sua: true, ten_tep: 'Tai khoan', quyen: ['quan_tri'],
-    chi: '👉 Mỗi dòng ở tab tài khoản của Sheet là một dòng ở đây. Sửa chức vụ, công ty phụ trách, khoá rồi bấm <b>💾 Lưu</b>: có hiệu lực ở lượt bấm sau của người đó, không cần đăng nhập lại. Thêm người, đặt mật khẩu vẫn làm ở Google Sheet.',
+    chi: "Mỗi dòng là một tài khoản. Sửa xong bấm 💾 Lưu. Dòng ghi 'Sửa ở Trang chủ' thì chỉ xem ở đây." +
+      '<div style="margin-top:12px"><a class="nut" href="trangchu.html#tai-khoan-quyen">Mở màn Tài khoản ở Trang chủ</a></div>',
     rong: 'Chưa có tài khoản nào.',
     cuDoc: { hanh_dong: 'kt_tai_khoan_doc' },
-    tuKq: function (kq) { return kq.dong.map(function (d) { d._sua = {}; d._loi = {}; d.mk = d.co_mk ? '✅ Đã đặt' : '⚠ Chưa đặt'; return d; }); },
+    tuKq: function (kq) { return kq.dong.map(function (d) { d._sua = {}; d._loi = {}; d.mk = d.co_mk ? '✅ Đã đặt' : '⚠ Chưa đặt'; d.dung_chung = d.dung_chung === true; return d; }); },
     truocVe: function () { laySua('tk'); },
-    cot: function () {
-      var x = MAU.duong, la = MAU.la;
-      return [C('dong', 'Dòng ở Sheet', 56, { mau: MAU.xam, giua: 1 }), C('cccd', 'CCCD', 110, { mau: MAU.xam, giua: 1, ct: 'Số CCCD là khoá đăng nhập, không sửa được ở đây.' }), C('ho_ten', 'Họ và tên', 180, { mau: x, sua: { kieu: 'chu' } }),
-        C('vai_tro', 'Chức vụ', 200, { mau: la, sua: { kieu: 'chu' }, ct: 'Kế toán, Hành chính, Xem lương, Quản lý, Trưởng nhóm hoặc Quản trị; nhiều chức vụ thì cách nhau dấu phẩy.' }),
-        C('cong_ty', 'Công ty phụ trách', 240, { mau: la, sua: { kieu: 'chu' }, ct: 'Mã công ty cách nhau dấu phẩy. Dấu * là mọi công ty.' }), C('khoa', 'Khoá', 70, { mau: la, giua: 1, sua: { kieu: 'chon', ds: ['Mở', 'Khoá'] }, ct: 'Khoá thì người này không vào được nữa, kể cả đang đăng nhập.' }),
-        C('mk', 'Mật khẩu', 90, { mau: MAU.xam, giua: 1, ct: 'Chỉ báo đã đặt hay chưa. Đặt mật khẩu ở Google Sheet.' }), C('lan_vao_cuoi', 'Lần vào cuối', 130, { mau: MAU.xam, giua: 1 })];
+    cot: function (ds) {
+      var x = MAU.duong, la = MAU.la, chan = function (r) { return r.dung_chung ? 'Sửa ở Trang chủ' : ''; };
+      var cot = [C('dong', 'Dòng ở Sheet', 56, { mau: MAU.xam, giua: 1 }), C('cccd', 'CCCD', 110, { mau: MAU.xam, giua: 1, ct: 'Số CCCD là khoá đăng nhập, không sửa được ở đây.' })];
+      if ((ds || rowsSua('tk')).some(function (r) { return r.dung_chung === true; })) {
+        cot.push(C('dung_chung', 'Tài khoản chung', 140, { mau: MAU.xam, ct: 'Dòng dùng tài khoản chung: chỉ đọc. Sửa ở Trang chủ, màn Tài khoản.',
+          ve: function (r) { return r.dung_chung ? '<span class="khoa-dc">Sửa ở Trang chủ</span>' : ''; } }));
+      }
+      return cot.concat([
+        C('ho_ten', 'Họ và tên', 180, { mau: x, sua: { kieu: 'chu' }, chanSua: chan, xamKhiChan: 1 }),
+        C('vai_tro', 'Chức vụ', 200, { mau: la, sua: { kieu: 'chu' }, chanSua: chan, xamKhiChan: 1, ct: 'Kế toán, Hành chính, Xem lương, Quản lý, Trưởng nhóm hoặc Quản trị; nhiều chức vụ thì cách nhau dấu phẩy.' }),
+        C('cong_ty', 'Công ty phụ trách', 240, { mau: la, sua: { kieu: 'chu' }, chanSua: chan, xamKhiChan: 1, ct: 'Mã công ty cách nhau dấu phẩy. Dấu * là mọi công ty.' }),
+        C('khoa', 'Khoá', 70, { mau: la, giua: 1, sua: { kieu: 'chon', ds: ['Mở', 'Khoá'] }, chanSua: chan, xamKhiChan: 1, ct: 'Khoá thì người này không vào được nữa, kể cả đang đăng nhập.' }),
+        C('mk', 'Mật khẩu', 90, { mau: MAU.xam, giua: 1, ct: 'Chỉ báo đã đặt hay chưa. Đặt mật khẩu ở Google Sheet.' }), C('lan_vao_cuoi', 'Lần vào cuối', 130, { mau: MAU.xam, giua: 1 })]);
     },
     dong: function () { return rowsSua('tk'); },
-    luu: function (ds) { guiSua({ hanh_dong: 'kt_tai_khoan_luu', dong: ds.map(function (r) { return chiOSua(r, { dong: r.dong, cccd: r.cccd }); }) }, ds, function (l) { return ds.filter(function (r) { return r.dong === l.dong; })[0]; }, 'Đã lưu ' + ds.length + ' tài khoản', false); }
+    luu: function (ds) {
+      ds = ds.filter(function (r) { return !r.dung_chung; });
+      if (!ds.length) return;
+      guiSua({ hanh_dong: 'kt_tai_khoan_luu', dong: ds.map(function (r) { return chiOSua(r, { dong: r.dong, cccd: r.cccd }); }) }, ds, function (l) { return ds.filter(function (r) { return r.dong === l.dong; })[0]; }, 'Đã lưu ' + ds.length + ' tài khoản', false);
+    }
   };
   // 2.4.0 vé 02: 3 nhóm — việc hằng tháng · thiết lập · khi tính lương bằng máy (dùng file thì không bao giờ cần nhóm cuối). "|nhãn" = đầu một nhóm
   var THU_TU = ['viec', 'cong', 'luong', 'thangn', 'gio', 'ph', 'ck', '|⚙ Thiết lập', 'ct', 'tk', '|🧮 Khi tính lương bằng máy', 'qt', 'tru', 'so'];
